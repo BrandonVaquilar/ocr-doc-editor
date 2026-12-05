@@ -1,0 +1,111 @@
+/** Shared domain model. Every pipeline stage reads and writes these types. No DOM here. */
+
+/** Axis-aligned box in page pixel coordinates (origin top-left). */
+export interface BBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Fraction from 0 to 1. */
+export type Probability = number;
+
+export type ConfidenceBucket = "high" | "medium-high" | "medium" | "low";
+
+export interface FontMatch {
+  family: string; // e.g. "Liberation Serif"
+  weight: number; // 400 regular, 700 bold
+  italic: boolean;
+  sizePx: number;
+  /** How well the rendered font matched the original crop. */
+  score: Probability;
+}
+
+/** Per-line geometry used to place edited text exactly where the original sat. */
+export interface LineAlignment {
+  baselineY: number;
+  xHeight: number;
+  capHeight: number;
+  /** Rotation of the line in degrees, positive = clockwise. */
+  skewDeg: number;
+}
+
+export interface WordScores {
+  /** Confidence reported by the OCR engine. */
+  ocr: Probability;
+  /** Similarity of the OCR text re-rendered in the matched font vs. the original crop (Phase 6). */
+  render?: Probability;
+  /** Dictionary / pattern checks (dates, amounts). */
+  lexical?: Probability;
+  /** Combined score that decides the review bucket. */
+  final: Probability;
+}
+
+export type ReviewStatus = "pending" | "accepted" | "corrected";
+
+export interface Word {
+  id: string;
+  lineId: string;
+  bbox: BBox;
+  /** Text as read by OCR. Never overwritten; corrections go in `correctedText`. */
+  ocrText: string;
+  /** Other readings from the OCR engine or the verifier, best first. */
+  alternatives: string[];
+  correctedText?: string;
+  scores: WordScores;
+  review: ReviewStatus;
+}
+
+export interface Line {
+  id: string;
+  bbox: BBox;
+  wordIds: string[];
+  alignment?: LineAlignment;
+  font?: FontMatch;
+}
+
+/** Ink that is not text and must stay as original pixels. */
+export type PreservedKind = "logo" | "seal" | "stamp" | "signature" | "rule" | "graphic";
+
+export interface PreservedRegion {
+  id: string;
+  kind: PreservedKind;
+  bbox: BBox;
+  /** Preserved regions are always locked; the flag is explicit so the editor can check it. */
+  locked: true;
+}
+
+export interface Page {
+  index: number;
+  widthPx: number;
+  heightPx: number;
+  dpi: number;
+  /** Key of the original, read-only page bitmap in project storage. */
+  originalImageKey: string;
+  lines: Line[];
+  words: Word[];
+  preserved: PreservedRegion[];
+}
+
+/** One entry in the change log shipped with exports. */
+export interface ChangeLogEntry {
+  at: string; // ISO timestamp
+  pageIndex: number;
+  wordId: string;
+  from: string;
+  to: string;
+}
+
+export interface Project {
+  id: string;
+  createdAt: string;
+  source: {
+    fileName: string;
+    mimeType: string;
+    /** SHA-256 of the uploaded file, hex. Proves which original the edits are based on. */
+    sha256: string;
+  };
+  pages: Page[];
+  changeLog: ChangeLogEntry[];
+}
