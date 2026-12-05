@@ -1,0 +1,36 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Environment and secrets: never commit. Only *.env.example templates are allowed.
+.env
+.env.*
+*.env
+!.env.example
+!*.env.example
+.envrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+id_rsa*
+id_ed25519*
+secrets/
+.secrets/
+credentials.json
+service-account*.json
+.npmrc
+
+# Logs and OS noise
+*.log
+.DS_Store
+
+# Local tool state
+.claude/settings.local.json
+
+# Real documents: never commit scans of real people's papers. Use synthetic fixtures.
+uploads/
+samples-private/
