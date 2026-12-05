@@ -1,0 +1,94 @@
+:root {
+  --bg: #f7f7f5;
+  --panel: #fff;
+  --text: #1d1d1f;
+  --muted: #62636a;
+  --line: #e2e2de;
+  --accent: #1f4e8c;
+  --accent-soft: #e8eef7;
+  --warn: #8a5a00;
+  --warn-soft: #fff4dc;
+  --radius: 10px;
+  color-scheme: light;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2 { margin: 0; }
+h1 { font-size: 1.5rem; }
+h2 { font-size: 1.1rem; }
+.muted { color: var(--muted); margin: 0.25rem 0; }
+
+.app { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 4rem; display: grid; gap: 1.25rem; }
+
+.dropzone {
+  border: 2px dashed var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 2rem;
+  text-align: center;
+}
+.dropzone-title { font-size: 1.15rem; font-weight: 600; margin: 0 0 0.25rem; }
+.row { display: flex; gap: 0.75rem; justify-content: center; margin-top: 1rem; flex-wrap: wrap; }
+
+.btn {
+  font: inherit;
+  padding: 0.55rem 1.1rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  cursor: pointer;
+}
+.btn:hover { border-color: var(--accent); }
+.btn:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.drop-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgb(31 78 140 / 0.12);
+  border: 4px dashed var(--accent);
+  place-items: center;
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: var(--accent);
+  pointer-events: none;
+}
+body.dragging .drop-overlay { display: grid; }
+
+.notice { background: var(--accent-soft); border-radius: var(--radius); padding: 0.75rem 1rem; }
+.notice p { margin: 0; }
+.notice-warn { background: var(--warn-soft); color: var(--warn); }
+.notice details { margin-top: 0.5rem; }
+.notice ul { margin: 0.5rem 0 0; padding-left: 1.25rem; font-size: 0.9rem; }
+.progress label { display: grid; gap: 0.35rem; color: var(--muted); }
+.progress progress { width: 100%; }
+
+.library { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.25rem; }
+.library-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
+.empty { padding: 1rem 0; }
+
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree ul { padding-left: 1.25rem; border-left: 1px solid var(--line); margin-left: 0.55rem; }
+.tree summary, .tree .doc {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.4rem;
+  border-radius: 6px;
+}
+.tree summary { cursor: pointer; font-weight: 500; }
+.tree summary:hover, .tree .doc:hover { background: var(--bg); }
+.tree .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree .meta { color: var(--muted); font-size: 0.85rem; }
+
+.icon { width: 1rem; height: 1rem; border-radius: 3px; flex: none; }
+.icon-folder { background: #e0a100; border-radius: 2px 4px 3px 3px; }
+.icon-pdf { background: #b71c1c; }
+.icon-image { background: #2e7d32; }
+
+.status { font-size: 0.75rem; padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--bg); color: var(--muted); }
