@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addDocuments, countDocuments, countFolders, emptyLibrary, walkDocuments, type LibraryFolder, type NewDocument } from "./tree";
 
 const doc = (path: string, sha256 = path): NewDocument => ({
-  path, sha256, docKind: "pdf", size: 10, mimeType: "application/pdf", lastModified: 0,
+  id: `${path}#${sha256}`, path, sha256, docKind: "pdf", size: 10, mimeType: "application/pdf", lastModified: 0,
 });
 
 const names = (f: LibraryFolder) => f.children.map((c) => c.name);

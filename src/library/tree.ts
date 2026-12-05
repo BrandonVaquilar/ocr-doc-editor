@@ -9,6 +9,8 @@ export type DocumentStatus = "queued" | "processing" | "ready" | "failed";
 
 export interface LibraryDocument {
   kind: "document";
+  /** Stable id; the file's bytes are stored under it. Survives renames and moves. */
+  id: string;
   /** Full path in the library, e.g. "Clients/Acme/2026/lease.pdf". Unique. */
   path: string;
   name: string;
