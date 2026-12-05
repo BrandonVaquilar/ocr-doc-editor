@@ -1,0 +1,20 @@
+{
+  "invoice-carlito-scan": {
+    "maxCer": 0.026,
+    "maxWer": 0.067,
+    "minHighPrecision": 0.95,
+    "minErrorRecall": 0.95
+  },
+  "lease-mono-fax": {
+    "maxCer": 0.091,
+    "maxWer": 0.351,
+    "minHighPrecision": 0.95,
+    "minErrorRecall": 0.95
+  },
+  "lease-serif-clean": {
+    "maxCer": 0.022,
+    "maxWer": 0.027,
+    "minHighPrecision": 0.95,
+    "minErrorRecall": 0.95
+  }
+}

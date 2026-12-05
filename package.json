@@ -18,9 +18,12 @@
     "ocr:assets": "node scripts/copy-ocr-assets.mjs",
     "predev": "pnpm ocr:assets",
     "prebuild": "pnpm ocr:assets",
-    "lint:deps": "depcruise src --config .dependency-cruiser.cjs"
+    "lint:deps": "depcruise src --config .dependency-cruiser.cjs",
+    "eval": "vitest run --config vitest.eval.config.ts",
+    "fixtures": "node scripts/fixtures/generate.mjs"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
     "@swc/core": "^1.16.30",
     "@types/node": "^26.6.11",
     "dependency-cruiser": "^18.9.0",
