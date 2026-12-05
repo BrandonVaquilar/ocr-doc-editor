@@ -17,10 +17,13 @@
     "secrets:check": "bash scripts/check-secrets.sh --all",
     "ocr:assets": "node scripts/copy-ocr-assets.mjs",
     "predev": "pnpm ocr:assets",
-    "prebuild": "pnpm ocr:assets"
+    "prebuild": "pnpm ocr:assets",
+    "lint:deps": "depcruise src --config .dependency-cruiser.cjs"
   },
   "devDependencies": {
+    "@swc/core": "^1.16.30",
     "@types/node": "^26.6.11",
+    "dependency-cruiser": "^18.9.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"

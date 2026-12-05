@@ -36,5 +36,7 @@ jobs:
       - name: Dependency audit (fail on high/critical)
         run: pnpm audit --audit-level=high
       - run: pnpm typecheck
+      - name: Module boundaries (docs/ARCHITECTURE.md)
+        run: pnpm lint:deps
       - run: pnpm test
       - run: pnpm build
