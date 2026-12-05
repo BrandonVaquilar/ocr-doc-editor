@@ -1,0 +1,49 @@
+# Architecture
+
+## Data flow
+
+```
+upload ─► ingest ─► ocr ─► layout ─► fonts ─► verify ─► review ─► editor ─► export
+            │         │        │         │         │
+            └─────────┴────────┴─────────┴─────────┴──► core: Project / Page / Word / Region
+```
+
+Each pipeline stage reads and writes the shared domain model in `src/core`.
+Stages don't call each other directly. `src/app` runs them in order and holds
+the project state.
+
+## Modules (`src/`)
+
+| Folder | Responsibility | May import |
+| --- | --- | --- |
+| `core/` | Domain types (`Project`, `Page`, `Word`, `Region`, `BBox`), confidence buckets, geometry helpers. No DOM. | nothing |
+| `ingest/` | File → page bitmaps (pdf.js, images), orientation, deskew estimate, file hash | `core` |
+| `ocr/` | Tesseract worker wrapper → words, lines, confidences, alternatives | `core`, `workers` |
+| `layout/` | Text vs preserved regions (logos, seals, signatures); line baselines and alignment | `core` |
+| `fonts/` | Font catalogue and render-and-compare font matcher | `core` |
+| `verify/` | Re-render OCR text and alternatives in the matched font; combined word score | `core`, `fonts` |
+| `review/` | Review stage UI: buckets, review cards, keyboard flow | `core`, `ui` |
+| `editor/` | Editable overlay, masking, redraw, undo/redo | `core`, `fonts`, `ui` |
+| `export/` | PDF export (pdf-lib), project save/load, change log | `core` |
+| `workers/` | Web Worker entry points for heavy work (OCR, font matching) | pipeline modules |
+| `ui/` | Shared DOM components and styles | `core` |
+| `app/` | Bootstrap, stage routing, project store | everything |
+
+**Rules**
+
+- Pipeline modules (`ingest` … `verify`, `export`) never import `review`, `editor`, `ui` or `app`. This keeps them testable in Node.
+- Image operations take and return plain `ImageData`-like buffers, not DOM elements.
+- The original page bitmap is read-only. Edits are stored as data (`Edit` records) and drawn on top.
+
+## Other folders
+
+| Path | Contents |
+| --- | --- |
+| `docs/` | Roadmap, architecture, decision notes |
+| `public/fonts/` | Bundled OFL/Apache fonts **with their license files** |
+| `tests/fixtures/` | Synthetic documents + ground truth. Never real people's documents. |
+| `scripts/` | Repo tooling (secret check) |
+| `.githooks/` | Pre-commit hook, enabled by `pnpm install` |
+| `.github/` | CI and Dependabot |
+
+Unit tests sit next to the code (`*.test.ts`). Fixture-based evaluation will live in `tests/`.
