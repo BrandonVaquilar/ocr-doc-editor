@@ -11,7 +11,7 @@ Runs entirely in the browser: no server, no account, no API keys. Your documents
 
 ## How it works
 
-1. **Upload** a PDF or image.
+1. **Upload** files, a folder, or nested folders (drag anywhere on the page). Your folder structure becomes the library.
 2. **OCR** (Tesseract.js, in a Web Worker) reads every word with its position and confidence.
 3. **Layout** separates text from preserved ink (logos, seals, signatures) and fits each line's baseline.
 4. **Font detection** compares each line against bundled open-license fonts and picks the closest match.
@@ -31,7 +31,9 @@ Requires Node 24 (see `.nvmrc`) and pnpm 9.
 ```bash
 pnpm install     # also enables the pre-commit secret check
 pnpm dev         # http://127.0.0.1:5173
-pnpm test
+pnpm test        # unit tests
+pnpm eval        # OCR accuracy on synthetic fixtures
+pnpm lint:deps   # module boundaries
 pnpm build
 ```
 
@@ -41,8 +43,9 @@ pnpm build
 docs/            roadmap and architecture
 public/fonts/    bundled OFL/Apache fonts with their licenses
 src/
-  core/          domain types and confidence buckets (no DOM)
-  ingest/        file → page bitmaps
+  core/          domain types, confidence buckets, hashing, audit trail (no DOM)
+  library/       folder tree mirroring uploaded folders
+  ingest/        collect files and nested folders; file → page bitmaps
   ocr/           Tesseract wrapper
   layout/        text vs preserved regions, line alignment
   fonts/         font catalogue and matcher
