@@ -1,0 +1,73 @@
+# OCR Doc Editor
+
+Turn a scanned document into an editable one **without losing what makes it the original**.
+Logos, seals, signatures and print stay as the original pixels. Text is read with OCR,
+uncertain words are flagged for review, and edited text is redrawn in a matched font
+on the original baseline.
+
+Runs entirely in the browser: no server, no account, no API keys. Your documents never leave your machine.
+
+> **Status:** early development. See the [roadmap](docs/ROADMAP.md).
+
+## How it works
+
+1. **Upload** a PDF or image.
+2. **OCR** (Tesseract.js, in a Web Worker) reads every word with its position and confidence.
+3. **Layout** separates text from preserved ink (logos, seals, signatures) and fits each line's baseline.
+4. **Font detection** compares each line against bundled open-license fonts and picks the closest match.
+5. **Verification** re-renders the OCR text in that font and compares it with the scan to score each word.
+6. **Review** asks you about words with medium-high to low confidence, lowest first.
+7. **Edit** the text. Only edited words are repainted; everything else stays original.
+8. **Export** a PDF with a searchable text layer and a change log.
+
+## Stack
+
+TypeScript · Vite · Tesseract.js · pdf.js · pdf-lib · Vitest. Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Development
+
+Requires Node 24 (see `.nvmrc`) and pnpm 9.
+
+```bash
+pnpm install     # also enables the pre-commit secret check
+pnpm dev         # http://127.0.0.1:5173
+pnpm test
+pnpm build
+```
+
+## Project layout
+
+```
+docs/            roadmap and architecture
+public/fonts/    bundled OFL/Apache fonts with their licenses
+src/
+  core/          domain types and confidence buckets (no DOM)
+  ingest/        file → page bitmaps
+  ocr/           Tesseract wrapper
+  layout/        text vs preserved regions, line alignment
+  fonts/         font catalogue and matcher
+  verify/        render-and-compare word scoring
+  review/        review stage UI
+  editor/        editable overlay
+  export/        PDF export, project save/load, change log
+  workers/       Web Worker entry points
+  ui/            shared components
+  app/           bootstrap and stage routing
+tests/fixtures/  synthetic documents with ground truth
+scripts/         repo tooling
+```
+
+## Secrets
+
+This repo is public. Never commit `.env` files or keys. A pre-commit hook and CI
+(repo script + gitleaks) block them. The app itself needs no keys.
+
+## Responsible use
+
+This tool is for correcting and reusing **your own** documents. Every project keeps
+the original file's SHA-256 hash and a log of changes, and these travel with the export.
+Don't use it to misrepresent an edited document as an unaltered original.
+
+## License
+
+[MIT](LICENSE)
