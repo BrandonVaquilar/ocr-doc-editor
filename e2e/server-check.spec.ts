@@ -2,13 +2,16 @@ import { expect, test, type Page } from "@playwright/test";
 import { handwritingFolder } from "./handwriting.fixture";
 import { watchProblems } from "./helpers";
 
-/** What the page sent to /api/rank; the server is stood in for here (its own tests are in server/). */
-async function standIn(page: Page, prefer: 0 | 1) {
-  const sent: { lines: { readings: string[] }[] }[] = [];
-  await page.route("**/api/rank", async (route) => {
-    const body = route.request().postDataJSON() as { lines: { readings: string[] }[] };
+const LABEL = "Read handwriting on this site's server";
+type Sent = { width: number; height: number; gray: string };
+
+/** What the page sent to /api/read; the server is stood in for here (its own tests are in server/). */
+async function standIn(page: Page, answer: (i: number) => string) {
+  const sent: Sent[] = [];
+  await page.route("**/api/read", async (route) => {
+    const body = route.request().postDataJSON() as Sent;
     sent.push(body);
-    await route.fulfill({ json: { lines: body.lines.map((l) => ({ likely: l.readings.map((_, i) => (i === prefer ? 10 : -10)) })) } });
+    await route.fulfill({ json: { text: answer(sent.length - 1) } });
   });
   return sent;
 }
@@ -25,45 +28,43 @@ async function readMessy(page: Page) {
   return viewer.locator("[aria-label^='Edit line']").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")!.slice("Edit line “".length, -1)));
 }
 
-test("sends nothing to the server unless the visitor turns the check on", async ({ page }) => {
+test("sends nothing to the server unless the visitor turns it on", async ({ page }) => {
   test.setTimeout(150_000);
   const problems = await watchProblems(page);
-  const sent = await standIn(page, 1);
+  const sent = await standIn(page, () => "x");
   await page.goto("/");
-  await expect(page.getByLabel("Check handwriting on this site's server")).not.toBeChecked();
+  await expect(page.getByLabel(LABEL)).not.toBeChecked();
   await readMessy(page);
   expect(sent).toEqual([]);
   expect(problems).toEqual([]);
 });
 
-test("when on, sends only the two readings of unsure lines, and takes the one the server finds likelier", async ({ page }) => {
+test("when on, sends only small grey images of unsure lines, and uses the server's reading", async ({ page }) => {
   test.setTimeout(150_000);
   const problems = await watchProblems(page);
-  const sent = await standIn(page, 1);
+  const sent = await standIn(page, (i) => `Server line number ${["one", "two", "three", "four", "five", "six"][i] ?? "more"}`);
   await page.goto("/");
-  await page.getByLabel("Check handwriting on this site's server").check();
+  await page.getByLabel(LABEL).check();
   await page.reload(); // remembered in this browser
-  await expect(page.getByLabel("Check handwriting on this site's server")).toBeChecked();
+  await expect(page.getByLabel(LABEL)).toBeChecked();
   const lines = await readMessy(page);
-  expect(sent.length).toBe(1); // one request for the page
-  const asked = sent[0]!.lines;
-  expect(asked.length).toBeGreaterThan(0);
-  for (const l of asked) {
-    expect(Object.keys(l)).toEqual(["readings"]);
-    expect(l.readings).toHaveLength(2);
-    expect(l.readings.every((r) => typeof r === "string" && r.length <= 160)).toBe(true);
+  expect(sent.length).toBeGreaterThan(0);
+  for (const s of sent) {
+    expect(Object.keys(s).sort()).toEqual(["gray", "height", "width"]);
+    expect(s.height).toBeLessThanOrEqual(160);
+    expect(s.width).toBeLessThanOrEqual(1600);
+    expect(Buffer.from(s.gray, "base64").length).toBe(s.width * s.height); // one grey byte per pixel: no colour, no file
   }
-  // The server preferred the handwriting reading every time: each is now a line.
-  for (const l of asked) expect(lines).toContain(l.readings[1]);
+  expect(lines).toContain("Server line number one");
   expect(problems).toEqual([]);
 });
 
-test("falls back to the browser's own checks when the server is down", async ({ page }) => {
+test("falls back to the on-device reader when the server is down", async ({ page }) => {
   test.setTimeout(150_000);
   const problems = await watchProblems(page);
-  await page.route("**/api/rank", (route) => route.fulfill({ status: 502, body: "Bad Gateway" }));
+  await page.route("**/api/read", (route) => route.fulfill({ status: 502, body: "Bad Gateway" }));
   await page.goto("/");
-  await page.getByLabel("Check handwriting on this site's server").check();
+  await page.getByLabel(LABEL).check();
   const lines = await readMessy(page);
   expect(lines.length).toBeGreaterThan(0);
   expect(problems.filter((p) => !p.includes("502"))).toEqual([]);
