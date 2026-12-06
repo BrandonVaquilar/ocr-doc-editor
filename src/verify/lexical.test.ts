@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Line, Word } from "../core/types";
-import { checkToken, combine, core, scorePage, sentenceCaseIssues } from "./lexical";
+import { checkerKey, checkToken, combine, core, rescore, scorePage, sentenceCaseIssues, withUserWords } from "./lexical";
 
 const dict = new Set(["the", "each", "agreement", "tenant", "well", "known", "due", "will", "rent"]);
 
@@ -72,5 +72,29 @@ describe("scorePage", () => {
     const out = scorePage(lines, words, dict);
     expect(out.map((w) => w.scores.final)).toEqual([expect.closeTo(0.8), expect.closeTo(0.9833), 0.85, 0.85]);
     expect(out.map((w) => w.scores.ocr)).toEqual([0.4, 0.95, 0.95, 0.99]);
+  });
+});
+
+describe("user words and re-scoring", () => {
+  it("treats the user's words as dictionary words", () => {
+    const d = withUserWords(dict, new Set(["acme"]));
+    expect(checkToken("Acme", d)).toBe("dictionary");
+    expect(checkToken("Acme", dict)).toBe("unknown");
+  });
+
+  it("changes the key when the user's words change, not their order", () => {
+    expect(checkerKey(new Set(["a", "b"]))).toBe(checkerKey(new Set(["b", "a"])));
+    expect(checkerKey(new Set(["a"]))).not.toBe(checkerKey(new Set(["a", "b"])));
+  });
+
+  it("re-scores every page and records the key", () => {
+    const result = {
+      verify: "old",
+      pages: [{ lines: [{ id: "l", bbox: { x: 0, y: 0, width: 1, height: 1 }, wordIds: ["a"] }], words: [word("a", "Acme", 0.99)] }],
+    };
+    const out = rescore(result, dict, "k");
+    expect(out.verify).toBe("k");
+    expect(out.pages[0]!.words[0]!.scores.final).toBe(0.85);
+    expect(rescore(result, withUserWords(dict, new Set(["acme"])), "k2").pages[0]!.words[0]!.scores.final).toBeGreaterThan(0.99);
   });
 });

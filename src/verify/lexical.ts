@@ -23,6 +23,12 @@ export interface Dictionary {
   has(word: string): boolean;
 }
 
+/** The checks in effect: dictionary (with the user's words) and its key. */
+export interface Checker {
+  dict: Dictionary;
+  key: string;
+}
+
 /** Word without surrounding quotes and punctuation, for lookups. */
 export const core = (text: string): string => text.replace(/^[^\p{L}\p{N}$€£]+|[^\p{L}\p{N}%]+$/gu, "");
 
@@ -114,4 +120,32 @@ export function scorePage<W extends Word>(lines: readonly Line[], words: readonl
     const capped = caseIssues.has(w.id) ? Math.min(final, 0.85) : final;
     return { ...w, scores: { ...w.scores, lexical, final: capped } };
   });
+}
+
+/** The word list plus the user's own words ("Add to dictionary"). */
+export function withUserWords(base: Dictionary, userWords: ReadonlySet<string>): Dictionary {
+  return { has: (w) => base.has(w) || userWords.has(w) };
+}
+
+/**
+ * Identifies the checks that scored a result: the method and the user's
+ * words. When it differs from a stored result's `verify`, that result is
+ * re-scored (no OCR needed).
+ */
+export function checkerKey(userWords: ReadonlySet<string>): string {
+  let h = 0x811c9dc5; // FNV-1a over the sorted words
+  for (const ch of [...userWords].sort().join("\n")) {
+    h ^= ch.codePointAt(0)!;
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `${LEXICAL_ID}/user:${userWords.size}:${h.toString(16)}`;
+}
+
+/** Re-scores every page of a result with the current checks. */
+export function rescore<R extends { pages: readonly { lines: readonly Line[]; words: readonly Word[] }[]; verify?: string }>(
+  result: R,
+  dict: Dictionary,
+  key: string,
+): R {
+  return { ...result, verify: key, pages: result.pages.map((p) => ({ ...p, words: scorePage(p.lines, p.words, dict) })) };
 }
