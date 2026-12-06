@@ -11,6 +11,28 @@ to manage and documents never leave the user's machine.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for module boundaries and data flow.
 
+## v1 finish line (scope frozen 2026-12-06)
+
+v1 is done when someone can do all of this in the deployed app with a scanned PDF:
+
+| # | Step | Done when | Status |
+| --- | --- | --- | --- |
+| 1 | **Upload** files, folders, nested folders | Library mirrors the folders and survives a reload | ✅ |
+| 2 | **Read** every document in the background | OCR result saved per document | ✅ |
+| 3 | **Keep graphics** as original pixels | Eval: 0 logo/seal leaks, 0 real words lost | ✅ |
+| 4 | **Check** uncertain words in place, with suggestions | Eval: fax ≥ 7 of 8 errors flagged, ≤ 5 right words underlined | ✅ |
+| 5 | **Match fonts** per line | Eval: right family for ≥ 90% of fixture words | ⏳ |
+| 6 | **Edit** a word | Only that word's pixels change; new text in the matched font on the line's baseline | ⏳ |
+| 7 | **Export** a PDF | Original pages + edited patches + invisible text layer + change log | ⏳ |
+| 8 | **Ship** | Deployed on GitHub Pages; README shows upload → check → edit → export | ⏳ |
+
+**Rules that keep the scope fixed:**
+- Only work that moves a step above to ✅ is v1 work. Bugs and security fixes always count.
+- New ideas go to [After v1](#after-v1) and are not started before v1 ships. The recommendation tables below are closed: no new rows until v1 ships.
+- At most **3 open v1 recommendations** at a time (now: #25 render in a worker, Phase 3 line alignment, Phase 5 font matching). Finish one before adding another.
+- Progress reports name the next step on this list instead of new ideas.
+- Eval bars only go up: a change that makes a metric worse doesn't merge.
+
 ---
 
 ## Tech stack (kept simple)
@@ -43,7 +65,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 8. ~~Calibrate confidence with word checks.~~ ✅ Done: dictionary, date, amount and sentence-case checks. Correct words underlined on the fax: 12 → 5, same 7 of 8 errors caught.
 9. **Per-quality thresholds** (#17) and render-and-compare (Phase 6) to clear the last right-but-blurry words.
 10. ~~Suggestions that learn from context.~~ ✅ Done: "Did you mean" in the fix box (Alt+1–3), a local context model that learns from the document and from the user's fixes, subject detection, and a "My dictionary" list. On the fax, 6 of 8 OCR errors get the right word as the first suggestion.
-11. **Suggestions in a worker** (#43) and an **optional in-browser language model** (#44).
+11. **Suggestions in a worker** (#43), **export/import what was learned** (#46) and **render-and-compare between suggestions** (#45, starts Phase 5 font matching). Then the v1 steps 5–8 above, in order.
 
 ### Phase 0: Foundation ✅
 - Public repo, MIT license, `.gitignore` that blocks env files and keys.
@@ -214,6 +236,14 @@ Everything runs in the browser; no document text leaves it. Code: `src/verify/{c
 | 44 | **Optional in-browser language model** (transformers.js / WebLLM, WebGPU) to re-rank the top suggestions with whole-sentence context. Off by default and downloaded only on request (100 MB+), still fully local. Worth it only if the eval shows wrong top suggestions the context model can't fix. | ⏳ later |
 | 45 | **Use render-and-compare to choose between suggestions** ("due," vs "due.", "will" vs "Will"): draw each in the matched font and keep the one that looks like the scan. The two fax errors suggestions can't fix need this. | ⏳ Phase 6 |
 | 46 | **Learn across libraries** with an export/import of what was learned, for teams scanning on the same machines. | ⏳ later |
+
+## After v1
+
+Parked until v1 ships. Each line says why it waits.
+
+- **#44 Optional in-browser language model** (transformers.js / WebLLM). A 100 MB+ download that would have to be self-hosted under the CSP. Its own condition isn't met: the eval has no errors where the context model picks the wrong word; the two left are punctuation and case, which only the scan's pixels can settle (#45).
+- **#46 Share what was learned** beyond the export/import in "My dictionary" (e.g. merging teams' learning automatically).
+- #10 later ideas (tables, DOCX export, comparing versions), #22 password-protected backups, #23 streamed backups, #24 backup reminder, #26 PDF passwords, #28 pause OCR, #30/#18 library search, #31 region outlines, #33 layout-only re-run, #34 remember open folders, #38 more languages.
 
 ## Out of scope for v1
 - Accounts, cloud sync, collaboration.
