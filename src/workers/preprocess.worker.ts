@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 import type { Line, Word } from "../core/types";
-import { FONT_CATALOG } from "../fonts/catalog";
+import { faceFile } from "../fonts/catalog";
 import { canvasRenderer, faceName, fontMetrics, MATCH_FACES, type Context2D, type TextRenderer } from "../fonts/shape";
 import { alignLines } from "../layout/alignment";
 import { inkComponents, type InkComponent } from "../layout/components";
@@ -37,7 +37,7 @@ const post = (m: PreprocessResponse) => (self as unknown as Worker).postMessage(
 function loadFonts(baseUrl: string): Promise<TextRenderer> {
   fonts ??= Promise.all(
     MATCH_FACES.map((face) => {
-      const file = FONT_CATALOG.find((f) => f.family === face.family)!.faces.find((f) => f.weight === face.weight && f.italic === face.italic)!.file;
+      const file = faceFile(face.family, face.weight, face.italic)!;
       // Each face under its own name, so the renderer never mixes up weights.
       const ff = new FontFace(faceName(face), `url(${new URL(file, baseUrl).href})`);
       (self as unknown as WorkerGlobalScope).fonts.add(ff);
