@@ -26,6 +26,16 @@ const ortDist = join(realpathSync("node_modules/@huggingface/transformers"), "..
 rmSync(ort, { recursive: true, force: true });
 mkdirSync(ort, { recursive: true });
 for (const f of ["ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"]) copyFileSync(join(ortDist, f), join(ort, f));
+// The runtime reserves shared WebAssembly memory with a 4 GB ceiling, which
+// iPhone Safari refuses ("Out of memory"; WebKit bug 255103), so the
+// handwriting reader never ran there. The model needs far less: cap it.
+// Fails loudly if a new runtime version changes this line.
+const ORT_MAX_PAGES = 8192; // 64 KB pages: 512 MB
+const ortMjs = join(ort, "ort-wasm-simd-threaded.mjs");
+const runtime = readFileSync(ortMjs, "utf8");
+const reserve = "maximum:65536,shared:!0";
+if (runtime.split(reserve).length !== 2) throw new Error(`copy-assets: expected one "${reserve}" in ${ortMjs}; check the iOS memory cap`);
+writeFileSync(ortMjs, runtime.replace(reserve, `maximum:${ORT_MAX_PAGES},shared:!0`));
 
 // --- PDF: pdf.js worker plus the data it fetches at runtime ----------------
 const pdf = "public/pdfjs";
