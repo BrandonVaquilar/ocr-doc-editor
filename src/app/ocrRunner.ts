@@ -33,6 +33,8 @@ export interface OcrRunnerDeps {
   release: (page: number) => void;
   /** Reads one line image as handwriting (the buffer is transferred); null skips the handwriting pass. */
   handwriting: ((line: ImageData) => Promise<string>) | null;
+  /** Told when a step couldn't run on this device (the handwriting model), with why; once per kind of problem. */
+  onProblem: (message: string) => void;
   /** Word checks (spelling, patterns, context); null runs OCR without them. */
   checks: () => Promise<Checker | null>;
   concurrency: number;
@@ -50,11 +52,13 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
     release: releasePage,
     handwriting: readHandwriting,
     checks: async () => null,
+    onProblem: () => {},
     concurrency: defaultConcurrency(),
     idleMs: 30_000,
     ...deps,
   };
 
+  let handwritingWarned = false;
   /** Documents queued or running in this session, to cancel them if deleted. */
   const tracked = new Set<string>();
 
@@ -251,6 +255,10 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
       }
     } catch (err) {
       console.warn("Handwriting pass skipped for a page", err);
+      if (!handwritingWarned) {
+        handwritingWarned = true;
+        d.onProblem(`The handwriting reader couldn't run in this browser, so handwritten lines show what the print reader saw. Reason: ${err instanceof Error ? err.message : String(err)}`);
+      }
     } finally {
       canvas.width = canvas.height = 0;
     }

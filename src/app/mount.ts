@@ -62,13 +62,15 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
       console.warn("Word list unavailable; scores use OCR confidence only", err);
       return null;
     });
-  const ocr = opts.ocr === false ? null : startOcrRunner(store, { checks, ...opts.ocr });
+  let problem = (msg: string) => console.warn(msg);
+  const ocr = opts.ocr === false ? null : startOcrRunner(store, { checks, onProblem: (m) => problem(m), ...opts.ocr });
   const openPaths = new Set<string>();
 
   const status = h("div", { class: "status-area", "aria-live": "polite" });
   const counts = h("p", { class: "muted" });
   const tree = h("div", { class: "tree-wrap" }, h("p", { class: "muted empty" }, "Loading your library…"));
   const showError = (msg: string) => status.replaceChildren(h("div", { class: "notice notice-warn", role: "alert" }, msg));
+  problem = showError;
 
   let importing = Promise.resolve();
   const onCollected = (collected: Promise<Collected>) => {
