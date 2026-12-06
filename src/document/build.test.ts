@@ -87,4 +87,18 @@ describe("buildTextDocument", () => {
     expect(block!.runs.filter((r) => r.check).map((r) => r.text)).toEqual(["pork"]);
     expect(block!.runs.find((r) => r.check)!.check).toEqual({ page: 0, wordId: "p0-l0-w4" });
   });
+
+  it("keeps each line of a handwritten list as its own item, never a heading", () => {
+    const p = pageOf(0, [
+      ["Sign up for", 250, 300, BODY, 500],
+      ["vendor", 300, 360, BODY, 300],
+      ["Christmas caps", 250, 430, BODY * 1.6, 600], // written bigger: not a heading
+      ["Other caps", 250, 500, BODY, 500],
+    ]);
+    p.lines = p.lines.map((l) => ({ ...l, handwritten: true }));
+    const blocks = buildTextDocument(docOf(p));
+    expect(blocks.map((b) => plainText([b]))).toEqual(["Sign up for", "vendor", "Christmas caps", "Other caps"]);
+    expect(blocks.every((b) => b.kind === "paragraph")).toBe(true);
+  });
 });
+

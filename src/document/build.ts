@@ -96,7 +96,8 @@ function itemsOf(page: PageOcr): { items: Item[]; stats: PageStats } {
   }
   items = items.filter((it) => !isFurniture(it, page));
   const body = median(items.flatMap((it) => it.words.map(() => it.size)));
-  for (const it of items) it.heading = it.words.length <= HEADING_WORDS && it.size >= body * HEADING_SIZE && !ENDS_SENTENCE.test(it.text.replace(/:$/, ""));
+  // Handwriting's size says little (bigger in one place, smaller in another): no headings from it.
+  for (const it of items) it.heading = !it.line.handwritten && it.words.length <= HEADING_WORDS && it.size >= body * HEADING_SIZE && !ENDS_SENTENCE.test(it.text.replace(/:$/, ""));
   const gaps: number[] = [];
   for (let i = 1; i < items.length; i++) {
     const g = items[i]!.top - items[i - 1]!.bottom;
@@ -123,6 +124,9 @@ function isFurniture(it: Item, page: PageOcr): boolean {
 /** Does `b` start a new paragraph after `a`, on the same page? */
 function breaksBetween(a: Item, b: Item, s: PageStats): boolean {
   if (b.top < a.top - s.lineHeight * 0.5) return true; // back up the page: a new column or block
+  // Handwritten notes are mostly lists, and the model's readings of them start
+  // in any case: each handwritten line is its own item.
+  if (a.line.handwritten && b.line.handwritten) return true;
   if (b.top - a.bottom > s.gap * 1.5 + s.lineHeight * 0.15) return true; // a blank line
   if (b.left > s.left + s.lineHeight * 1.2 && b.left - a.left > s.lineHeight) return true; // first-line indent
   // Wide spacing and a capital: notes written line by line (wrapped prose sits closer together).
