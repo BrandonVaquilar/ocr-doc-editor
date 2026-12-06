@@ -54,6 +54,6 @@ systemctl enable --now ocr-backup.timer
 systemctl start ocr-backup.service
 
 echo "== check"
-for i in $(seq 1 60); do curl -sf http://127.0.0.1:4181/api/health >/dev/null && break; sleep 1; done
+for i in $(seq 1 120); do curl -sf http://127.0.0.1:4181/api/health >/dev/null && break; sleep 1; done
 curl -sf http://127.0.0.1:4181/api/health && echo " service is up" || { echo "service didn't start: journalctl -u ocr-model -n 50" >&2; exit 1; }
 systemd-analyze security ocr-model.service --no-pager | tail -1

@@ -5,8 +5,8 @@
 }
 
 # ocr.brandonvaquilar.com (Cloudflare tunnel -> here). Static files, plus the
-# optional language-model check on /api/ (server/README.md). Documents stay in
-# the visitor's browser; /api/ gets only the text of unsure handwritten lines,
+# optional handwriting reader on /api/ (server/README.md). Documents stay in
+# the visitor's browser; /api/ gets only small grey images of unsure handwritten lines,
 # and only if the visitor turns the check on.
 http://:4180 {
 	bind 127.0.0.1
@@ -22,12 +22,12 @@ http://:4180 {
 
 	handle /api/* {
 		request_body {
-			max_size 16KB
+			max_size 400KB
 		}
 		reverse_proxy 127.0.0.1:4181 {
 			transport http {
 				dial_timeout 2s
-				response_header_timeout 45s
+				response_header_timeout 90s
 			}
 		}
 	}

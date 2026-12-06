@@ -1,9 +1,9 @@
-# Optional language-model check for ocr.brandonvaquilar.com (docs/SERVER.md).
+# Optional handwriting reader for ocr.brandonvaquilar.com (docs/SERVER.md).
 # Installed by server/deploy/install.sh. Runs as its own user, sees only its
 # code and model (read-only), can't reach the internet, and is capped in
 # memory, CPU and processes.
 [Unit]
-Description=OCR doc editor language-model check (127.0.0.1:4181)
+Description=OCR doc editor handwriting reader (127.0.0.1:4181)
 After=network.target
 
 [Service]
@@ -13,7 +13,7 @@ Group=ocrmodel
 WorkingDirectory=/opt/ocr-model/app
 Environment=PORT=4181
 Environment=MODEL_DIR=/opt/ocr-model/models
-Environment=MODEL=SmolLM2-360M-Instruct
+Environment=MODEL=Qwen3-VL-2B-Instruct-ONNX
 Environment=ALLOWED_ORIGINS=https://ocr.brandonvaquilar.com
 Environment=NODE_ENV=production
 Environment=HOME=/nonexistent
@@ -24,9 +24,9 @@ RestartSec=5
 TimeoutStopSec=10
 
 # Resources
-MemoryMax=1500M
+MemoryMax=3G
 MemorySwapMax=0
-CPUQuota=200%
+CPUQuota=300%
 TasksMax=64
 LimitNOFILE=1024
 Nice=10
