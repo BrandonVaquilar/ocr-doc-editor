@@ -243,7 +243,12 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
     box.style.top = `${top}px`;
     box.style.left = `${Math.max(0, Math.min(mark.offsetLeft, layer.clientWidth - 300))}px`;
 
+    // Phones: the box is a sheet at the bottom of the screen (CSS); keep it above the
+    // on-screen keyboard and the word visible above it.
+    const stopSheet = narrow() ? followKeyboard(box) : () => {};
+
     const closeBox = () => {
+      stopSheet();
       box.remove();
       mark.isConnected ? mark.focus() : layer.closest<HTMLElement>(".viewer-scroll")?.focus();
     };
@@ -303,6 +308,7 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
     showLearn();
     input.focus();
     input.select();
+    if (narrow()) keepAboveSheet(mark, box);
   }
 
   /** A plain, invisible button over a word, for "Edit text". */
@@ -364,4 +370,39 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
       });
     },
   };
+}
+
+/** Phone-sized screen: the fix box is a bottom sheet. Matches the CSS breakpoint. */
+const narrow = () => matchMedia("(max-width: 640px)").matches;
+
+/** Lifts a bottom sheet above the on-screen keyboard (iOS overlays the keyboard on the page). */
+function followKeyboard(box: HTMLElement): () => void {
+  const vv = window.visualViewport;
+  if (!vv) return () => {};
+  const place = () => {
+    if (!box.isConnected) return stop();
+    box.style.setProperty("--keyboard", `${Math.max(0, window.innerHeight - vv.height - vv.offsetTop)}px`);
+  };
+  const stop = () => {
+    vv.removeEventListener("resize", place);
+    vv.removeEventListener("scroll", place);
+  };
+  vv.addEventListener("resize", place);
+  vv.addEventListener("scroll", place);
+  place();
+  return stop;
+}
+
+/** Scrolls the page so the word sits in the part of the screen the sheet doesn't cover. */
+function keepAboveSheet(mark: HTMLElement, box: HTMLElement) {
+  const scroller = mark.closest<HTMLElement>(".viewer-scroll");
+  if (!scroller) return;
+  requestAnimationFrame(() => {
+    const view = scroller.getBoundingClientRect();
+    const visibleBottom = Math.min(view.bottom, box.getBoundingClientRect().top);
+    const target = view.top + Math.max(16, (visibleBottom - view.top) / 3);
+    const m = mark.getBoundingClientRect();
+    const offside = m.left < view.left || m.right > view.right;
+    scroller.scrollBy({ top: m.top - target, left: offside ? m.left - view.left - 16 : 0 });
+  });
 }
