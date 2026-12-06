@@ -230,3 +230,27 @@ export function removeNode(library: LibraryFolder, path: string): (EditResult & 
   const removedIds = found.node.kind === "document" ? [found.node.id] : [...walkDocuments(found.node)].map((d) => d.id);
   return { ok: true, library: root, removedIds };
 }
+
+/** Makes sure each folder path exists (creating parents), e.g. empty folders from a backup. */
+export function ensureFolders(library: LibraryFolder, paths: readonly string[]): LibraryFolder {
+  const root = structuredClone(library);
+  let changed = false;
+  for (const path of paths) {
+    let folder = root;
+    for (const part of path.split("/").filter(Boolean)) {
+      if (!isValidName(part)) break;
+      const existing = folder.children.find((c) => c.name.toLowerCase() === part.toLowerCase());
+      if (existing?.kind === "document") break;
+      if (existing) folder = existing as LibraryFolder;
+      else {
+        const next: LibraryFolder = { kind: "folder", path: "", name: part, children: [] };
+        folder.children.push(next);
+        folder = next;
+        changed = true;
+      }
+    }
+  }
+  if (!changed) return library;
+  reindex(root);
+  return root;
+}
