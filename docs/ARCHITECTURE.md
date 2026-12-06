@@ -26,12 +26,12 @@ the project state.
 | `ingest/` | Collect files from pickers and (nested) folder drops; hash and prepare them; later: file → page bitmaps (pdf.js), orientation, deskew | `core`, `library` |
 | `ocr/` | Preprocessing (grayscale + median despeckle), Tesseract wrapper → words, lines, confidences; a cancellable job queue | `core`, `workers` |
 | `layout/` | Ink components; preserved regions (logos, seals, signatures, rules, frames) and dropping OCR words inside graphics; later line baselines and alignment | `core` |
-| `fonts/` | Font catalogue and render-and-compare font matcher | `core` |
-| `verify/` | Word checks (dictionary, dates, amounts, sentence case) that adjust scores; suggestions from a local context model: OCR-confusion edit costs (`channel`), word and word-pair counts from the document plus what the user's fixes taught (`context`), subject detection (`subjects`), ranking (`suggest`); later re-render OCR text in the matched font | `core`, `fonts` |
+| `fonts/` | Font catalogue; render-and-compare (`shape.ts`): page and line font matching, and comparing drawn readings with the scan. Canvas-agnostic (a renderer is passed in) | `core` |
+| `verify/` | Word checks (dictionary, dates, amounts, sentence case) that adjust scores; suggestions from a local context model: OCR-confusion edit costs (`channel`), word and word-pair counts from the document plus what the user's fixes taught (`context`), subject detection (`subjects`), ranking (`suggest`); readings to draw and compare with the scan (`readings`) | `core`, `fonts` |
 | `review/` | Inline checking like a spell checker: uncertain words underlined in the viewer and fixed in place; `session.ts` (no DOM) decides which words and stores fixes | `core`, `ui` |
 | `editor/` | Editable overlay, masking, redraw, undo/redo | `core`, `fonts`, `ui` |
-| `export/` | PDF export (pdf-lib), project save/load, change log | `core` |
-| `workers/` | Web Worker entry points for heavy work (OCR, font matching) | pipeline modules |
+| `export/` | Library backup `.zip`, the "what was learned" file; later PDF export (pdf-lib) and change log | `core`, `library`, `verify` (types) |
+| `workers/` | Web Worker entry points: `preprocess` (despeckle, ink components, then font matching and render-and-compare on the kept page after OCR) and `verify` (re-scores whole documents with context) | pipeline modules |
 | `ui/` | DOM components (upload panel, library tree, review cards) and styles. Names from users are set as text only, never HTML. | `core`, `library`, `ingest` |
 | `app/` | Bootstrap, the library store (including user words and what suggestions learned), the background OCR runner (renders each page, preprocesses it, recognizes it, then scores the whole document with context and saves it) and the background re-check (re-scores stored results when the checks, the user's words or what was learned change) | everything |
 
