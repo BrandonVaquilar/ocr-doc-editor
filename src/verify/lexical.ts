@@ -28,6 +28,27 @@ export interface Checker {
   key: string;
   /** Builds the context for one document (its own words, the user's fixes, its subject). */
   smart?: (result: DocumentOcr) => SmartContext;
+  /** Re-scores a whole document off the main thread; `rescoreDocument` falls back to doing it here. */
+  offThread?: (result: DocumentOcr) => Promise<DocumentOcr>;
+}
+
+/** Re-scores a whole document, in a worker when the checker has one; same result either way. */
+export async function rescoreDocument(result: DocumentOcr, c: Checker): Promise<DocumentOcr> {
+  if (c.offThread) {
+    try {
+      return await c.offThread(result);
+    } catch (err) {
+      console.warn("Re-scoring in the background failed; doing it here", err);
+    }
+  }
+  return rescore(result, c.dict, c.key, c.smart);
+}
+
+/** Changes the user made (fixes, confirmations): a re-score computed before must not overwrite newer ones. */
+export function reviewStamp(r: DocumentOcr): string {
+  let s = "";
+  for (const p of r.pages) for (const w of p.words) if (w.review !== "pending") s += `${w.id}:${w.review}:${w.correctedText ?? ""}|`;
+  return s;
 }
 
 import { suggest, type SmartContext } from "./suggest";

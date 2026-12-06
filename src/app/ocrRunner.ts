@@ -2,7 +2,7 @@ import { ENGINE_ID, createOcrEngine, type OcrEngine } from "../ocr/engine";
 import { PREPROCESS_ID } from "../ocr/preprocess";
 import { preprocessForOcr, stopPreprocessWorker, type Preprocessed } from "../ocr/preprocessClient";
 import { LAYOUT_ID, dropWordsInPreserved, findPreservedRegions } from "../layout/preserved";
-import { rescore, scorePage, type Checker } from "../verify/lexical";
+import { rescoreDocument, scorePage, type Checker } from "../verify/lexical";
 import { createJobQueue, type JobContext } from "../ocr/queue";
 import type { DocumentOcr, PageOcr } from "../core/types";
 import { findDocument, walkDocuments } from "../library/tree";
@@ -102,7 +102,7 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
       if (ctx.signal.aborted) return;
       let result: DocumentOcr = { docId: id, engine: ENGINE_ID, preprocess: PREPROCESS_ID, layout: LAYOUT_ID, createdAt: new Date().toISOString(), pages };
       // Second pass with context (needs the whole document's confident words first).
-      if (checks) result = rescore(result, checks.dict, checks.key, checks.smart);
+      if (checks) result = await rescoreDocument(result, checks);
       await store.saveOcr(result);
     } catch (err) {
       console.error(err);

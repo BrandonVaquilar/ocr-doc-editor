@@ -1,7 +1,7 @@
 import { bucketFor } from "../core/confidence";
 import type { DocumentOcr, Word } from "../core/types";
 import { h, plural } from "../ui/dom";
-import { checkToken, rescore, type Checker } from "../verify/lexical";
+import { checkToken, rescoreDocument, type Checker } from "../verify/lexical";
 import { SUBJECT_LABELS } from "../verify/subjects";
 import { applyFix, currentText, neighbours, reviewItems, sameReading, suggestionsFor, uncertainInOrder, type ReviewItem } from "./session";
 
@@ -210,7 +210,7 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
         const c = checker?.() ?? null;
         let updated = applyFix(result, items, text, c);
         // A new dictionary word may appear anywhere: re-check the whole document.
-        if (learnWord && c) updated = rescore(updated, c.dict, c.key, c.smart);
+        if (learnWord && c) updated = await rescoreDocument(updated, c);
         if (!(await save(updated))) return void (error.textContent = "This document was deleted.");
         result = updated;
         refreshCount();

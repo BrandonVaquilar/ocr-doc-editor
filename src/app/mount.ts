@@ -14,7 +14,8 @@ import { progressBar } from "../ui/progress";
 import { uploadPanel } from "../ui/uploadPanel";
 import { openViewer } from "../ui/viewer";
 import { openDictionaryDialog } from "../ui/dictionaryDialog";
-import { rescore } from "../verify/lexical";
+import { rescoreDocument, reviewStamp } from "../verify/lexical";
+import { rescoreInWorker } from "./verifyClient";
 import { createUnderlines } from "../review/underlines";
 import { loadDictionary, loadSubjectTerms } from "../verify/dictionary";
 import { openPageSource } from "../render/pages";
@@ -50,7 +51,7 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
   const recheck = startRecheck(store, async () => ({
     lexicon: await loadDictionary(),
     terms: await loadSubjectTerms().catch(() => null),
-  }));
+  }), typeof Worker === "undefined" ? undefined : rescoreInWorker);
   const checks = () =>
     recheck.ready().catch((err: unknown) => {
       console.warn("Word list unavailable; scores use OCR confidence only", err);
@@ -203,7 +204,8 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
     // Refresh suggestions with everything learned so far (fixes made in other documents too).
     const c = result ? await checks() : null;
     if (result && c) {
-      await store.updateOcr(doc.id, (r) => rescore(r, c.dict, c.key, c.smart)).catch((err: unknown) => console.warn(err));
+      const next = await rescoreDocument(result, c);
+      await store.updateOcr(doc.id, (r) => (reviewStamp(r) === reviewStamp(result!) ? next : null)).catch((err: unknown) => console.warn(err));
       result = (await store.loadOcr(doc.id)) ?? result;
     }
     const underlines =

@@ -1,6 +1,8 @@
 import { walkDocuments } from "../library/tree";
 import type { Lexicon, SubjectTerms } from "../verify/dictionary";
-import { checkerKey, rescore, withUserWords, type Checker } from "../verify/lexical";
+import { checkerKey, rescoreDocument, reviewStamp, withUserWords, type Checker } from "../verify/lexical";
+import type { DocumentOcr } from "../core/types";
+import type { Learned } from "../verify/context";
 import { smartFor } from "../verify/smart";
 import type { Store } from "./store";
 
@@ -15,7 +17,10 @@ export interface WordData {
   terms: SubjectTerms | null;
 }
 
-export function startRecheck(store: Store, loadBase: () => Promise<WordData>) {
+/** Re-scores off the main thread (the verify worker); without it, re-scoring runs here. */
+export type OffThread = (result: DocumentOcr, userWords: ReadonlySet<string>, learned: Learned) => Promise<DocumentOcr>;
+
+export function startRecheck(store: Store, loadBase: () => Promise<WordData>, offThread?: OffThread) {
   let base: WordData | null = null;
   let running = false;
   let again = false;
@@ -27,6 +32,7 @@ export function startRecheck(store: Store, loadBase: () => Promise<WordData>) {
       dict: withUserWords(base.lexicon, userWords),
       key: checkerKey(userWords),
       smart: smartFor({ lexicon: base.lexicon, learned, userWords, terms: base.terms }),
+      offThread: offThread && ((r) => offThread(r, userWords, learned)),
     };
   };
 
@@ -40,7 +46,11 @@ export function startRecheck(store: Store, loadBase: () => Promise<WordData>) {
         for (const doc of [...walkDocuments(store.get().library)]) {
           if (doc.status !== "ready") continue;
           const c = current()!;
-          await store.updateOcr(doc.id, (r) => (r.verify === c.key ? null : rescore(r, c.dict, c.key, c.smart)));
+          const before = await store.loadOcr(doc.id);
+          if (!before || before.verify === c.key) continue;
+          const next = await rescoreDocument(before, c);
+          // If the user fixed a word meanwhile, go round again instead of overwriting the fix.
+          await store.updateOcr(doc.id, (r) => (reviewStamp(r) === reviewStamp(before) ? next : ((again = true), null)));
         }
       } while (again);
     } catch (err) {
