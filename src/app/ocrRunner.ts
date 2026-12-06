@@ -1,7 +1,8 @@
 import { ENGINE_ID, createOcrEngine, type OcrEngine } from "../ocr/engine";
 import { PREPROCESS_ID } from "../ocr/preprocess";
 import type { WordPairs } from "../verify/pairs";
-import { fixWordsFrom, handwritingConfidence, inkOf, isNoise, lineCrop, messyLines, preferHandwriting, readsAsWords, splitIntoWords, tidyHandwriting, withHandwriting, withoutLine } from "../ocr/handwriting";
+import { rankOnServer, sendable, SERVER_LIMITS, serverCheckOn } from "./serverCheck";
+import { fixWordsFrom, handwritingConfidence, inkOf, isBabble, isNoise, lineCrop, messyLines, preferHandwriting, readsAsWords, splitIntoWords, tidyHandwriting, withHandwriting, withoutLine } from "../ocr/handwriting";
 import { readHandwriting, stopHandwritingWorker } from "../ocr/handwritingClient";
 import { compareShapes, preprocessForOcr, releasePage, stopPreprocessWorker, type Preprocessed } from "../ocr/preprocessClient";
 import { LAYOUT_ID, dropWordsInPreserved, findPreservedRegions } from "../layout/preserved";
@@ -33,6 +34,8 @@ export interface OcrRunnerDeps {
   release: (page: number) => void;
   /** Reads one line image as handwriting (the buffer is transferred); null skips the handwriting pass. */
   handwriting: ((line: ImageData) => Promise<string>) | null;
+  /** The server's language-model check (null when the visitor hasn't turned it on, or it's unavailable). */
+  rank: (lines: string[][], signal: AbortSignal) => Promise<number[][] | null>;
   /** Told when a step couldn't run on this device (the handwriting model), with why; once per kind of problem. */
   onProblem: (message: string) => void;
   /** Word checks (spelling, patterns, context); null runs OCR without them. */
@@ -53,6 +56,7 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
     handwriting: readHandwriting,
     checks: async () => null,
     onProblem: () => {},
+    rank: (lines, signal) => (serverCheckOn() ? rankOnServer(lines, signal) : Promise.resolve(null)),
     concurrency: defaultConcurrency(),
     idleMs: 30_000,
     ...deps,
@@ -238,6 +242,8 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
     try {
       const g = canvas.getContext("2d", { willReadFrequently: true })!; // before drawing, which would make a default context
       await source.render(i, canvas, scale);
+      // Read every messy line first, so the server (if on) is asked once for the page.
+      const reads = [];
       for (const line of messy) {
         if (signal.aborted) break;
         const crop = lineCrop(line, out);
@@ -246,10 +252,19 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
         const ink = inkOf(img); // before the pixels go to the worker
         const text = tidyHandwriting(await read(img));
         const before = new Set(line.wordIds);
-        const seen = out.words.filter((w) => before.has(w.id));
+        reads.push({ line, crop, ink, text, seen: out.words.filter((w) => before.has(w.id)) });
+      }
+      // Lines with two readings to choose between (text only, never the image).
+      const ask = reads
+        .map((r) => ({ id: r.line.id, readings: [sendable(r.seen.map((w) => w.ocrText).join(" ")), sendable(r.text)] }))
+        .filter((r): r is { id: string; readings: string[] } => r.readings.every((t) => t !== null) && !isBabble(r.readings[1]!))
+        .slice(0, SERVER_LIMITS.maxLines);
+      const ranked = ask.length && !signal.aborted ? await d.rank(ask.map((r) => r.readings), signal) : null;
+      const ahead = new Map(ranked ? ask.map((r, i) => [r.id, ranked[i]![1]! - ranked[i]![0]!]) : []);
+      for (const { line, crop, ink, text, seen } of reads) {
         const boxes = () => splitIntoWords(ink, text.trim().split(/\s+/));
         if (!seen.length) out = readsAsWords(text, dict, line.bbox) ? withHandwriting(out, line, text, boxes(), crop, handwritingConfidence([], text)) : withoutLine(out, line);
-        else if (preferHandwriting(seen, text, dict, pairs)) out = withHandwriting(out, line, text, boxes(), crop, handwritingConfidence(seen.map((w) => w.ocrText), text));
+        else if (preferHandwriting(seen, text, dict, pairs, ahead.get(line.id))) out = withHandwriting(out, line, text, boxes(), crop, handwritingConfidence(seen.map((w) => w.ocrText), text));
         else if (isNoise(seen, text, dict, rows.has(line.id))) out = withoutLine(out, line);
         else out = fixWordsFrom(out, line, text, dict) ?? out;
       }
