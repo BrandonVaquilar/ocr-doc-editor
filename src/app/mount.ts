@@ -19,6 +19,7 @@ import { buildTextDocument } from "../document/build";
 import { openDictionaryDialog } from "../ui/dictionaryDialog";
 import { rescoreDocument, reviewStamp } from "../verify/lexical";
 import { rescoreInWorker } from "./verifyClient";
+import { serverCheckOn, setServerCheck } from "./serverCheck";
 import { createPainter } from "../editor/painter";
 import { createUnderlines } from "../review/underlines";
 import { exportEditedPdf } from "./exportPdf";
@@ -384,6 +385,7 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
       h("header", {}, h("h1", {}, "OCR Doc Editor"), h("p", { class: "muted" }, "Make scanned documents editable. Logos, seals and signatures stay original.")),
       storageNote,
       uploadPanel(onCollected),
+      serverCheckToggle(),
       status,
       h(
         "section",
@@ -444,3 +446,19 @@ function download(blob: Blob, name: string): void {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
+
+/** The opt-in for the server's language-model check (docs/SERVER.md), remembered in this browser. */
+function serverCheckToggle(): HTMLElement {
+  const box = h("input", { type: "checkbox", id: "server-check" }) as HTMLInputElement;
+  box.checked = serverCheckOn();
+  box.addEventListener("change", () => setServerCheck(box.checked));
+  return h(
+    "p",
+    { class: "server-check muted" },
+    box,
+    " ",
+    h("label", { for: "server-check" }, "Check handwriting on this site's server"),
+    " — sends only the text of handwritten lines it's unsure of (never images or files) for a language model to judge. Nothing is kept. Applies to files read after you turn it on.",
+  );
+}
+
