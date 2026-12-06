@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest";
+import type { Line, PageOcr, Word } from "../core/types";
+import { inkOf, lineCrop, messyLines, preferHandwriting, splitIntoWords, withHandwriting, wordLikeness } from "./handwriting";
+
+const dict = { has: (w: string) => ["meet", "me", "at", "the", "park", "on", "friday"].includes(w.toLowerCase()) };
+
+function word(id: string, text: string, ocr: number, x: number): Word {
+  return { id, lineId: "l1", bbox: { x, y: 10, width: 40, height: 20 }, ocrText: text, alternatives: [], scores: { ocr, final: ocr }, review: "pending" };
+}
+function page(words: Word[]): PageOcr {
+  const line: Line = { id: "l1", bbox: { x: 0, y: 10, width: 300, height: 20 }, wordIds: words.map((w) => w.id) };
+  return { index: 0, widthPx: 400, heightPx: 100, dpi: null, lines: [line], words, preserved: [] };
+}
+
+describe("messyLines", () => {
+  it("picks lines OCR read badly", () => {
+    expect(messyLines(page([word("a", "Mcet", 0.3, 0), word("b", "rne", 0.4, 50)]))).toHaveLength(1);
+  });
+  it("leaves clear lines alone", () => {
+    expect(messyLines(page([word("a", "meet", 0.95, 0), word("b", "me", 0.9, 50)]))).toHaveLength(0);
+  });
+});
+
+describe("preferHandwriting", () => {
+  it("keeps the handwriting reading when it is more word-like", () => {
+    expect(preferHandwriting([word("a", "Mcet", 0.3, 0), word("b", "rne", 0.4, 50)], "Meet me", dict)).toBe(true);
+  });
+  it("keeps OCR's reading when the model reads no better", () => {
+    expect(preferHandwriting([word("a", "meet", 0.5, 0), word("b", "me", 0.5, 50)], "rneet rne", dict)).toBe(false);
+  });
+  it("never keeps the model's guesses: letter babble, or a reading far longer than the line", () => {
+    const faint = [word("a", "Tlie", 0.3, 0), word("b", "tenaut", 0.3, 50)];
+    expect(preferHandwriting(faint, "a b c d e f g htst.", dict)).toBe(false);
+    expect(preferHandwriting(faint, "meet me at the park on friday", dict)).toBe(false);
+  });
+  it("keeps OCR's reading with nothing to judge by, or an empty reading", () => {
+    expect(preferHandwriting([word("a", "Mcet", 0.3, 0)], "Meet", null)).toBe(false);
+    expect(preferHandwriting([word("a", "Mcet", 0.3, 0)], "  ", dict)).toBe(false);
+  });
+});
+
+describe("wordLikeness", () => {
+  it("counts lone letters other than a and I as not words", () => {
+    expect(wordLikeness(["a", "b", "c"], dict)).toBeCloseTo(1 / 3);
+    expect(wordLikeness(["meet", "me"], dict)).toBe(1);
+  });
+});
+
+describe("splitIntoWords", () => {
+  // Three blobs of ink with gaps of 6 and 14 px: "a bc" splits at the wide gap.
+  function strip(spans: [number, number][], W = 100, H = 20) {
+    const data = new Uint8Array(W * H);
+    for (const [a, b] of spans) for (let y = 5; y < 15; y++) for (let x = a; x < b; x++) data[y * W + x] = 255;
+    return { data, width: W, height: H };
+  }
+  it("cuts at the widest gaps", () => {
+    const boxes = splitIntoWords(strip([[10, 30], [36, 50], [64, 90]]), ["meet", "me"]);
+    expect(boxes).toEqual([
+      { x: 10, y: 5, width: 40, height: 10 },
+      { x: 64, y: 5, width: 26, height: 10 },
+    ]);
+  });
+  it("shares joined-up writing out by letters", () => {
+    const boxes = splitIntoWords(strip([[0, 100]]), ["abc", "a"]);
+    expect(boxes).toHaveLength(2);
+    expect(boxes[0]!.width).toBeGreaterThan(boxes[1]!.width * 2);
+    expect(boxes[1]!.x + boxes[1]!.width).toBe(100);
+  });
+});
+
+describe("inkOf", () => {
+  it("treats grey paper as paper", () => {
+    const W = 4, rgba = new Uint8ClampedArray(W * 4);
+    rgba.fill(200);
+    rgba.set([20, 20, 20, 255], 0);
+    const g = inkOf({ data: rgba, width: W, height: 1 });
+    expect(g.data[0]).toBeGreaterThan(200);
+    expect([...g.data.slice(1)]).toEqual([0, 0, 0]);
+  });
+});
+
+describe("withHandwriting", () => {
+  it("replaces the line's words with the new reading, placed on the page", () => {
+    const p = page([word("a", "Mcet", 0.3, 0), word("b", "rne", 0.4, 50)]);
+    const crop = lineCrop(p.lines[0]!, p);
+    const out = withHandwriting(p, p.lines[0]!, "Meet me", [{ x: 0, y: 0, width: 30, height: 20 }, { x: 40, y: 2, width: 20, height: 18 }], crop);
+    expect(out.words.map((w) => w.ocrText)).toEqual(["Meet", "me"]);
+    expect(out.words.every((w) => w.handwritten && w.lineId === "l1")).toBe(true);
+    expect(out.lines[0]!.wordIds).toEqual(["l1-hw0", "l1-hw1"]);
+    expect(out.lines[0]!.handwritten).toBe(true);
+    expect(out.words[1]!.bbox).toEqual({ x: crop.x + 40, y: crop.y + 2, width: 20, height: 18 });
+  });
+});
