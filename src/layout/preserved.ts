@@ -15,7 +15,8 @@ import type { InkComponent } from "./components";
  *   strokes of a signature).
  * - A box drawn around text (a frame or table cell) is kept like a rule: its
  *   lines stay as pixels, the words inside stay text. It is recognised by
- *   holding several confident words of normal size. A blob that one
+ *   holding several confident words of normal size (or many letters of
+ *   handwriting rows, when they are known). A blob that one
  *   confident heading word explains is text.
  * - Kind "rule" covers rules and frames: text may sit on or inside them, so
  *   they never remove words.
@@ -31,7 +32,17 @@ export interface LayoutOptions {
   maxTextCover?: number;
   /** …or if it holds at least this many confident words of normal size. */
   minFramedWords?: number;
+  /**
+   * Letters known from elsewhere (rows of handwriting found from the ink, see
+   * columns.ts), which OCR may have read with no confidence: a graphic
+   * holding many of them is a frame around text too (a hand holding the
+   * note, a box drawn around a list).
+   */
+  letters?: readonly BBox[];
 }
+
+/** A graphic holding this many known letters is a frame around text. */
+const FRAMED_LETTERS = 12;
 
 export function bodyTextHeight(words: readonly Word[], components: readonly InkComponent[]): number {
   const confident = words.filter((w) => w.scores.final >= CONFIDENT && w.ocrText.length > 1).map((w) => w.bbox.height);
@@ -47,7 +58,7 @@ export function findPreservedRegions(
   page: { width: number; height: number },
   opts: LayoutOptions = {},
 ): PreservedRegion[] {
-  const { minGraphicHeight = 2, maxTextCover = 0.3, minFramedWords = 6 } = opts;
+  const { minGraphicHeight = 2, maxTextCover = 0.3, minFramedWords = 6, letters = [] } = opts;
   const textH = bodyTextHeight(words, components);
   const regions: { kind: PreservedKind; bbox: BBox; ink: number }[] = [];
 
@@ -90,7 +101,8 @@ export function findPreservedRegions(
     // (like a rule) but leave the words inside as text.
     const normal = confident.filter((w) => w.bbox.height <= textH * 1.6);
     const textArea = normal.reduce((s, w) => s + intersection(w.bbox, g.bbox), 0);
-    if (normal.length >= minFramedWords || textArea / area(g.bbox) > maxTextCover) {
+    const framedLetters = letters.filter((b) => coveredBy(b, g.bbox) > 0.9).length;
+    if (normal.length >= minFramedWords || textArea / area(g.bbox) > maxTextCover || framedLetters >= FRAMED_LETTERS) {
       regions.push({ kind: "rule", bbox: g.bbox, ink: g.ink });
       continue;
     }
