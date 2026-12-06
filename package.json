@@ -20,10 +20,12 @@
     "prebuild": "pnpm ocr:assets",
     "lint:deps": "depcruise src --config .dependency-cruiser.cjs",
     "eval": "vitest run --config vitest.eval.config.ts",
-    "fixtures": "node scripts/fixtures/generate.mjs"
+    "fixtures": "node scripts/fixtures/generate.mjs",
+    "e2e": "playwright test"
   },
   "devDependencies": {
     "@napi-rs/canvas": "^1.2.1",
+    "@playwright/test": "^1.65.2",
     "@swc/core": "^1.16.30",
     "@types/node": "^26.6.11",
     "dependency-cruiser": "^18.9.0",
