@@ -137,6 +137,55 @@ test.describe("checking uncertain words", () => {
   });
 });
 
+test("“Not text” stops underlining what isn't words (a word, or a whole line), and can be undone", async ({ page }) => {
+  test.setTimeout(120_000);
+  const problems = await watchProblems(page);
+  await page.goto("/");
+  await page.locator("input[webkitdirectory]").setInputFiles(makeFolder("Scans", { "fax.png": "fixture:lease-mono-fax.png" }));
+  await expect(chip(page)).toHaveText(/^\d+ to check$/, { timeout: 90_000 });
+  const n = Number((await chip(page).textContent())!.split(" ")[0]);
+  await chip(page).click();
+  const viewer = page.getByRole("dialog", { name: "Viewer: fax.png" });
+  const box = viewer.locator(".fix-box");
+
+  // The box shows the scanned line, so what OCR read stays in view while typing.
+  await uncertain(page).first().click();
+  await expect(box.locator(".fix-scan-image")).toBeVisible();
+  const lit = await box.locator(".fix-scan-image").evaluate((c: HTMLCanvasElement) => {
+    const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+    let dark = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i]! < 128) dark++;
+    return dark;
+  });
+  expect(lit).toBeGreaterThan(50); // ink, not a blank picture
+
+  // One word: gone from the underlines and from the line's text.
+  const word = (await uncertain(page).first().getAttribute("aria-label"))!.match(/“([^”]+)”/)![1]!;
+  const lineBefore = await box.getByLabel("Line text").inputValue();
+  await box.locator(".fix-word").first().getByRole("button", { name: "Not text" }).click();
+  await expect(box).toHaveCount(0);
+  await expect(uncertain(page)).toHaveCount(n - 1);
+  await viewer.getByRole("button", { name: "Edit text" }).click();
+  const shorter = viewer.getByRole("button", { name: `Edit line “${lineBefore.split(" ").filter((t) => t !== word).join(" ")}”` });
+  await expect(shorter).toHaveCount(1);
+  await viewer.getByRole("button", { name: "Edit text" }).click();
+
+  // A whole line.
+  const lineId = (await uncertain(page).first().getAttribute("data-line"))!;
+  const inLine = await viewer.locator(`.mark[data-line="${lineId}"]:not(.mark-corrected)`).count();
+  await uncertain(page).first().click();
+  await box.getByRole("button", { name: "Line is not text" }).click();
+  await expect(uncertain(page)).toHaveCount(n - 1 - inLine);
+  await expect(viewer.locator(`.mark[data-line="${lineId}"]`)).toHaveCount(0);
+
+  // Undo brings it back.
+  await viewer.getByRole("button", { name: "Undo" }).click();
+  await expect(uncertain(page)).toHaveCount(n - 1);
+  await viewer.getByRole("button", { name: "Close viewer" }).click();
+  await expect(chip(page)).toHaveText(`${n - 1} to check`);
+  expect(problems).toEqual([]);
+});
+
 test.describe("suggestions", () => {
   test.setTimeout(120_000);
 
