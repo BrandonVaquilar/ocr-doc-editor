@@ -4,7 +4,7 @@ import { prepareImport, verifyAgainstBackup } from "../ingest/importFiles";
 import { expandZips } from "../ingest/zip";
 import { backupFileName, buildBackup } from "../export/libraryBackup";
 import { checkRoom, estimateStorage, isNearlyFull, type StorageUse } from "../storage/quota";
-import { countDocuments, countFolders, EDIT_ERROR_LABELS, findNode, walkDocuments, type LibraryFolder, type LibraryNode } from "../library/tree";
+import { countDocuments, countFolders, EDIT_ERROR_LABELS, findNode, walkDocuments, type LibraryDocument, type LibraryFolder, type LibraryNode } from "../library/tree";
 import { indexedDbPersistence, memoryPersistence, requestPersistentStorage, type LibraryPersistence } from "../storage/libraryDb";
 import { formatBytes, h, plural } from "../ui/dom";
 import { importSummary } from "../ui/importSummary";
@@ -12,7 +12,7 @@ import { libraryTree, type TreeActions } from "../ui/libraryTree";
 import { progressBar } from "../ui/progress";
 import { uploadPanel } from "../ui/uploadPanel";
 import { openViewer } from "../ui/viewer";
-import { openReview } from "../review/reviewDialog";
+import { createUnderlines } from "../review/underlines";
 import { openPageSource } from "../render/pages";
 import { startOcrRunner, type OcrRunnerDeps } from "./ocrRunner";
 import { createStore, type EditOutcome } from "./store";
@@ -157,19 +157,25 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
     }
   };
 
+  /** Opens the viewer; once a document has been read, uncertain words are underlined there. */
+  async function openDocument(doc: LibraryDocument) {
+    const blob = store.get().files.get(doc.id);
+    if (!blob) return showError(`The file for "${doc.name}" is missing from browser storage.`);
+    const result = doc.status === "ready" ? await store.loadOcr(doc.id).catch((err: unknown) => (console.error(err), undefined)) : undefined;
+    const underlines = result && createUnderlines({ result, save: store.saveOcr });
+    const dialog = openViewer({
+      name: doc.name,
+      kind: doc.docKind,
+      source: openPageSource(blob, doc.docKind),
+      tools: underlines?.tools,
+      decorate: underlines?.decorate,
+    });
+    underlines?.attach(dialog);
+  }
+
   const actions: TreeActions = {
     retry: (doc) => void ocr?.retry(doc.id),
-    review: async (doc) => {
-      const blob = store.get().files.get(doc.id);
-      const result = await store.loadOcr(doc.id).catch((err: unknown) => (console.error(err), undefined));
-      if (!blob || !result) return showError(`The text for "${doc.name}" couldn't be loaded from browser storage.`);
-      openReview({ name: doc.name, result, source: openPageSource(blob, doc.docKind), save: store.saveOcr });
-    },
-    open: (doc) => {
-      const blob = store.get().files.get(doc.id);
-      if (!blob) return showError(`The file for "${doc.name}" is missing from browser storage.`);
-      openViewer({ name: doc.name, kind: doc.docKind, source: openPageSource(blob, doc.docKind) });
-    },
+    open: (doc) => void openDocument(doc),
     rename: (path, name) =>
       safely(async () => {
         const r = await store.rename(path, name);
@@ -218,7 +224,7 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
     const failed = docs.filter((d) => d.status === "failed").length;
     ocrLine.textContent = [
       pending ? `Reading text: ${plural(pending, "document")} left.` : docs.length ? "Text recognition is up to date." : "",
-      toReview ? `${plural(toReview, "word")} to review.` : "",
+      toReview ? `${plural(toReview, "word")} to check (underlined when you open a document).` : "",
       failed ? `${plural(failed, "document")} failed (hover for why, or Retry).` : "",
     ].filter(Boolean).join(" ");
   };
