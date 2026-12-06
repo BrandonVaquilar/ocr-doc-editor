@@ -87,7 +87,7 @@ export function tidyHandwriting(text: string): string {
  * letters ("a b c d e f"), nothing but single characters ("0 0"), or one
  * token over and over ("2 000 000 000 000").
  */
-const LETTER_RUN = /(?:^|\s)(?:\p{L}\s+){3}\p{L}(?:\s|$)/u;
+const LETTER_RUN = /(?:^|\s)(?:\p{L}[.,;:]?\s+){3}\p{L}[.,;:]?(?:\s|$)/u; // "a b c d." too
 const REPEATED = /(?:^|\s)(\S+)(?:\s+\1){2,}(?:\s|$)/u;
 export function isBabble(text: string): boolean {
   const tokens = text.trim().split(/\s+/).filter(Boolean);

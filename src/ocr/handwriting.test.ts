@@ -47,6 +47,7 @@ describe("preferHandwriting", () => {
   it("never keeps the model's guesses: letter babble, or a reading far longer than the line", () => {
     const faint = [word("a", "Tlie", 0.3, 0), word("b", "tenaut", 0.3, 50)];
     expect(preferHandwriting(faint, "a b c d e f g htst.", dict)).toBe(false);
+    expect(preferHandwriting(faint, "a b c d. It is a few months", dict)).toBe(false); // seen on an iPhone
     expect(preferHandwriting(faint, "meet me at the park on friday", dict)).toBe(false);
     expect(preferHandwriting([word("a", "“el", 0.14, 0)], "0 0", dict)).toBe(false);
   });
@@ -164,6 +165,7 @@ describe("handwriting readings of list rows", () => {
   it("keeps words read in a row OCR saw nothing in, unless they babble or can't fit", () => {
     const row = { width: 400, height: 40 };
     expect(readsAsWords("Meet me at the park", dict, row)).toBe(true);
+    expect(readsAsWords("a b c d. It is a few months", dict, row)).toBe(false); // seen on an iPhone
     expect(readsAsWords("a b c d e", dict, row)).toBe(false);
     expect(readsAsWords("xqz vbn", dict, row)).toBe(false);
     expect(readsAsWords("meet me at the park on friday meet me at the park on friday", dict, { width: 120, height: 40 })).toBe(false);
