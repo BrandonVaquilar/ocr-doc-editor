@@ -33,11 +33,11 @@ export function mountApp(root: HTMLElement): void {
     const prepared = await prepareImport(files, (done, total) => {
       if (done % 5 === 0 || done === total) status.replaceChildren(progressBar("Importing", done, total));
     });
-    const before = new Set(collectFolderPaths(store.get().library));
-    const result = store.addPrepared(prepared);
-    const newFolders = collectFolderPaths(result.library).filter((p) => !before.has(p));
-    // Open the folders that just arrived so the user sees where things went.
+    const before = new Set(collectFolderPaths(store.get().library).map((p) => p.toLowerCase()));
+    const newFolders = folderPathsOf(prepared.docs.map((d) => d.path)).filter((p) => !before.has(p.toLowerCase()));
+    // Open the top two levels of new folders before the tree re-renders, so the user sees where things went.
     for (const p of newFolders) if (p.split("/").length <= 2) openPaths.add(p);
+    const result = store.addPrepared(prepared);
     status.replaceChildren(
       importSummary({
         added: result.added.length,
@@ -67,6 +67,16 @@ export function mountApp(root: HTMLElement): void {
     ),
     h("div", { class: "drop-overlay", "aria-hidden": "true" }, h("p", {}, "Drop to add to your library")),
   );
+}
+
+/** Every folder path implied by a list of document paths: "a/b/c.pdf" → "a", "a/b". */
+function folderPathsOf(docPaths: readonly string[]): string[] {
+  const out = new Set<string>();
+  for (const path of docPaths) {
+    const parts = path.split("/").slice(0, -1);
+    for (let i = 1; i <= parts.length; i++) out.add(parts.slice(0, i).join("/"));
+  }
+  return [...out];
 }
 
 function collectFolderPaths(folder: LibraryFolder): string[] {

@@ -37,6 +37,9 @@ describe("folder upload", () => {
     expect(root.textContent).toContain("3 documents in 4 folders");
     expect(root.textContent).toContain("Imported 3 documents from 4 folders.");
     expect(root.textContent).toContain("Skipped 2 files");
+    // New folders open on import (top two levels), deeper ones stay closed.
+    const open = [...root.querySelectorAll<HTMLDetailsElement>("details[open] > summary .name")].map((n) => n.textContent);
+    expect(open).toEqual(["Clients", "Acme", "Beta"]);
   });
 
   it("renders file names as text, never as HTML", async () => {
