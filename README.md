@@ -34,6 +34,7 @@ pnpm dev         # http://127.0.0.1:5173
 pnpm test        # unit tests
 pnpm eval        # OCR accuracy on synthetic fixtures
 pnpm lint:deps   # module boundaries
+pnpm e2e         # browser tests (first run: pnpm exec playwright install chromium)
 pnpm build
 ```
 

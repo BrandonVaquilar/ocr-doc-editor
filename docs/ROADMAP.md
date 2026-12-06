@@ -32,6 +32,13 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for module boundaries and data flow.
 
 Status: ✅ done · 🚧 in progress · ⏳ planned
 
+### Next up (in order)
+1. **Save the library in IndexedDB.** Imports survive a reload; rename, move and delete documents and folders.
+2. **Render PDF pages** with pdf.js (300 DPI) and read EXIF orientation for photos; simple page viewer.
+3. **Background OCR queue.** Uploading a folder starts OCR on every document in it, in a Web Worker pool, with live status in the tree and a resume after reload.
+4. **Upscale low-resolution scans before OCR,** checked against the fax fixture.
+5. **Layout: drop OCR "text" found inside logos, seals and signatures,** then the review stage MVP.
+
 ### Phase 0: Foundation ✅
 - Public repo, MIT license, `.gitignore` that blocks env files and keys.
 - Pre-commit secret check, plus CI secret scan (repo script + gitleaks over full history).
@@ -43,20 +50,24 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - ✅ The library mirrors the uploaded folder structure (`Clients/Acme/2026/lease.pdf`). Folders are listed first, in natural order. Uploading into an existing folder merges with it.
 - ✅ Non-documents are skipped with a reason shown to the user: unsupported type, hidden/system file (`.DS_Store`, `__MACOSX/`, `.git/`), empty, too large, or an unsafe path. Limits: 200 MB per file, 5,000 files per upload.
 - ✅ Each file is hashed (SHA-256) on import. Re-uploading the same file to the same place is ignored; a different file with a taken name becomes `name (2).pdf`.
-- ⏳ Save the library in IndexedDB so it survives a reload; rename, move and delete documents and folders.
+- ✅ Browser tests (Playwright, production build) for the folder picker, page-wide drop, re-import and the CSP.
+- ⏳ Save the library in IndexedDB (documents, folders and original files) so it survives a reload.
+- ⏳ Rename, move and delete documents and folders; drag a document between folders.
 - ⏳ Render PDF pages at 300 DPI with pdf.js; read EXIF orientation for photos.
 - ⏳ Normalize: grayscale copy for analysis, deskew estimate. **Keep the original bitmap untouched.**
-- ⏳ Process a whole folder in the background (OCR queue with per-document status), so uploading a folder is all the user has to do.
 - ⏳ Page viewer with zoom and pan.
 
 ### Phase 2: OCR ⏳
 - Tesseract.js in a Web Worker, with a progress bar and cancel button.
+- **Folder queue:** uploading a folder is all the user has to do. Every new document is queued for OCR automatically, in a small pool of workers (about half the CPU cores, so the page stays responsive). Each document's status (queued, processing, ready, failed) shows live in the library tree, with retry for failures. The queue resumes after a reload, using the IndexedDB library.
+- **Upscale low-resolution scans** (effective resolution under about 250 DPI) before OCR. The fax fixture's 33% word error rate is mostly a resolution problem; the eval tracks the improvement.
 - Output: words with bounding box, baseline, confidence and alternative readings, grouped into lines and blocks.
 - Language picker; language data and WASM served from this site, not a CDN.
 
 ### Phase 3: Layout, preservation and alignment ⏳
 - Split each page into **text regions** (OCR words) and **preserved regions**: logos, seals, stamps, signatures, rules and boxes. A preserved region is anything with ink that no text box covers.
 - Preserved regions are **locked**: never repainted, never moved.
+- **Drop OCR words inside preserved regions.** Tesseract sometimes "reads" shapes in logos and seals as text (the eval's `logo/seal leaks`). These words are removed, and the eval then requires zero leaks.
 - Alignment: per line, fit the baseline, x-height, cap height and skew. Snap edited text to these so new text sits exactly where old text sat.
 - Save the alignment data in the project so later edits and exports line up the same way.
 
@@ -78,6 +89,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - For each word, render the OCR text **and** its alternatives in the matched font at the aligned position, then compare each with the original crop.
 - Combine OCR confidence, render similarity and dictionary/pattern checks into a final score that feeds the review buckets. Where an alternative clearly beats the OCR text, suggest it.
 - Calibrate bucket thresholds on the fixture set (see evaluation below).
+- **Calibrate per scan quality.** The fax fixture auto-accepts 27% of words and the clean letter 99%. Measure image quality per page (resolution, noise, contrast) and pick thresholds for that quality band instead of one global set.
 
 ### Phase 7: Editor ⏳
 - An editable text overlay on top of the original page image.
@@ -90,6 +102,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - PDF export: original page image + edited patches + an invisible text layer (searchable, copyable).
 - Project save/load: JSON + images in IndexedDB, with autosave. "Download project" (`.zip`) for backups.
 - Change log in the project and in the PDF metadata: what was changed, when, and the original file's hash.
+- **Search across the library** once OCR text exists: full-text search over every document, results grouped by folder, with the matching word highlighted on the page. The folder tree is for browsing; search is for finding.
 
 ### Phase 9: Polish and release ⏳
 - Multi-page performance (lazy OCR, OffscreenCanvas).
@@ -102,7 +115,8 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - `tests/fixtures/`: **synthetic** documents only, generated by `pnpm fixtures` (clean letter, office scan, fax) with fake logos, seals and signatures. Each has a ground-truth JSON file (words, boxes, fonts, preserved regions).
 - `pnpm eval` runs OCR on them and reports CER/WER, how many words are auto-accepted and how many of those are right, how many errors get flagged for review, and how much OCR "reads" logos and seals.
 - CI fails when a metric is worse than `tests/eval/baseline.json` allows (`EVAL_UPDATE=1 pnpm eval` to update it on purpose).
-- To add: font-match accuracy (Phase 5), preserved-region detection (Phase 3).
+- Browser tests: `pnpm e2e` (Playwright against the production build) cover upload, drop and the CSP, and run in CI as the `Browser tests` job.
+- To add: font-match accuracy (Phase 5), preserved-region detection and zero logo/seal leaks (Phase 3), accuracy after upscaling (Phase 2).
 
 ---
 
@@ -121,13 +135,19 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 | 9 | **Avoid OpenCV.js for now** (~8 MB). Small hand-written image operations first; lazy-load only if deskew or inpainting needs it. | ✅ policy |
 | 10 | **Later ideas:** table detection, handwriting kept as image, export to DOCX, comparing two versions of a document. | ⏳ |
 
-### New recommendations
-- **Run real-browser tests.** Folder drops use browser-only APIs (`webkitGetAsEntry`). Unit tests fake them, and a DOM test covers the folder picker. A Playwright test against the production build would also check the CSP and the real drop path.
-- **Process folders in a Web Worker queue** with a concurrency limit (OCR is CPU-heavy), and resume the queue after a reload once the library is saved in IndexedDB.
-- **Add search across the library** once OCR text exists: the folder structure helps users browse, and search helps them find.
-- **Calibrate per scan quality.** The fax fixture auto-accepts only 27% of words while the clean one accepts 99%. Thresholds may need to depend on the measured image quality, not be one global set.
-- **Drop OCR words inside preserved regions.** The eval already sees Tesseract "reading" logos and seals (`logo/seal leaks`); the layout stage (Phase 3) should remove these and the eval should require zero leaks.
-- **Upscale low-resolution scans before OCR.** The fax fixture's word error rate (33%) is mostly a resolution problem.
+### Added after the first eval and the folder-upload work
+
+| # | Recommendation | Status |
+| --- | --- | --- |
+| 11 | **Real-browser tests.** Folder drops and the CSP only behave for real in a browser. | ✅ Playwright (`e2e/`), CI job `Browser tests`. It already caught a bug: new folders didn't open on import. |
+| 12 | **Make `Browser tests` a required check** in the "Protect main" ruleset once it has been stable for a few PRs. | ⏳ |
+| 13 | **Save the library in IndexedDB.** A reload currently empties it. | ⏳ Next up #1 |
+| 14 | **Process folders in a Web Worker queue** with a concurrency limit and resume after reload. | ⏳ Phase 2 |
+| 15 | **Upscale low-resolution scans before OCR.** | ⏳ Phase 2 |
+| 16 | **Drop OCR words inside preserved regions;** eval requires zero leaks. | ⏳ Phase 3 |
+| 17 | **Calibrate thresholds per scan quality.** | ⏳ Phase 6 |
+| 18 | **Search across the library.** | ⏳ Phase 8 |
+| 19 | **Workflow:** don't stack pull requests (merging the base closes the one on top); review Dependabot PRs each week and merge them when CI passes. | ✅ policy |
 
 ## Out of scope for v1
 - Accounts, cloud sync, collaboration.
