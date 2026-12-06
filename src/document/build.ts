@@ -6,8 +6,9 @@ import type { DocumentOcr, Line, PageOcr, TextBlock, TextRun, Word } from "../co
  * joined back into paragraphs and headings, words split at a line end are
  * joined again, and page breaks disappear. Only words and sentences are
  * kept: logos, seals and signatures (their "words" were already dropped by
- * layout), lines with no words (rules, underscores), page numbers and
- * running headers or footers are left out. Corrections made on the scan are
+ * layout), lines with no words (rules, underscores), page numbers, running
+ * headers or footers, and letter salad (lines OCR read as mostly junk: a
+ * torn edge, a smudge) are left out. Corrections made on the scan are
  * used; words OCR wasn't sure of are marked so the editor can underline them.
  * Pure: no DOM.
  */
@@ -94,7 +95,7 @@ function itemsOf(page: PageOcr): { items: Item[]; stats: PageStats } {
       bold: (line.font?.weight ?? 400) >= 700, italic: !!line.font?.italic, heading: false,
     });
   }
-  items = items.filter((it) => !isFurniture(it, page));
+  items = items.filter((it) => !isFurniture(it, page) && !isLetterSalad(it));
   const body = median(items.flatMap((it) => it.words.map(() => it.size)));
   // Handwriting's size says little (bigger in one place, smaller in another): no headings from it.
   for (const it of items) it.heading = !it.line.handwritten && it.words.length <= HEADING_WORDS && it.size >= body * HEADING_SIZE && !ENDS_SENTENCE.test(it.text.replace(/:$/, ""));
@@ -119,6 +120,22 @@ function isFurniture(it: Item, page: PageOcr): boolean {
   if (!/[\p{L}\p{N}]/u.test(it.text)) return true;
   const edge = it.bottom < page.heightPx * 0.08 || it.top > page.heightPx * 0.92;
   return edge && /^(page\s*)?[-–—]?\s*\d+\s*([-–—]|(of|\/)\s*\d+)?\s*$/i.test(it.text);
+}
+
+/** Words OCR read badly (low confidence, not a word) that nobody has checked. */
+const isBadlyRead = (w: Word) => w.review === "pending" && w.correctedText === undefined && w.scores.final < SALAD_SCORE;
+const SALAD_SCORE = 0.5, SALAD_SHARE = 0.6;
+
+/**
+ * Letter salad, not words: a line made mostly of badly read words (a torn
+ * paper edge, a smudge, a scribble), or a lone badly read scrap of a few
+ * letters. Left out of the document; it stays on the scan, underlined, to
+ * fix or mark "Not text" there.
+ */
+function isLetterSalad(it: Item): boolean {
+  const bad = it.words.filter(isBadlyRead).length;
+  if (it.words.length === 1) return bad === 1 && it.text.replace(/[^\p{L}\p{N}]/gu, "").length <= 3;
+  return bad / it.words.length >= SALAD_SHARE;
 }
 
 /** Does `b` start a new paragraph after `a`, on the same page? */
