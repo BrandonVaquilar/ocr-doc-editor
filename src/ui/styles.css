@@ -147,6 +147,7 @@ body.dragging .drop-overlay { display: grid; }
 }
 .viewer-title { font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .viewer-controls { display: flex; align-items: center; gap: 0.35rem; flex: none; }
+.viewer-tools { display: flex; align-items: center; gap: 0.35rem; }
 .viewer-page { min-width: 7.5rem; text-align: center; color: var(--muted); font-size: 0.9rem; }
 .viewer-zoom { min-width: 4rem; }
 .viewer-scroll { overflow: auto; background: #e9e9e6; padding: 16px; text-align: center; }
