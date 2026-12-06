@@ -27,7 +27,8 @@ v1 is done when someone can do all of this in the deployed app with a scanned PD
 | 8 | **Clean up** pages (added at the user's request, 2026-12-06) | Static and background shading gone; text, logos, seals and signatures unchanged | ✅ `src/editor/clean.ts` (e2e counts the static) |
 | 9 | **Straighten** pages and lines (added at the user's request) | A crooked scan is drawn level; underlines, edits and the PDF text layer stay on their words | ✅ `src/layout/straighten.ts` (e2e: 2.5° scan) |
 | 10 | **Fix whole lines**, not word by word (added at the user's request) | Tapping a word opens its whole line; Next/Prev and the count go line by line | ✅ `src/review/lines.ts` (unchanged words stay original pixels) |
-| 11 | **Ship** | Deployed (ocr.brandonvaquilar.com); README shows upload → check → edit → export | ⏳ |
+| 11 | **Read handwriting** (added at the user's request) | Lines print OCR reads badly are read again on the device with a handwriting model, and that reading is kept only when it is clearly more word-like | ✅ `src/ocr/handwriting.ts` + TrOCR small in a worker (e2e: synthetic handwritten note; printed fixtures unchanged) |
+| 12 | **Ship** | Deployed (ocr.brandonvaquilar.com); README shows upload → check → edit → export | ⏳ |
 
 **Rules that keep the scope fixed:**
 - Only work that moves a step above to ✅ is v1 work. Bugs and security fixes always count.
@@ -46,6 +47,7 @@ v1 is done when someone can do all of this in the deployed app with a scanned PD
 | UI | Vanilla TS + DOM/Canvas | Few screens; revisit (Preact, 3 kB) only if UI state gets hard to manage |
 | PDF in | `pdfjs-dist` | Renders PDF pages to bitmaps in the browser |
 | OCR | `tesseract.js` (WASM, in a Web Worker) | Per-word bounding boxes, confidences and alternative characters |
+| Handwriting | `@huggingface/transformers` + TrOCR small handwritten (MIT, quantized, ~65 MB, self-hosted) | Reads the lines print OCR can't; runs on ONNX Runtime's WebAssembly build in a worker, nothing leaves the device |
 | PDF out | `pdf-lib` | Builds the exported PDF: original page + edited patches + text layer |
 | Storage | IndexedDB | Autosaves projects locally; nothing is uploaded |
 | Tests | Vitest | Pipeline modules are pure functions and run in Node |
@@ -72,7 +74,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 12. ~~Line alignment (Phase 3).~~ ✅ Done: baseline within 1.8 px and x-height within 1 px (95th percentile) on all fixtures.
 13. ~~The editor (v1 step 6).~~ ✅ Done.
 14. ~~PDF export (v1 step 7).~~ ✅ Done.
-15. **Next: v1 step 8, ship** (Phase 9): GitHub Pages deploy and a README demo.
+15. **Next: v1 step 12, ship** (Phase 9): README demo linking ocr.brandonvaquilar.com.
 
 ### Phase 0: Foundation ✅
 - Public repo, MIT license, `.gitignore` that blocks env files and keys.
