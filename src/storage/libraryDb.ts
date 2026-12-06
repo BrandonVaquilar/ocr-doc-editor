@@ -1,3 +1,4 @@
+import type { DocumentOcr } from "../core/types";
 import { emptyLibrary, walkDocuments, type LibraryFolder } from "../library/tree";
 
 /**
@@ -7,16 +8,27 @@ import { emptyLibrary, walkDocuments, type LibraryFolder } from "../library/tree
  */
 export interface LibraryPersistence {
   load(): Promise<{ library: LibraryFolder; files: Map<string, Blob>; removedOrphans: number }>;
-  /** Saves the tree and adds files, atomically. */
-  save(library: LibraryFolder, addFiles?: ReadonlyMap<string, Blob>, deleteIds?: readonly string[]): Promise<void>;
+  /**
+   * Saves the tree, adds files and OCR results, and deletes documents' files
+   * and results, all in one transaction.
+   */
+  save(
+    library: LibraryFolder,
+    addFiles?: ReadonlyMap<string, Blob>,
+    deleteIds?: readonly string[],
+    addOcr?: ReadonlyMap<string, DocumentOcr>,
+  ): Promise<void>;
+  /** OCR results are loaded only when needed (they can be large). */
+  loadOcr(docId: string): Promise<DocumentOcr | null>;
   /** Deletes everything. */
   clear(): Promise<void>;
 }
 
 const DB_NAME = "ocr-doc-editor";
-const DB_VERSION = 1;
+const DB_VERSION = 2; // 2: adds the OCR results store
 const KV = "kv";
 const FILES = "files";
+const OCR = "ocr";
 const LIBRARY_KEY = "library";
 /** Bumped when the stored tree's shape changes; older data is migrated in `load`. */
 const SCHEMA = 1;
@@ -46,6 +58,7 @@ function openDb(factory: IDBFactory): Promise<IDBDatabase> {
       const db = r.result;
       if (!db.objectStoreNames.contains(KV)) db.createObjectStore(KV);
       if (!db.objectStoreNames.contains(FILES)) db.createObjectStore(FILES);
+      if (!db.objectStoreNames.contains(OCR)) db.createObjectStore(OCR);
     };
     r.onsuccess = () => ok(r.result);
     r.onerror = () => err(r.error);
@@ -58,7 +71,7 @@ export async function indexedDbPersistence(factory: IDBFactory = globalThis.inde
 
   return {
     async load() {
-      const tx = db.transaction([KV, FILES], "readwrite");
+      const tx = db.transaction([KV, FILES, OCR], "readwrite");
       const finished = done(tx);
       const stored = (await req(tx.objectStore(KV).get(LIBRARY_KEY))) as StoredLibrary | undefined;
       const library = stored?.schema === SCHEMA ? stored.library : emptyLibrary();
@@ -76,24 +89,37 @@ export async function indexedDbPersistence(factory: IDBFactory = globalThis.inde
         }
         files.set(key, (await req(tx.objectStore(FILES).get(key))) as Blob);
       }
+      for (const key of (await req(tx.objectStore(OCR).getAllKeys())) as string[]) {
+        if (!ids.has(key)) tx.objectStore(OCR).delete(key);
+      }
       await finished;
       return { library, files, removedOrphans };
     },
 
-    async save(library, addFiles = new Map(), deleteIds = []) {
-      const tx = db.transaction([KV, FILES], "readwrite");
+    async save(library, addFiles = new Map(), deleteIds = [], addOcr = new Map()) {
+      const tx = db.transaction([KV, FILES, OCR], "readwrite");
       const finished = done(tx);
       tx.objectStore(KV).put({ schema: SCHEMA, library } satisfies StoredLibrary, LIBRARY_KEY);
       for (const [id, blob] of addFiles) tx.objectStore(FILES).put(blob, id);
-      for (const id of deleteIds) tx.objectStore(FILES).delete(id);
+      for (const [id, result] of addOcr) tx.objectStore(OCR).put(result, id);
+      for (const id of deleteIds) {
+        tx.objectStore(FILES).delete(id);
+        tx.objectStore(OCR).delete(id);
+      }
       await finished;
     },
 
+    async loadOcr(docId) {
+      const tx = db.transaction(OCR, "readonly");
+      return ((await req(tx.objectStore(OCR).get(docId))) as DocumentOcr | undefined) ?? null;
+    },
+
     async clear() {
-      const tx = db.transaction([KV, FILES], "readwrite");
+      const tx = db.transaction([KV, FILES, OCR], "readwrite");
       const finished = done(tx);
       tx.objectStore(KV).clear();
       tx.objectStore(FILES).clear();
+      tx.objectStore(OCR).clear();
       await finished;
     },
   };
@@ -103,18 +129,27 @@ export async function indexedDbPersistence(factory: IDBFactory = globalThis.inde
 export function memoryPersistence(): LibraryPersistence {
   let library = emptyLibrary();
   let files = new Map<string, Blob>();
+  let ocr = new Map<string, DocumentOcr>();
   return {
     async load() {
       return { library: structuredClone(library), files: new Map(files), removedOrphans: 0 };
     },
-    async save(next, addFiles = new Map(), deleteIds = []) {
+    async save(next, addFiles = new Map(), deleteIds = [], addOcr = new Map()) {
       library = structuredClone(next);
       files = new Map([...files, ...addFiles]);
-      for (const id of deleteIds) files.delete(id);
+      ocr = new Map([...ocr, ...addOcr]);
+      for (const id of deleteIds) {
+        files.delete(id);
+        ocr.delete(id);
+      }
+    },
+    async loadOcr(docId) {
+      return ocr.get(docId) ?? null;
     },
     async clear() {
       library = emptyLibrary();
       files = new Map();
+      ocr = new Map();
     },
   };
 }
