@@ -4,14 +4,16 @@
     "maxWer": 0.02,
     "minHighPrecision": 0.95,
     "minErrorRecall": 0.95,
+    "maxFalseAlarms": 2,
     "minRegionRecall": 1,
     "maxWordsLost": 0
   },
   "lease-mono-fax": {
     "maxCer": 0.029,
     "maxWer": 0.068,
-    "minHighPrecision": 0.943,
+    "minHighPrecision": 0.944,
     "minErrorRecall": 0.825,
+    "maxFalseAlarms": 7,
     "minRegionRecall": 1,
     "maxWordsLost": 0
   },
@@ -20,6 +22,7 @@
     "maxWer": 0.02,
     "minHighPrecision": 0.95,
     "minErrorRecall": 0.95,
+    "maxFalseAlarms": 2,
     "minRegionRecall": 1,
     "maxWordsLost": 0
   },
@@ -28,6 +31,7 @@
     "maxWer": 0.02,
     "minHighPrecision": 0.95,
     "minErrorRecall": 0.95,
+    "maxFalseAlarms": 2,
     "minRegionRecall": 1,
     "maxWordsLost": 0
   }
