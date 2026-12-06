@@ -30,6 +30,12 @@ importers:
       '@fontsource/caveat':
         specifier: ^5.3.0
         version: 5.3.0
+      '@fontsource/gochi-hand':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource/reenie-beanie':
+        specifier: ^5.3.0
+        version: 5.3.0
       '@napi-rs/canvas':
         specifier: ^1.2.1
         version: 1.2.1
@@ -74,6 +80,12 @@ packages:
 
   '@fontsource/caveat@5.3.0':
     resolution: {integrity: sha512-eHTfzQxFSW9ABERRLNruHoNJmKed2J7pqTUc5lp4a4POMgXGKpxmWj3d9Hz10kmAg6iuTTLe6UagbA4bnsmfQw==}
+
+  '@fontsource/gochi-hand@5.3.0':
+    resolution: {integrity: sha512-IW6Xo3wbZuTLyx7hZzIr7+VSQwQ3oEiLZRphBnuNVaK+dhdxwYw57/r1NVi8x1ubX4OYyCG2S04mH6tLhanIsQ==}
+
+  '@fontsource/reenie-beanie@5.3.0':
+    resolution: {integrity: sha512-PgEiqKdPCLlvdY2IMWMBdYyMdr1mo1zxVBRNFlo3gclnCz560iiyTTt0dU4/VIGnjhyAb3gSWIQL0qXnn5oaYw==}
 
   '@huggingface/jinja@0.5.13':
     resolution: {integrity: sha512-jM17MqFily1iyT/1LD3r5w8/CZiyapVB0+7vOw48PfVtzyKsXStmHE4jVTyDAD05Tqv3un1xrS9ILUU1ugQAYQ==}
@@ -1322,6 +1334,10 @@ snapshots:
     optional: true
 
   '@fontsource/caveat@5.3.0': {}
+
+  '@fontsource/gochi-hand@5.3.0': {}
+
+  '@fontsource/reenie-beanie@5.3.0': {}
 
   '@huggingface/jinja@0.5.13': {}
 
