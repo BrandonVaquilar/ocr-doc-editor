@@ -7,8 +7,8 @@ import { applyFix, currentText, reviewItems, sameReading, uncertainInOrder, type
 /**
  * Inline review, like a spell checker: uncertain words get a wavy underline
  * on the page; clicking one opens a small box to fix or confirm it. Nothing
- * forces the user through the words; "Next" (or F7, as in word processors)
- * jumps to the next one for those who want it. Corrected words get a subtle
+ * forces the user through the words; for those who want it, Next/Previous
+ * (→/←, Tab/Shift+Tab, or F7/Shift+F7 as in word processors) jump between them. Corrected words get a subtle
  * mark and can be changed again. A fix can also apply to other words OCR
  * read the same way, and re-checks the words around it.
  */
@@ -33,14 +33,15 @@ export function createUnderlines({ result: initial, save, dictionary }: Underlin
 
   const count = h("span", { class: "check-count", "aria-live": "polite" });
   const toggle = h("button", { type: "button", class: "btn btn-small", "aria-pressed": "true" }, "Underlines on");
-  const nextBtn = h("button", { type: "button", class: "btn btn-small", title: "Next word to check (F7)" }, "Next");
-  const tools = h("div", { class: "check-tools" }, count, nextBtn, toggle);
+  const prevBtn = h("button", { type: "button", class: "btn btn-small", title: "Previous word to check (← or Shift+Tab)", "aria-label": "Previous word to check" }, "‹ Prev");
+  const nextBtn = h("button", { type: "button", class: "btn btn-small", title: "Next word to check (→, Tab or F7)", "aria-label": "Next word to check" }, "Next ›");
+  const tools = h("div", { class: "check-tools" }, count, prevBtn, nextBtn, toggle);
 
   const refreshCount = () => {
     const n = reviewItems(result).length;
     count.textContent = n ? `${plural(n, "word")} to check` : "All words checked";
     count.classList.toggle("check-count-done", n === 0);
-    nextBtn.disabled = n === 0;
+    nextBtn.disabled = prevBtn.disabled = n === 0;
   };
   refreshCount();
   const redecorate = () => host?.dispatchEvent(new Event("viewer:redecorate"));
@@ -52,22 +53,33 @@ export function createUnderlines({ result: initial, save, dictionary }: Underlin
     redecorate();
   });
 
-  function next() {
+  /** Position of a word in reading order: [page, index on the page]. */
+  const keyOf = (item: ReviewItem): [number, number] => {
+    const page = result.pages.find((p) => p.index === item.page);
+    return [item.page, page ? page.lines.flatMap((l) => l.wordIds).indexOf(item.wordId) : -1];
+  };
+  const compare = (a: [number, number], b: [number, number]) => a[0] - b[0] || a[1] - b[1];
+
+  /** Opens the next (1) or previous (-1) word to check, wrapping around. False if there is none. */
+  function step(dir: 1 | -1): boolean {
     const order = uncertainInOrder(result);
-    if (!order.length) return;
-    const at = last ? order.findIndex((i) => i.page > last!.page || (i.page === last!.page && isAfter(i, last!))) : 0;
-    const target = order[at < 0 ? 0 : at]!; // wraps around to the first
+    if (!order.length) return false;
+    let target: ReviewItem;
+    if (!last) target = dir > 0 ? order[0]! : order.at(-1)!;
+    else {
+      const ref = keyOf(last);
+      const candidates = order.filter((i) => compare(keyOf(i), ref) * dir > 0);
+      target = (dir > 0 ? candidates[0] : candidates.at(-1)) ?? (dir > 0 ? order[0]! : order.at(-1)!);
+    }
     pendingOpen = target.wordId;
     if (!visible) toggle.click();
     host?.dispatchEvent(new CustomEvent("viewer:goto", { detail: { page: target.page } }));
+    return true;
   }
-  /** True if `i` comes after `ref` on the same page, in reading order. */
-  const isAfter = (i: ReviewItem, ref: ReviewItem) => {
-    const page = result.pages.find((p) => p.index === ref.page)!;
-    const ids = page.lines.flatMap((l) => l.wordIds);
-    return ids.indexOf(i.wordId) > ids.indexOf(ref.wordId);
-  };
+  const next = () => step(1);
+  const previous = () => step(-1);
   nextBtn.addEventListener("click", next);
+  prevBtn.addEventListener("click", previous);
 
   function decorate(pageIndex: number, layer: HTMLElement, size: { width: number; height: number }) {
     const page = result.pages.find((p) => p.index === pageIndex);
@@ -135,7 +147,7 @@ export function createUnderlines({ result: initial, save, dictionary }: Underlin
       also,
       error,
       h("div", { class: "fix-actions" }, cancel, ok),
-      h("p", { class: "fix-hint" }, "Enter keeps what's typed · Esc cancels · F7 next"),
+      h("p", { class: "fix-hint" }, "Enter keeps what's typed · Esc cancels · Tab next · Shift+Tab previous"),
     );
     // Under the word, kept inside the page.
     const top = mark.offsetTop + mark.offsetHeight + 6;
@@ -189,15 +201,28 @@ export function createUnderlines({ result: initial, save, dictionary }: Underlin
     /** Connects to the viewer dialog so fixes can redraw the underlines. */
     attach(dialog: HTMLDialogElement) {
       host = dialog;
+      // Keys for moving between words. On the document, not the dialog's
+      // toolbar: there Tab keeps its usual meaning so the buttons stay reachable.
       dialog.addEventListener("keydown", (e) => {
-        if (e.key === "F7") {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const target = e.target as HTMLElement;
+        const onPage = !!target.closest(".viewer-scroll");
+        const typing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
+        let dir: 1 | -1 | 0 = 0;
+        if (e.key === "F7") dir = e.shiftKey ? -1 : 1;
+        else if (e.key === "Tab" && onPage) dir = e.shiftKey ? -1 : 1;
+        else if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && !typing && visible) dir = e.key === "ArrowRight" ? 1 : -1;
+        if (!dir) return;
+        // With nothing left to check, keys keep their usual meaning (arrows turn pages).
+        if (step(dir)) {
           e.preventDefault();
-          next();
+          e.stopPropagation(); // the viewer's own arrow-key page turning
         }
       });
       // Clicking the page outside a box closes it.
       dialog.addEventListener("click", (e) => {
-        if (!(e.target as Element).closest(".fix-box")) dialog.querySelector(".fix-box")?.remove();
+        // (Not on the word buttons or Next/Previous, which open a box themselves.)
+        if (!(e.target as Element).closest(".fix-box, .mark, .check-tools")) dialog.querySelector(".fix-box")?.remove();
       });
     },
   };
