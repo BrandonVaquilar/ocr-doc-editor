@@ -5,6 +5,7 @@
     "minHighPrecision": 0.95,
     "minErrorRecall": 0.95,
     "maxFalseAlarms": 2,
+    "minRightSuggestions": 0,
     "minRegionRecall": 1,
     "maxWordsLost": 0
   },
@@ -14,6 +15,7 @@
     "minHighPrecision": 0.944,
     "minErrorRecall": 0.825,
     "maxFalseAlarms": 7,
+    "minRightSuggestions": 6,
     "minRegionRecall": 1,
     "maxWordsLost": 0
   },
@@ -23,6 +25,7 @@
     "minHighPrecision": 0.95,
     "minErrorRecall": 0.95,
     "maxFalseAlarms": 2,
+    "minRightSuggestions": 0,
     "minRegionRecall": 1,
     "maxWordsLost": 0
   },
@@ -32,6 +35,7 @@
     "minHighPrecision": 0.95,
     "minErrorRecall": 0.95,
     "maxFalseAlarms": 2,
+    "minRightSuggestions": 0,
     "minRegionRecall": 1,
     "maxWordsLost": 0
   }
