@@ -1,4 +1,5 @@
 import type { FontMatch, PageLook, PageOcr } from "../core/types";
+import { planStraighten } from "../layout/straighten";
 import { cleanImage } from "./clean";
 import { faceFile } from "../fonts/catalog";
 import { faceName } from "../fonts/shape";
@@ -48,6 +49,7 @@ export function createPainter(baseUrl: string = document.baseURI) {
   async function paint(page: PageOcr, canvas: HTMLCanvasElement, look: PageLook & { edits?: boolean } = {}): Promise<void> {
     if (look.edits !== false) await paintEdits(page, canvas);
     if (look.clean) cleanCanvas(page, canvas);
+    if (look.straighten) straightenCanvas(page, canvas, !!look.clean);
   }
 
   async function paintEdits(page: PageOcr, canvas: HTMLCanvasElement): Promise<void> {
@@ -141,4 +143,72 @@ function paintLine(ctx: CanvasRenderingContext2D, original: HTMLCanvasElement, p
     ctx.restore();
   }
   ctx.restore();
+}
+
+/**
+ * Turns the drawn page so its text runs level, then levels lines that still
+ * tilt (see layout/straighten.ts). Uncovered corners get the paper colour.
+ */
+function straightenCanvas(page: PageOcr, canvas: HTMLCanvasElement, cleaned: boolean) {
+  const plan = planStraighten(page);
+  if (!plan) return;
+  const f = canvas.width / page.widthPx;
+  const paper = cleaned ? "#fff" : paperColor(canvas);
+  const ctx = canvas.getContext("2d")!;
+  // Turns the context by `deg` about page point (x, y), in page px.
+  const about = (x: number, y: number, deg: number) => {
+    ctx.scale(f, f);
+    ctx.translate(x, y);
+    ctx.rotate((deg * Math.PI) / 180);
+    ctx.translate(-x, -y);
+  };
+
+  if (plan.angleDeg) {
+    const before = copyOf(canvas);
+    ctx.save();
+    ctx.fillStyle = paper;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    about(plan.cx, plan.cy, -plan.angleDeg);
+    ctx.scale(1 / f, 1 / f);
+    ctx.drawImage(before, 0, 0);
+    ctx.restore();
+  }
+  if (!plan.lines.length) return;
+  const turned = copyOf(canvas);
+  for (const l of plan.lines) {
+    // Clear the line's area, then draw its own pixels (only those inside its band) turned level.
+    ctx.save();
+    ctx.fillStyle = paper;
+    ctx.fillRect(l.band.x * f, l.band.y * f, l.band.width * f, l.band.height * f);
+    ctx.globalCompositeOperation = "darken"; // its paper doesn't cover neighbouring ink
+    about(l.origin.x, l.origin.y, -l.angleDeg);
+    ctx.beginPath();
+    ctx.rect(l.band.x, l.band.y, l.band.width, l.band.height);
+    ctx.clip();
+    ctx.scale(1 / f, 1 / f);
+    ctx.drawImage(turned, 0, 0);
+    ctx.restore();
+  }
+}
+
+function copyOf(canvas: HTMLCanvasElement): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = canvas.width;
+  c.height = canvas.height;
+  c.getContext("2d")!.drawImage(canvas, 0, 0);
+  return c;
+}
+
+/** The page's paper colour: the light end of a small copy of it. */
+function paperColor(canvas: HTMLCanvasElement): string {
+  const c = document.createElement("canvas");
+  c.width = c.height = 32;
+  const ctx = c.getContext("2d", { willReadFrequently: true })!;
+  ctx.drawImage(canvas, 0, 0, 32, 32);
+  const d = ctx.getImageData(0, 0, 32, 32).data;
+  const px: number[][] = [];
+  for (let i = 0; i < d.length; i += 4) px.push([d[i]!, d[i + 1]!, d[i + 2]!]);
+  px.sort((a, b) => a[0]! + a[1]! + a[2]! - (b[0]! + b[1]! + b[2]!));
+  const [r, g, b] = px[Math.floor(px.length * 0.9)]!;
+  return `rgb(${r} ${g} ${b})`;
 }

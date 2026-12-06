@@ -156,6 +156,8 @@ export interface DocumentOcr {
 export interface PageLook {
   /** Background evened out to white and specks removed (editor/clean.ts). */
   clean?: boolean;
+  /** Page turned so its lines run level, and tilted lines levelled (layout/straighten.ts). */
+  straighten?: boolean;
 }
 
 /** Small summary kept on the library entry, so the tree can show it without loading results. */

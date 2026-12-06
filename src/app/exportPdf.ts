@@ -1,6 +1,7 @@
 import type { DocumentOcr, PageLook } from "../core/types";
 import { adjustmentsOf } from "../core/provenance";
 import { isEdited } from "../editor/patch";
+import { straightenPage } from "../layout/straighten";
 import type { LibraryDocument } from "../library/tree";
 import { OCR_DPI, openPageSource, scaleForDpi } from "../render/pages";
 
@@ -41,7 +42,8 @@ export async function exportEditedPdf(doc: LibraryDocument, file: Blob, result: 
       source: { fileName: doc.name, mimeType: doc.mimeType, sha256: doc.sha256 },
       kind: doc.docKind === "pdf" ? "pdf" : "image",
       original: doc.docKind === "pdf" ? new Uint8Array(await file.arrayBuffer()) : new Uint8Array(),
-      result,
+      // Straightened pages: the text layer follows the words to where they were drawn.
+      result: look.straighten ? { ...result, pages: result.pages.map((p) => straightenPage(p)) } : result,
       rasters,
       hasText,
       adjustments,

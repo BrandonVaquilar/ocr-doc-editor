@@ -55,5 +55,8 @@ const isChanged = (project: Project) => project.changeLog.length > 0 || (project
 
 /** The page-wide adjustments a look makes, as the change log states them. */
 export function adjustmentsOf(look: PageLook | undefined): string[] {
-  return look?.clean ? ["Cleaned up: paper background evened out to white and specks removed (logos, seals and signatures untouched)"] : [];
+  const out: string[] = [];
+  if (look?.clean) out.push("Cleaned up: paper background evened out to white and specks removed (logos, seals and signatures untouched)");
+  if (look?.straighten) out.push("Straightened: pages turned so the text runs level, and tilted lines levelled");
+  return out;
 }
