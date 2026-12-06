@@ -11,7 +11,7 @@ Runs entirely in the browser: no server, no account, no API keys. Your documents
 
 ## How it works
 
-1. **Upload** files, a folder, or nested folders (drag anywhere on the page). Your folder structure becomes the library.
+1. **Upload** files, a folder, nested folders or a `.zip` (drag anywhere on the page). Your folder structure becomes the library. It is saved in your browser, and "Download backup" exports it as a `.zip` you can drop back in to restore.
 2. **OCR** (Tesseract.js, in a Web Worker) reads every word with its position and confidence.
 3. **Layout** separates text from preserved ink (logos, seals, signatures) and fits each line's baseline.
 4. **Font detection** compares each line against bundled open-license fonts and picks the closest match.

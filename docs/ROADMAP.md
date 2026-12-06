@@ -54,6 +54,9 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - ✅ The library (folders, documents and original files) is saved in IndexedDB and survives a reload. Every change is saved before it is shown. The tree and files are written in one transaction, and leftover files are cleaned up on load. The app asks the browser not to evict the data, and falls back to in-tab memory (with a notice) when storage is blocked.
 - ✅ Rename (inline), move (a "Move to…" menu, or drag onto a folder) and delete (with confirmation) documents and folders. "New folder" starts in rename mode. Names are validated, and clashes are explained.
 - ✅ New documents show as "imported" until the OCR queue exists, instead of a misleading "queued".
+- ✅ Storage use is shown under the library ("Using 120 MB of about 10 GB"). It warns at 80%, and an import that wouldn't fit is refused up front with the sizes, instead of failing halfway.
+- ✅ **Backup and restore.** "Download backup" saves the whole library as a `.zip`: documents at their library paths (useful outside the app too) plus a manifest with each file's SHA-256 and every folder, including empty ones. To restore, drop the `.zip` back in: every file's hash is checked, and changed files are refused.
+- ✅ Any `.zip` can be uploaded: its documents are imported into a folder named after it. Limits: 5,000 files or 1 GB per zip, and paths inside can't escape the upload.
 - ⏳ Render PDF pages at 300 DPI with pdf.js; read EXIF orientation for photos.
 - ⏳ Normalize: grayscale copy for analysis, deskew estimate. **Keep the original bitmap untouched.**
 - ⏳ Page viewer with zoom and pan.
@@ -149,8 +152,11 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 | 17 | **Calibrate thresholds per scan quality.** | ⏳ Phase 6 |
 | 18 | **Search across the library.** | ⏳ Phase 8 |
 | 19 | **Workflow:** don't stack pull requests (merging the base closes the one on top); review Dependabot PRs each week and merge them when CI passes. | ✅ policy |
-| 20 | **Show storage use** ("Using 120 MB of browser storage") and warn before the browser's quota is reached. | ⏳ Phase 1 |
-| 21 | **Export and import the whole library as a `.zip`,** so users can back it up or move it to another browser. | ⏳ Phase 8 |
+| 20 | **Show storage use** and warn before the browser's quota is reached. | ✅ `src/storage/quota.ts` |
+| 21 | **Export and import the whole library as a `.zip`.** | ✅ `src/export/libraryBackup.ts`, `src/ingest/zip.ts` |
+| 22 | **Optional password-protected backups** (AES-GCM via Web Crypto, key from the password with PBKDF2). Legal documents in a plain zip on a shared drive are a risk. | ⏳ Phase 8 |
+| 23 | **Stream large backups** to disk (File System Access API where available) instead of building the whole zip in memory, so libraries of several GB work. | ⏳ Phase 9 |
+| 24 | **Backup reminder:** after many changes, or if no backup has been made in 30 days, suggest one. Browser storage can be cleared by the user or the browser. | ⏳ Phase 1 |
 
 ## Out of scope for v1
 - Accounts, cloud sync, collaboration.
