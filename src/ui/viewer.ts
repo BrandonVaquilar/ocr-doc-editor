@@ -159,6 +159,12 @@ export function openViewer({ name, kind, source, tools, decorate }: ViewerOption
     canvas.hidden = true;
   }
 
+  // Lets the caller turn the page (e.g. "next word to check" on another page).
+  dialog.addEventListener("viewer:goto", (e) => {
+    const target = (e as CustomEvent<{ page: number }>).detail.page;
+    if (target === page) dialog.dispatchEvent(new Event("viewer:redecorate"));
+    else go(target);
+  });
   // Lets the caller redraw its layer (e.g. after a word was fixed) without re-rendering the page.
   dialog.addEventListener("viewer:redecorate", () => {
     if (!doc || canvas.hidden) return;
