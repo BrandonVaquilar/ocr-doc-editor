@@ -1,25 +1,63 @@
-import type { Dictionary } from "./lexical";
+import type { Dictionary } from "./text";
 
 /**
- * The English word list served by this site (public/dict/en.txt, copied from
- * the wordlist-english package at build time). Loaded once, on first use.
+ * The English word list served by this site (public/dict/en.txt, built from
+ * the wordlist-english package and data/terms/ at build time), plus the
+ * per-subject term lists (terms.json). Loaded once, on first use.
  */
-let cached: Promise<Dictionary> | null = null;
-
-export function parseWordList(text: string): Dictionary {
-  return new Set(text.split("\n").filter(Boolean));
+export interface Lexicon extends Dictionary {
+  /** How common a word is: 1 (very common) … 5 (less common), 6 = subject term. */
+  rank(word: string): number | undefined;
+  /** Words by length, for finding close matches. */
+  byLength(length: number): readonly string[];
 }
 
-export function loadDictionary(baseUrl: string = document.baseURI): Promise<Dictionary> {
-  cached ??= fetch(new URL("dict/en.txt", baseUrl))
-    .then((r) => {
-      if (!r.ok) throw new Error(`Word list: HTTP ${r.status}`);
-      return r.text();
-    })
+export function parseWordList(text: string): Lexicon {
+  const ranks = new Map<string, number>();
+  const lengths = new Map<number, string[]>();
+  for (const line of text.split("\n")) {
+    if (!line) continue;
+    const tab = line.indexOf("\t");
+    const w = tab < 0 ? line : line.slice(0, tab);
+    ranks.set(w, tab < 0 ? 3 : Number(line.slice(tab + 1)) || 3);
+    const list = lengths.get(w.length);
+    if (list) list.push(w);
+    else lengths.set(w.length, [w]);
+  }
+  return {
+    has: (w) => ranks.has(w),
+    rank: (w) => ranks.get(w),
+    byLength: (n) => lengths.get(n) ?? [],
+  };
+}
+
+export type SubjectTerms = Record<string, readonly string[]>;
+
+let cached: Promise<Lexicon> | null = null;
+let cachedTerms: Promise<SubjectTerms> | null = null;
+
+export function loadDictionary(baseUrl: string = document.baseURI): Promise<Lexicon> {
+  cached ??= fetchText(new URL("dict/en.txt", baseUrl))
     .then(parseWordList)
     .catch((err: unknown) => {
       cached = null; // try again next time
       throw err;
     });
   return cached;
+}
+
+export function loadSubjectTerms(baseUrl: string = document.baseURI): Promise<SubjectTerms> {
+  cachedTerms ??= fetchText(new URL("dict/terms.json", baseUrl))
+    .then((t) => JSON.parse(t) as SubjectTerms)
+    .catch((err: unknown) => {
+      cachedTerms = null;
+      throw err;
+    });
+  return cachedTerms;
+}
+
+async function fetchText(url: URL): Promise<string> {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url.pathname}: HTTP ${r.status}`);
+  return r.text();
 }
