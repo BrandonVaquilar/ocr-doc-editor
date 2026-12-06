@@ -1,6 +1,7 @@
 import { ENGINE_ID, createOcrEngine, type OcrEngine } from "../ocr/engine";
 import { PREPROCESS_ID } from "../ocr/preprocess";
-import { preprocessForOcr, stopPreprocessWorker } from "../ocr/preprocessClient";
+import { preprocessForOcr, stopPreprocessWorker, type Preprocessed } from "../ocr/preprocessClient";
+import { LAYOUT_ID, dropWordsInPreserved, findPreservedRegions } from "../layout/preserved";
 import { createJobQueue, type JobContext } from "../ocr/queue";
 import type { DocumentOcr, PageOcr } from "../core/types";
 import { findDocument, walkDocuments } from "../library/tree";
@@ -10,11 +11,12 @@ import type { Store } from "./store";
 /**
  * Background OCR: every document that isn't done is queued automatically,
  * including after a reload. Per page: render at 300 DPI, despeckle in a
- * worker, recognize with Tesseract. Results are saved with the document.
+ * worker, recognize with Tesseract, then drop "words" read inside logos,
+ * seals and signatures. Results are saved with the document.
  */
 export interface OcrRunnerDeps {
   createEngine: () => Promise<OcrEngine>;
-  preprocess: (image: ImageData) => Promise<Blob>;
+  preprocess: (image: ImageData) => Promise<Preprocessed>;
   concurrency: number;
   /** Engines are stopped after this long with nothing to do, to free memory. */
   idleMs: number;
@@ -81,13 +83,15 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
         const image = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
         const { width, height } = canvas;
         canvas.width = canvas.height = 0; // free the canvas memory now
-        const png = await d.preprocess(image);
-        const { lines, words } = await engine.recognize(png, `p${i}-`);
-        pages.push({ index: i, widthPx: width, heightPx: height, dpi: doc.docKind === "pdf" ? OCR_DPI : null, lines, words });
+        const { png, ink } = await d.preprocess(image);
+        const raw = await engine.recognize(png, `p${i}-`);
+        const preserved = findPreservedRegions(ink, raw.words, { width, height });
+        const { lines, words } = dropWordsInPreserved(raw.lines, raw.words, preserved);
+        pages.push({ index: i, widthPx: width, heightPx: height, dpi: doc.docKind === "pdf" ? OCR_DPI : null, lines, words, preserved });
         ctx.progress(i + 1, source.pageCount);
       }
       if (ctx.signal.aborted) return;
-      const result: DocumentOcr = { docId: id, engine: ENGINE_ID, preprocess: PREPROCESS_ID, createdAt: new Date().toISOString(), pages };
+      const result: DocumentOcr = { docId: id, engine: ENGINE_ID, preprocess: PREPROCESS_ID, layout: LAYOUT_ID, createdAt: new Date().toISOString(), pages };
       await store.saveOcr(result);
     } catch (err) {
       console.error(err);

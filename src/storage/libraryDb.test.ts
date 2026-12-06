@@ -59,7 +59,7 @@ describe("memoryPersistence", () => {
 });
 
 describe("OCR results", () => {
-  const result = (docId: string) => ({ docId, engine: "e", preprocess: "p", createdAt: "", pages: [] });
+  const result = (docId: string) => ({ docId, engine: "e", preprocess: "p", layout: "l", createdAt: "", pages: [] });
 
   it("are saved with the tree, loaded on demand, and deleted with their document", async () => {
     const factory = new IDBFactory();

@@ -119,6 +119,8 @@ export interface PageOcr {
   dpi: number | null;
   lines: Line[];
   words: Word[];
+  /** Logos, seals, signatures, rules and frames: kept as original pixels. Words OCR read inside them are removed. */
+  preserved: PreservedRegion[];
 }
 
 /** OCR output for a whole document, stored next to its original file. */
@@ -127,6 +129,8 @@ export interface DocumentOcr {
   /** Engine and model, so results can be redone when either changes. */
   engine: string;
   preprocess: string;
+  /** Layout (preserved-region) method. */
+  layout: string;
   createdAt: string;
   pages: PageOcr[];
 }
@@ -139,4 +143,6 @@ export interface OcrSummary {
   toReview: number;
   /** Mean OCR confidence, 0–1. */
   meanConfidence: number;
+  /** Logos, seals and signatures kept as original pixels (missing in results saved before layout existed). */
+  graphics?: number;
 }

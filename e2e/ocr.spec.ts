@@ -23,6 +23,8 @@ test.describe("background text recognition", () => {
       await expect(chip(page, path)).toHaveAttribute("title", /\d+ words on \d+ pages?, average confidence \d+%/);
     }
     await expect(chip(page, "Docs/scan-2-pages.pdf")).toHaveAttribute("title", /on 2 pages/);
+    // The photo's logo, rule and signature are found; the rule doesn't count as a graphic.
+    await expect(chip(page, "Docs/photo.png")).toHaveAttribute("title", /2 logos, seals or signatures kept as original/);
     await expect(chip(page, "Docs/broken.pdf")).toHaveAttribute("data-status", "failed");
     await expect(page.getByRole("button", { name: "Retry text recognition for broken.pdf" })).toBeVisible();
     await expect(page.locator(".ocr-status")).toContainText("1 document failed");
