@@ -9,6 +9,7 @@ export interface TreeActions {
   newFolder(parentPath: string): Promise<void>;
   open(doc: Extract<LibraryNode, { kind: "document" }>): void;
   retry(doc: Extract<LibraryNode, { kind: "document" }>): void;
+  review(doc: Extract<LibraryNode, { kind: "document" }>): void;
 }
 
 export type Progress = ReadonlyMap<string, { done: number; total: number }>;
@@ -87,6 +88,12 @@ export function libraryTree(root: LibraryFolder, openPaths: Set<string>, actions
       if (d.ocr.graphics) title += `. ${d.ocr.graphics} logo${d.ocr.graphics === 1 ? "" : "s"}, seal${d.ocr.graphics === 1 ? "" : "s"} or signature${d.ocr.graphics === 1 ? "" : "s"} kept as original`;
     }
     if (d.status === "failed") title = d.error ?? "Text recognition failed";
+    if (d.status === "ready" && d.ocr?.toReview) {
+      // Words to check: the chip opens the review stage.
+      const b = h("button", { type: "button", class: `status status-${d.status} status-review`, title, "data-status": d.status, "aria-label": `Review ${text} in ${d.name}` }, text);
+      b.addEventListener("click", () => actions.review(d));
+      return b;
+    }
     return h("span", { class: `status status-${d.status}`, title, "data-status": d.status }, text);
   }
 

@@ -12,6 +12,7 @@ import { libraryTree, type TreeActions } from "../ui/libraryTree";
 import { progressBar } from "../ui/progress";
 import { uploadPanel } from "../ui/uploadPanel";
 import { openViewer } from "../ui/viewer";
+import { openReview } from "../review/reviewDialog";
 import { openPageSource } from "../render/pages";
 import { startOcrRunner, type OcrRunnerDeps } from "./ocrRunner";
 import { createStore, type EditOutcome } from "./store";
@@ -158,6 +159,12 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
 
   const actions: TreeActions = {
     retry: (doc) => void ocr?.retry(doc.id),
+    review: async (doc) => {
+      const blob = store.get().files.get(doc.id);
+      const result = await store.loadOcr(doc.id).catch((err: unknown) => (console.error(err), undefined));
+      if (!blob || !result) return showError(`The text for "${doc.name}" couldn't be loaded from browser storage.`);
+      openReview({ name: doc.name, result, source: openPageSource(blob, doc.docKind), save: store.saveOcr });
+    },
     open: (doc) => {
       const blob = store.get().files.get(doc.id);
       if (!blob) return showError(`The file for "${doc.name}" is missing from browser storage.`);
