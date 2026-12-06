@@ -38,12 +38,16 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - CI: dependency audit, typecheck, tests, build.
 - Folder layout by module (see Architecture) and shared domain types in `src/core`.
 
-### Phase 1: Ingest ⏳
-- Upload by drag-and-drop or file picker: PDF, PNG, JPEG (TIFF later).
-- Render PDF pages at 300 DPI with pdf.js; read EXIF orientation for photos.
-- Normalize: grayscale copy for analysis, deskew estimate. **Keep the original bitmap untouched.**
-- Store the original file plus its SHA-256 hash in the project.
-- Page viewer with zoom and pan.
+### Phase 1: Upload, library and ingest 🚧
+- ✅ Upload many files at once, a folder, or nested folders, by file picker, folder picker, or dropping anywhere on the page. Mixed drops (files and folders) work too.
+- ✅ The library mirrors the uploaded folder structure (`Clients/Acme/2026/lease.pdf`). Folders are listed first, in natural order. Uploading into an existing folder merges with it.
+- ✅ Non-documents are skipped with a reason shown to the user: unsupported type, hidden/system file (`.DS_Store`, `__MACOSX/`, `.git/`), empty, too large, or an unsafe path. Limits: 200 MB per file, 5,000 files per upload.
+- ✅ Each file is hashed (SHA-256) on import. Re-uploading the same file to the same place is ignored; a different file with a taken name becomes `name (2).pdf`.
+- ⏳ Save the library in IndexedDB so it survives a reload; rename, move and delete documents and folders.
+- ⏳ Render PDF pages at 300 DPI with pdf.js; read EXIF orientation for photos.
+- ⏳ Normalize: grayscale copy for analysis, deskew estimate. **Keep the original bitmap untouched.**
+- ⏳ Process a whole folder in the background (OCR queue with per-document status), so uploading a folder is all the user has to do.
+- ⏳ Page viewer with zoom and pan.
 
 ### Phase 2: OCR ⏳
 - Tesseract.js in a Web Worker, with a progress bar and cancel button.
@@ -118,6 +122,9 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 | 10 | **Later ideas:** table detection, handwriting kept as image, export to DOCX, comparing two versions of a document. | ⏳ |
 
 ### New recommendations
+- **Run real-browser tests.** Folder drops use browser-only APIs (`webkitGetAsEntry`). Unit tests fake them, and a DOM test covers the folder picker. A Playwright test against the production build would also check the CSP and the real drop path.
+- **Process folders in a Web Worker queue** with a concurrency limit (OCR is CPU-heavy), and resume the queue after a reload once the library is saved in IndexedDB.
+- **Add search across the library** once OCR text exists: the folder structure helps users browse, and search helps them find.
 - **Calibrate per scan quality.** The fax fixture auto-accepts only 27% of words while the clean one accepts 99%. Thresholds may need to depend on the measured image quality, not be one global set.
 - **Drop OCR words inside preserved regions.** The eval already sees Tesseract "reading" logos and seals (`logo/seal leaks`); the layout stage (Phase 3) should remove these and the eval should require zero leaks.
 - **Upscale low-resolution scans before OCR.** The fax fixture's word error rate (33%) is mostly a resolution problem.

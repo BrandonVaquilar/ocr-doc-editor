@@ -3,7 +3,10 @@
 ## Data flow
 
 ```
-upload ─► ingest ─► ocr ─► layout ─► fonts ─► verify ─► review ─► editor ─► export
+upload (files / nested folders) ─► library tree
+                                       │ per document
+                                       ▼
+            ingest ─► ocr ─► layout ─► fonts ─► verify ─► review ─► editor ─► export
             │         │        │         │         │
             └─────────┴────────┴─────────┴─────────┴──► core: Project / Page / Word / Region
 ```
@@ -17,7 +20,8 @@ the project state.
 | Folder | Responsibility | May import |
 | --- | --- | --- |
 | `core/` | Domain types (`Project`, `Page`, `Word`, `Region`, `BBox`), confidence buckets, geometry helpers. No DOM. | nothing |
-| `ingest/` | File → page bitmaps (pdf.js, images), orientation, deskew estimate, file hash | `core` |
+| `library/` | Folder tree that mirrors what the user uploaded; which files are documents and why others are skipped | nothing |
+| `ingest/` | Collect files from pickers and (nested) folder drops; hash and prepare them; later: file → page bitmaps (pdf.js), orientation, deskew | `core`, `library` |
 | `ocr/` | Tesseract worker wrapper → words, lines, confidences, alternatives | `core`, `workers` |
 | `layout/` | Text vs preserved regions (logos, seals, signatures); line baselines and alignment | `core` |
 | `fonts/` | Font catalogue and render-and-compare font matcher | `core` |
@@ -26,7 +30,7 @@ the project state.
 | `editor/` | Editable overlay, masking, redraw, undo/redo | `core`, `fonts`, `ui` |
 | `export/` | PDF export (pdf-lib), project save/load, change log | `core` |
 | `workers/` | Web Worker entry points for heavy work (OCR, font matching) | pipeline modules |
-| `ui/` | Shared DOM components and styles | `core` |
+| `ui/` | DOM components (upload panel, library tree, review cards) and styles. Names from users are set as text only, never HTML. | `core`, `library`, `ingest` |
 | `app/` | Bootstrap, stage routing, project store | everything |
 
 **Rules** (enforced in CI by `pnpm lint:deps`, config in `.dependency-cruiser.cjs`)
