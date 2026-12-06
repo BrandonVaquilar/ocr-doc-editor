@@ -7,6 +7,7 @@ export interface TruthDoc {
   name: string;
   synthetic: true;
   words: TruthWord[];
+  lines?: { baselineY: number; words: number[] }[];
   preserved: { kind: string; bbox: BBox }[];
 }
 
