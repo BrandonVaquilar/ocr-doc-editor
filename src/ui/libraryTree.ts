@@ -8,7 +8,10 @@ export interface TreeActions {
   remove(node: LibraryNode): Promise<void>;
   newFolder(parentPath: string): Promise<void>;
   open(doc: Extract<LibraryNode, { kind: "document" }>): void;
+  retry(doc: Extract<LibraryNode, { kind: "document" }>): void;
 }
+
+export type Progress = ReadonlyMap<string, { done: number; total: number }>;
 
 const DRAG_TYPE = "application/x-ocr-library-path";
 
@@ -17,7 +20,7 @@ const DRAG_TYPE = "application/x-ocr-library-path";
  * screen-reader support for folders. Every action has a button; drag-and-drop
  * is a shortcut for "Move", not the only way to do it.
  */
-export function libraryTree(root: LibraryFolder, openPaths: Set<string>, actions: TreeActions): HTMLElement {
+export function libraryTree(root: LibraryFolder, openPaths: Set<string>, actions: TreeActions, progress: Progress = new Map()): HTMLElement {
   if (root.children.length === 0) {
     return h("p", { class: "muted empty" }, "No documents yet. Add a folder to get started.");
   }
@@ -57,7 +60,7 @@ export function libraryTree(root: LibraryFolder, openPaths: Set<string>, actions
       h("span", { class: `icon icon-${d.docKind}`, "aria-hidden": "true" }),
       openButton(d),
       h("span", { class: "meta" }, formatBytes(d.size)),
-      h("span", { class: `status status-${d.status}` }, d.status),
+      statusChip(d),
       rowActions(d),
     ];
   }
@@ -72,12 +75,31 @@ export function libraryTree(root: LibraryFolder, openPaths: Set<string>, actions
     return h("span", { class: "name" }, n.name);
   }
 
+  function statusChip(d: Extract<LibraryNode, { kind: "document" }>): HTMLElement {
+    const p = progress.get(d.id);
+    let text: string = d.status;
+    let title = "";
+    if (d.status === "processing") text = p && p.total > 1 ? `reading ${p.done}/${p.total}` : "reading…";
+    if (d.status === "imported") text = "queued";
+    if (d.status === "ready" && d.ocr) {
+      text = d.ocr.toReview ? `${d.ocr.toReview} to review` : "ready";
+      title = `${d.ocr.words} words on ${d.ocr.pages} page${d.ocr.pages === 1 ? "" : "s"}, average confidence ${Math.round(d.ocr.meanConfidence * 100)}%`;
+    }
+    if (d.status === "failed") title = d.error ?? "Text recognition failed";
+    return h("span", { class: `status status-${d.status}`, title, "data-status": d.status }, text);
+  }
+
   function rowActions(n: LibraryNode): HTMLElement {
     const label = `${n.kind === "folder" ? "folder" : "document"} ${n.name}`;
     const rename = button("Rename", `Rename ${label}`, (row) => startRename(row, n));
     const move = button("Move", `Move ${label}`, (row) => startMove(row, n));
     const del = button("Delete", `Delete ${label}`, () => void actions.remove(n), "danger");
-    const extra = n.kind === "folder" ? [button("New folder", `New folder in ${n.name}`, () => void actions.newFolder(n.path))] : [];
+    const extra =
+      n.kind === "folder"
+        ? [button("New folder", `New folder in ${n.name}`, () => void actions.newFolder(n.path))]
+        : n.status === "failed"
+          ? [button("Retry", `Retry text recognition for ${n.name}`, () => actions.retry(n))]
+          : [];
     return h("span", { class: "actions" }, ...extra, rename, move, del);
   }
 

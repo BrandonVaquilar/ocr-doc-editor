@@ -15,7 +15,7 @@ function folderFile(relPath: string, body = "%PDF-1.7 test"): File {
 async function mount(persistence: LibraryPersistence = memoryPersistence(), confirm = () => true) {
   const root = document.createElement("div");
   document.body.replaceChildren(root);
-  await mountApp(root, { persistence, confirm });
+  await mountApp(root, { persistence, confirm, ocr: false }); // OCR runs in the browser tests
   return root;
 }
 

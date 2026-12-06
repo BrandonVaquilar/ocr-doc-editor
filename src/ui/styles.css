@@ -168,3 +168,9 @@ body.dragging .drop-overlay { display: grid; }
 }
 .tree .open-doc:hover { text-decoration: underline; color: var(--accent); }
 .tree .open-doc:focus-visible { outline: 2px solid var(--accent); border-radius: 3px; }
+
+/* OCR status */
+.ocr-status { font-size: 0.85rem; margin: 0 0 0.5rem; }
+.status-processing, .status-queued, .status-imported { background: var(--accent-soft); color: var(--accent); }
+.status-ready { background: #e6f4ea; color: #1e6b34; }
+.status-failed { background: #fdecea; color: #b71c1c; }

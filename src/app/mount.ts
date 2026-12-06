@@ -4,7 +4,7 @@ import { prepareImport, verifyAgainstBackup } from "../ingest/importFiles";
 import { expandZips } from "../ingest/zip";
 import { backupFileName, buildBackup } from "../export/libraryBackup";
 import { checkRoom, estimateStorage, isNearlyFull, type StorageUse } from "../storage/quota";
-import { countDocuments, countFolders, EDIT_ERROR_LABELS, findNode, type LibraryFolder, type LibraryNode } from "../library/tree";
+import { countDocuments, countFolders, EDIT_ERROR_LABELS, findNode, walkDocuments, type LibraryFolder, type LibraryNode } from "../library/tree";
 import { indexedDbPersistence, memoryPersistence, requestPersistentStorage, type LibraryPersistence } from "../storage/libraryDb";
 import { formatBytes, h, plural } from "../ui/dom";
 import { importSummary } from "../ui/importSummary";
@@ -13,6 +13,7 @@ import { progressBar } from "../ui/progress";
 import { uploadPanel } from "../ui/uploadPanel";
 import { openViewer } from "../ui/viewer";
 import { openPageSource } from "../render/pages";
+import { startOcrRunner, type OcrRunnerDeps } from "./ocrRunner";
 import { createStore, type EditOutcome } from "./store";
 
 export interface MountOptions {
@@ -20,6 +21,8 @@ export interface MountOptions {
   persistence?: LibraryPersistence;
   /** Asked before deleting. Defaults to window.confirm. */
   confirm?: (message: string) => boolean;
+  /** Overrides for background OCR (tests use a fake engine). `false` turns it off. */
+  ocr?: Partial<OcrRunnerDeps> | false;
 }
 
 /** Bootstraps the UI: upload (files or nested folders) and the saved document library. */
@@ -38,11 +41,12 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
   }
 
   const store = createStore(persistence);
+  const ocr = opts.ocr === false ? null : startOcrRunner(store, opts.ocr);
   const openPaths = new Set<string>();
 
   const status = h("div", { class: "status-area", "aria-live": "polite" });
   const counts = h("p", { class: "muted" });
-  const tree = h("div", { class: "tree-wrap" });
+  const tree = h("div", { class: "tree-wrap" }, h("p", { class: "muted empty" }, "Loading your library…"));
   const showError = (msg: string) => status.replaceChildren(h("div", { class: "notice notice-warn", role: "alert" }, msg));
 
   let importing = Promise.resolve();
@@ -80,6 +84,7 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
     for (const p of newFolders) if (p.split("/").length <= 2) openPaths.add(p);
     const result = await store.addPrepared(prepared);
     if (expanded.folders.length) await store.ensureFolders(expanded.folders);
+    ocr?.queuePending();
     if (result.added.length) void requestPersistentStorage();
     void refreshStorage();
     status.replaceChildren(
@@ -152,6 +157,7 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
   };
 
   const actions: TreeActions = {
+    retry: (doc) => void ocr?.retry(doc.id),
     open: (doc) => {
       const blob = store.get().files.get(doc.id);
       if (!blob) return showError(`The file for "${doc.name}" is missing from browser storage.`);
@@ -194,13 +200,29 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
       }, undefined),
   };
 
+  const ocrLine = h("p", { class: "muted ocr-status", "aria-live": "polite" });
   const render = (library: LibraryFolder) => {
+    const { progress } = store.get();
     counts.textContent = `${plural(countDocuments(library), "document")} in ${plural(countFolders(library), "folder")}`;
-    tree.replaceChildren(libraryTree(library, openPaths, actions));
+    tree.replaceChildren(libraryTree(library, openPaths, actions, progress));
+    const docs = [...walkDocuments(library)];
+    const pending = docs.filter((d) => d.status === "queued" || d.status === "processing" || d.status === "imported").length;
+    const toReview = docs.reduce((n, d) => n + (d.ocr?.toReview ?? 0), 0);
+    const failed = docs.filter((d) => d.status === "failed").length;
+    ocrLine.textContent = [
+      pending ? `Reading text: ${plural(pending, "document")} left.` : docs.length ? "Text recognition is up to date." : "",
+      toReview ? `${plural(toReview, "word")} to review.` : "",
+      failed ? `${plural(failed, "document")} failed (hover for why, or Retry).` : "",
+    ].filter(Boolean).join(" ");
   };
+  let lastLibrary: LibraryFolder | null = null;
+  let loaded = false;
   store.subscribe((s) => {
+    if (!loaded) return; // keep "Loading your library…" until the saved library is in
     render(s.library);
-    void refreshStorage();
+    // Storage only changes when the library does, not on every progress tick.
+    if (s.library !== lastLibrary) void refreshStorage();
+    lastLibrary = s.library;
   });
 
   const newRootFolder = h("button", { type: "button", class: "btn btn-small" }, "New folder");
@@ -218,6 +240,7 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
         "section",
         { class: "library", "aria-label": "Library" },
         h("div", { class: "library-head" }, h("h2", {}, "Library"), counts, h("span", { class: "row-tight" }, newRootFolder, backupButton)),
+        ocrLine,
         tree,
         storageLine,
       ),
@@ -226,10 +249,15 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
   );
 
   try {
-    const loaded = await store.init();
-    if (loaded.removedOrphans) console.info(`Removed ${loaded.removedOrphans} orphaned stored files`);
+    const result = await store.init();
+    loaded = true;
+    render(store.get().library);
+    void refreshStorage();
+    if (result.removedOrphans) console.info(`Removed ${result.removedOrphans} orphaned stored files`);
+    ocr?.queuePending(); // resumes OCR left unfinished by a reload
   } catch (err) {
     console.error(err);
+    loaded = true;
     render(store.get().library);
     showError("Couldn't load your saved library. New imports may not be saved.");
   }
