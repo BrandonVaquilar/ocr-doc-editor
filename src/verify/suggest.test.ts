@@ -3,6 +3,7 @@ import type { Line, Word } from "../core/types";
 import { buildContext, emptyLearned, learnFix } from "./context";
 import { parseWordList } from "./dictionary";
 import { scorePage } from "./lexical";
+import { parsePairs } from "./pairs";
 import { detectSubjects } from "./subjects";
 import { numberFixes, shapeLike, suggest, type SmartContext } from "./suggest";
 
@@ -37,6 +38,14 @@ describe("suggest", () => {
     expect(suggest("eacn", "find", "kind", ctxFor([doc])).suggestions[0]!.text).toBe("each");
     // "kind" fits after "each" in this document; "find" doesn't.
     expect(suggest("kinb", "each", undefined, ctxFor([doc])).suggestions[0]!.text).toBe("kind");
+  });
+
+  it("uses everyday word pairs when the document has none to go by", () => {
+    const lex = parseWordList("the\t1\nform\t2\nfarm\t2\nfirm\t2");
+    const ctx: SmartContext = { lexicon: lex, model: buildContext([], emptyLearned()), subjectTerms: new Set(), userWords: new Set() };
+    const background = parsePairs("the\t500\nform\t20\nfarm\t15\nfirm\t10", "the form\t12\nthe farm\t3\nthe firm\t2", "");
+    expect(suggest("fcrm", "the", undefined, ctx).suggestions[0]!.text).toBe("farm");
+    expect(suggest("fcrm", "the", undefined, { ...ctx, background }).suggestions[0]!.text).toBe("form"); // "the form" is written most
   });
 
   it("learns from the user's fixes: confusions and whole-word fixes", () => {

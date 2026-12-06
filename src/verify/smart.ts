@@ -1,6 +1,7 @@
 import type { DocumentOcr, Line, Word } from "../core/types";
 import { buildContext, type Learned } from "./context";
 import type { Lexicon, SubjectTerms } from "./dictionary";
+import type { WordPairs } from "./pairs";
 import type { SmartContext } from "./suggest";
 import { detectSubjects } from "./subjects";
 
@@ -10,6 +11,8 @@ export interface SmartInputs {
   learned: Learned;
   userWords: ReadonlySet<string>;
   terms: SubjectTerms | null;
+  /** The word-pair table; suggestions rank without it if it couldn't be loaded. */
+  pairs?: WordPairs | null;
 }
 
 type Pages = readonly { lines: readonly Line[]; words: readonly Word[] }[];
@@ -25,7 +28,7 @@ export function smartContext(pages: Pages, inputs: SmartInputs): { ctx: SmartCon
   const subjects = subjectsOf(pages, inputs.terms);
   const subjectTerms = new Set(subjects.flatMap((s) => inputs.terms?.[s] ?? []));
   return {
-    ctx: { lexicon: inputs.lexicon, model: buildContext(pages, inputs.learned), subjectTerms, userWords: inputs.userWords },
+    ctx: { lexicon: inputs.lexicon, model: buildContext(pages, inputs.learned), subjectTerms, userWords: inputs.userWords, ...(inputs.pairs ? { background: inputs.pairs } : {}) },
     subjects,
   };
 }

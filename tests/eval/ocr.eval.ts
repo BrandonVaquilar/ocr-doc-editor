@@ -21,6 +21,7 @@ import { findColumns } from "../../src/layout/columns";
 import { messyLines } from "../../src/ocr/handwriting";
 import { cleanGray, prepareForOcr } from "../../src/ocr/preprocess";
 import { parseWordList } from "../../src/verify/dictionary";
+import { parsePairs } from "../../src/verify/pairs";
 import { scorePage } from "../../src/verify/lexical";
 import { emptyLearned } from "../../src/verify/context";
 import { smartContext } from "../../src/verify/smart";
@@ -40,6 +41,8 @@ const baseline: Baseline = JSON.parse(readFileSync(BASELINE, "utf8"));
 // Same word list as the app (public/dict, built by `pnpm assets`, which runs before `pnpm eval`).
 const dict = parseWordList(readFileSync("public/dict/en.txt", "utf8"));
 const terms = JSON.parse(readFileSync("public/dict/terms.json", "utf8")) as Record<string, string[]>;
+/** Everyday word pairs in suggestion ranking on (default) or off (EVAL_PAIRS=0), to compare. */
+const pairs = process.env.EVAL_PAIRS === "0" ? null : parsePairs(...(["words", "pairs", "names"].map((f) => readFileSync(`public/dict/${f}.txt`, "utf8")) as [string, string, string]));
 /** Context suggestions on (default) or off (EVAL_SMART=0), to compare. */
 const smartOn = process.env.EVAL_SMART !== "0";
 const update = process.env.EVAL_UPDATE === "1";
@@ -82,7 +85,7 @@ describe.each(names)("%s", (name) => {
     const kept = dropWordsInPreserved(raw.lines, raw.words, preserved);
     // Like the app: plain checks (so "trusted" words are known), then context suggestions,
     // then render-and-compare on the uncertain words, then the final score with all of it.
-    const inputs = { lexicon: dict, learned: emptyLearned(), userWords: new Set<string>(), terms };
+    const inputs = { lexicon: dict, learned: emptyLearned(), userWords: new Set<string>(), terms, pairs };
     let lines = kept.lines;
     let plain = scorePage(kept.lines, kept.words, dict);
     let smart = smartOn ? smartContext([{ lines, words: plain }], inputs) : null;
