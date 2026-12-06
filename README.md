@@ -45,7 +45,8 @@ docs/            roadmap and architecture
 public/fonts/    bundled OFL/Apache fonts with their licenses
 src/
   core/          domain types, confidence buckets, hashing, audit trail (no DOM)
-  library/       folder tree mirroring uploaded folders
+  library/       folder tree mirroring uploaded folders; rename, move, delete
+  storage/       saves the library in IndexedDB
   ingest/        collect files and nested folders; file → page bitmaps
   ocr/           Tesseract wrapper
   layout/        text vs preserved regions, line alignment

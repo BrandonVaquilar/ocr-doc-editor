@@ -21,6 +21,7 @@ the project state.
 | --- | --- | --- |
 | `core/` | Domain types (`Project`, `Page`, `Word`, `Region`, `BBox`), confidence buckets, geometry helpers. No DOM. | nothing |
 | `library/` | Folder tree that mirrors what the user uploaded; which files are documents and why others are skipped | nothing |
+| `storage/` | Saves the library tree and original files in IndexedDB (one transaction per change); in-memory fallback | `library` |
 | `ingest/` | Collect files from pickers and (nested) folder drops; hash and prepare them; later: file → page bitmaps (pdf.js), orientation, deskew | `core`, `library` |
 | `ocr/` | Tesseract worker wrapper → words, lines, confidences, alternatives | `core`, `workers` |
 | `layout/` | Text vs preserved regions (logos, seals, signatures); line baselines and alignment | `core` |
