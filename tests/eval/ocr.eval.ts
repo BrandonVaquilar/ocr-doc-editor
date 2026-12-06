@@ -6,9 +6,11 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
+import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { createWorker, type Worker } from "tesseract.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fromTesseract, type TesseractPage } from "../../src/ocr/fromTesseract";
+import { prepareForOcr } from "../../src/ocr/preprocess";
 import { cer, confidenceReport, truthText, wer, type TruthDoc } from "./metrics";
 
 const FIXTURES = "tests/fixtures";
@@ -37,7 +39,15 @@ afterAll(async () => {
 describe.each(names)("%s", (name) => {
   it("meets the baseline", async () => {
     const truth: TruthDoc = JSON.parse(readFileSync(`${FIXTURES}/${name}.truth.json`, "utf8"));
-    const { data } = await worker.recognize(`${FIXTURES}/${name}.png`, {}, { blocks: true });
+    // Same preprocessing as the app (src/ocr/preprocess.ts) before OCR.
+    const img = await loadImage(readFileSync(`${FIXTURES}/${name}.png`));
+    const canvas = createCanvas(img.width, img.height);
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0);
+    const pixels = ctx.getImageData(0, 0, img.width, img.height);
+    pixels.data.set(prepareForOcr(pixels.data, img.width, img.height));
+    ctx.putImageData(pixels, 0, 0);
+    const { data } = await worker.recognize(canvas.toBuffer("image/png"), {}, { blocks: true });
     const { lines, words } = fromTesseract(data as unknown as TesseractPage);
     const ocrText = lines.map((l) => l.wordIds.map((id) => words.find((w) => w.id === id)!.ocrText).join(" ")).join("\n");
     const ref = truthText(truth);

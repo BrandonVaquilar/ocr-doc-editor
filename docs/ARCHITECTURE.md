@@ -21,10 +21,10 @@ the project state.
 | --- | --- | --- |
 | `core/` | Domain types (`Project`, `Page`, `Word`, `Region`, `BBox`), confidence buckets, geometry helpers. No DOM. | nothing |
 | `library/` | Folder tree that mirrors what the user uploaded; which files are documents and why others are skipped | nothing |
-| `storage/` | Saves the library tree and original files in IndexedDB (one transaction per change); in-memory fallback | `library` |
-| `render/` | Opens a stored PDF or image as pages and draws them to a canvas at any scale (viewer now, 300 DPI OCR next) | `library` |
+| `storage/` | Saves the library tree, original files and OCR results in IndexedDB (one transaction per change); in-memory fallback | `core`, `library` |
+| `render/` | Opens a stored PDF or image as pages and draws them to a canvas at any scale (viewer, and 300 DPI pages for OCR) | `library` |
 | `ingest/` | Collect files from pickers and (nested) folder drops; hash and prepare them; later: file → page bitmaps (pdf.js), orientation, deskew | `core`, `library` |
-| `ocr/` | Tesseract worker wrapper → words, lines, confidences, alternatives | `core`, `workers` |
+| `ocr/` | Preprocessing (grayscale + median despeckle), Tesseract wrapper → words, lines, confidences; a cancellable job queue | `core`, `workers` |
 | `layout/` | Text vs preserved regions (logos, seals, signatures); line baselines and alignment | `core` |
 | `fonts/` | Font catalogue and render-and-compare font matcher | `core` |
 | `verify/` | Re-render OCR text and alternatives in the matched font; combined word score | `core`, `fonts` |
@@ -33,7 +33,7 @@ the project state.
 | `export/` | PDF export (pdf-lib), project save/load, change log | `core` |
 | `workers/` | Web Worker entry points for heavy work (OCR, font matching) | pipeline modules |
 | `ui/` | DOM components (upload panel, library tree, review cards) and styles. Names from users are set as text only, never HTML. | `core`, `library`, `ingest` |
-| `app/` | Bootstrap, stage routing, project store | everything |
+| `app/` | Bootstrap, the library store, and the background OCR runner (renders each page, preprocesses it, recognizes it, saves the result) | everything |
 
 **Rules** (enforced in CI by `pnpm lint:deps`, config in `.dependency-cruiser.cjs`)
 

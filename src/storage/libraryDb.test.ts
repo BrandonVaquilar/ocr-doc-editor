@@ -57,3 +57,46 @@ describe("memoryPersistence", () => {
     expect((await mem.load()).files.size).toBe(1);
   });
 });
+
+describe("OCR results", () => {
+  const result = (docId: string) => ({ docId, engine: "e", preprocess: "p", createdAt: "", pages: [] });
+
+  it("are saved with the tree, loaded on demand, and deleted with their document", async () => {
+    const factory = new IDBFactory();
+    const db = await indexedDbPersistence(factory);
+    const { library, added } = addDocuments(emptyLibrary(), [doc("A/a.pdf")]);
+    const id = added[0]!.id;
+    await db.save(library, new Map([[id, new Blob(["x"])]]));
+    await db.save(library, undefined, undefined, new Map([[id, result(id)]]));
+
+    const reopened = await indexedDbPersistence(factory);
+    expect((await reopened.loadOcr(id))?.docId).toBe(id);
+
+    const removed = removeNode(library, "A");
+    if (!removed.ok) throw new Error();
+    await reopened.save(removed.library, undefined, removed.removedIds);
+    expect(await reopened.loadOcr(id)).toBeNull();
+  });
+
+  it("upgrades a version 1 database without losing the library", async () => {
+    const factory = new IDBFactory();
+    // Create a v1 database by hand, as the previous release did.
+    await new Promise<void>((ok) => {
+      const r = factory.open("ocr-doc-editor", 1);
+      r.onupgradeneeded = () => {
+        r.result.createObjectStore("kv");
+        r.result.createObjectStore("files");
+      };
+      r.onsuccess = () => {
+        const { library } = addDocuments(emptyLibrary(), [doc("Old/a.pdf")]);
+        const tx = r.result.transaction(["kv"], "readwrite");
+        tx.objectStore("kv").put({ schema: 1, library }, "library");
+        tx.oncomplete = () => (r.result.close(), ok());
+      };
+    });
+    const db = await indexedDbPersistence(factory);
+    const loaded = await db.load();
+    expect(loaded.library.children[0]?.name).toBe("Old");
+    expect(await db.loadOcr("anything")).toBeNull();
+  });
+});

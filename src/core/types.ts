@@ -109,3 +109,34 @@ export interface Project {
   pages: Page[];
   changeLog: ChangeLogEntry[];
 }
+
+/** OCR output for one page, in pixel coordinates of the image OCR saw. */
+export interface PageOcr {
+  index: number;
+  widthPx: number;
+  heightPx: number;
+  /** 300 for PDFs (rendered at OCR_DPI); null for images, whose DPI is unknown. */
+  dpi: number | null;
+  lines: Line[];
+  words: Word[];
+}
+
+/** OCR output for a whole document, stored next to its original file. */
+export interface DocumentOcr {
+  docId: string;
+  /** Engine and model, so results can be redone when either changes. */
+  engine: string;
+  preprocess: string;
+  createdAt: string;
+  pages: PageOcr[];
+}
+
+/** Small summary kept on the library entry, so the tree can show it without loading results. */
+export interface OcrSummary {
+  pages: number;
+  words: number;
+  /** Words below the "high" bucket: what the review stage will ask about. */
+  toReview: number;
+  /** Mean OCR confidence, 0–1. */
+  meanConfidence: number;
+}

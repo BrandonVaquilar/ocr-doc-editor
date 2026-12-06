@@ -35,9 +35,10 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 ### Next up (in order)
 1. ~~Save the library in IndexedDB; rename, move and delete.~~ ✅ Done.
 2. ~~Render PDF pages and a page viewer.~~ ✅ Done.
-3. **Background OCR queue.** Uploading a folder starts OCR on every document in it, in a Web Worker pool, with live status in the tree and a resume after reload.
-4. **Upscale low-resolution scans before OCR,** checked against the fax fixture.
-5. **Layout: drop OCR "text" found inside logos, seals and signatures,** then the review stage MVP.
+3. ~~Background OCR queue.~~ ✅ Done: every imported document is read in the background (despeckle in a worker, then Tesseract), with live status, retry, and results saved in IndexedDB.
+4. **Layout: drop OCR "text" found inside logos, seals and signatures** (eval requires zero leaks).
+5. **Review stage MVP:** step through the words to review, page image beside each one.
+6. **Render pages in a worker and cache them** (#25), so OCR and the viewer don't both render the same page.
 
 ### Phase 0: Foundation ✅
 - Public repo, MIT license, `.gitignore` that blocks env files and keys.
@@ -63,10 +64,12 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - ✅ Page viewer: click a document's name. Native modal dialog with page navigation, zoom (fit width, 25–400%), scrolling to pan, and keys ←/→, PageUp/PageDown, Home/End, +/−, 0 for fit, Esc to close. Sharp on high-DPI screens. Damaged or password-protected files show a clear message.
 - ⏳ Page thumbnails in the viewer, and the page count shown in the library.
 
-### Phase 2: OCR ⏳
-- Tesseract.js in a Web Worker, with a progress bar and cancel button.
-- **Folder queue:** uploading a folder is all the user has to do. Every new document is queued for OCR automatically, in a small pool of workers (about half the CPU cores, so the page stays responsive). Each document's status (queued, processing, ready, failed) shows live in the library tree, with retry for failures. The queue resumes after a reload, using the IndexedDB library.
-- **Upscale low-resolution scans** (effective resolution under about 250 DPI) before OCR. The fax fixture's 33% word error rate is mostly a resolution problem; the eval tracks the improvement.
+### Phase 2: OCR ✅ (core done)
+- ✅ Tesseract.js (self-hosted, `eng` best_int) in Web Workers; pages rendered at 300 DPI.
+- ✅ **Folder queue:** uploading a folder is all the user has to do. Every new document is queued automatically, at most 2 at a time (about half the CPU cores), with live status (queued, reading 2/5, N to review, ready, failed) in the library tree and Retry for failures. Deleting a document cancels its job. The queue resumes after a reload. Results are stored per document in IndexedDB and are not re-read.
+- ✅ **Despeckle before OCR** (grayscale + 3×3 median, in a worker). Measured with `pnpm eval`: fax WER 33.1% → 4.8%, office scan 4.7% → 0.6%, clean letter unchanged.
+- ❌ **Upscaling was tried and rejected:** 2× upscaling made noisy scans much worse (fax WER 33% → 82%) because it enlarges the noise. Despeckle fixed the fax instead.
+- To do: cancel button per document; per-page progress bar in the viewer.
 - Output: words with bounding box, baseline, confidence and alternative readings, grouped into lines and blocks.
 - Language picker; language data and WASM served from this site, not a CDN.
 
@@ -122,7 +125,8 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - `pnpm eval` runs OCR on them and reports CER/WER, how many words are auto-accepted and how many of those are right, how many errors get flagged for review, and how much OCR "reads" logos and seals.
 - CI fails when a metric is worse than `tests/eval/baseline.json` allows (`EVAL_UPDATE=1 pnpm eval` to update it on purpose).
 - Browser tests: `pnpm e2e` (Playwright against the production build) cover upload, drop and the CSP, and run in CI as the `Browser tests` job.
-- To add: font-match accuracy (Phase 5), preserved-region detection and zero logo/seal leaks (Phase 3), accuracy after upscaling (Phase 2).
+- Browser tests also cover background OCR end to end (PDF and image read, damaged file reported, results kept after reload).
+- To add: font-match accuracy (Phase 5), preserved-region detection and zero logo/seal leaks (Phase 3).
 
 ---
 
@@ -148,8 +152,8 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 | 11 | **Real-browser tests.** Folder drops and the CSP only behave for real in a browser. | ✅ Playwright (`e2e/`), CI job `Browser tests`. It already caught a bug: new folders didn't open on import. |
 | 12 | **Make `Browser tests` a required check** in the "Protect main" ruleset. | ✅ |
 | 13 | **Save the library in IndexedDB.** | ✅ `src/storage/libraryDb.ts` |
-| 14 | **Process folders in a Web Worker queue** with a concurrency limit and resume after reload. | ⏳ Phase 2 |
-| 15 | **Upscale low-resolution scans before OCR.** | ⏳ Phase 2 |
+| 14 | **Process folders in a Web Worker queue** with a concurrency limit and resume after reload. | ✅ `src/app/ocrRunner.ts`, `src/ocr/queue.ts` |
+| 15 | **Upscale low-resolution scans before OCR.** | ❌ Rejected (fax WER 33% → 82%); a 3×3 median despeckle fixed it instead (→ 4.8%) |
 | 16 | **Drop OCR words inside preserved regions;** eval requires zero leaks. | ⏳ Phase 3 |
 | 17 | **Calibrate thresholds per scan quality.** | ⏳ Phase 6 |
 | 18 | **Search across the library.** | ⏳ Phase 8 |
@@ -161,6 +165,10 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 | 24 | **Backup reminder:** after many changes, or if no backup has been made in 30 days, suggest one. Browser storage can be cleared by the user or the browser. | ⏳ Phase 1 |
 | 25 | **Render pages in a Web Worker** (OffscreenCanvas) and cache rendered pages, so big PDFs don't block the page and OCR doesn't render pages twice. | ⏳ Phase 2 |
 | 26 | **Password-protected PDFs:** ask for the password instead of only saying the file can't be shown. | ⏳ Phase 1 |
+| 27 | **Update tree rows in place** instead of re-rendering the whole tree on every OCR progress tick, so big libraries stay smooth and an open rename box is never replaced. | ⏳ Phase 2 |
+| 28 | **Pause OCR** while the tab is hidden or on battery saver, and a "Pause reading" switch. | ⏳ Phase 2 |
+| 29 | **Detect page orientation and skew** (Tesseract OSD) before OCR; rotated scans currently read badly. | ⏳ Phase 2 |
+| 30 | **Search the OCR text** across the library, now that every document has stored words. | ⏳ Phase 8 |
 
 ## Out of scope for v1
 - Accounts, cloud sync, collaboration.

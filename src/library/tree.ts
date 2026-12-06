@@ -1,3 +1,4 @@
+import type { OcrSummary } from "../core/types";
 import type { DocumentKind } from "./classify";
 
 /**
@@ -5,7 +6,7 @@ import type { DocumentKind } from "./classify";
  * organization (clients/2026/lease.pdf) is kept. Pure data: no DOM.
  */
 
-/** "imported" until the OCR queue (Phase 2) picks the document up. */
+/** OCR state. "imported" is from before the OCR queue existed; such documents are queued on load. */
 export type DocumentStatus = "imported" | "queued" | "processing" | "ready" | "failed";
 
 export interface LibraryDocument {
@@ -21,6 +22,10 @@ export interface LibraryDocument {
   lastModified: number;
   sha256: string;
   status: DocumentStatus;
+  /** Set when OCR is done. */
+  ocr?: OcrSummary;
+  /** Why OCR failed, shown to the user. */
+  error?: string;
 }
 
 export interface LibraryFolder {
@@ -33,7 +38,7 @@ export interface LibraryFolder {
 
 export type LibraryNode = LibraryFolder | LibraryDocument;
 
-export type NewDocument = Omit<LibraryDocument, "kind" | "name" | "status">;
+export type NewDocument = Omit<LibraryDocument, "kind" | "name" | "status" | "ocr" | "error">;
 
 export function emptyLibrary(): LibraryFolder {
   return { kind: "folder", path: "", name: "", children: [] };
@@ -102,7 +107,7 @@ export function addDocuments(library: LibraryFolder, docs: readonly NewDocument[
       kind: "document",
       name,
       path: folder.path ? `${folder.path}/${name}` : name,
-      status: "imported",
+      status: "queued",
     };
     folder.children.push(node);
     added.push(node);
@@ -252,5 +257,24 @@ export function ensureFolders(library: LibraryFolder, paths: readonly string[]):
   }
   if (!changed) return library;
   reindex(root);
+  return root;
+}
+
+export function findDocument(library: LibraryFolder, id: string): LibraryDocument | null {
+  for (const d of walkDocuments(library)) if (d.id === id) return d;
+  return null;
+}
+
+/** Changes one document's fields (status, OCR summary…). Returns null if it no longer exists. */
+export function updateDocument(
+  library: LibraryFolder,
+  id: string,
+  patch: Partial<Pick<LibraryDocument, "status" | "ocr" | "error">>,
+): LibraryFolder | null {
+  const root = structuredClone(library);
+  const doc = findDocument(root, id);
+  if (!doc) return null;
+  Object.assign(doc, patch);
+  for (const [k, v] of Object.entries(patch)) if (v === undefined) delete (doc as unknown as Record<string, unknown>)[k];
   return root;
 }
