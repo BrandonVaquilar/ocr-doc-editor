@@ -2,9 +2,9 @@ import { bucketFor } from "../core/confidence";
 import type { DocumentOcr, Line, PageOcr, Word } from "../core/types";
 import { h, plural } from "../ui/dom";
 import { straightenPage } from "../layout/straighten";
-import { checkToken, rescoreDocument, type Checker } from "../verify/lexical";
+import { checkToken, rescoreDocument, scorePage, type Checker } from "../verify/lexical";
 import { SUBJECT_LABELS } from "../verify/subjects";
-import { applyLine, findLine, lineText, linesToCheck, uncertainIn, wordsOf, type LineItem } from "./lines";
+import { applyLine, findLine, lineText, linesToCheck, removeWords, uncertainIn, wordsOf, type LineItem } from "./lines";
 import { applyFix, currentText, neighbours, sameReading, suggestionsFor, type ReviewItem } from "./session";
 
 /**
@@ -278,6 +278,8 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
           add.textContent = `“${w.ocrText}” added`;
         } else add.disabled = false;
       });
+      const notText = h("button", { type: "button", class: "btn btn-small fix-not-text", title: "Part of a picture, a mark or the background, not a word: stop underlining it (the page isn't changed)" }, "Not text");
+      notText.addEventListener("click", () => void dropWords([w.id]));
       return h(
         "div",
         { class: "fix-word" },
@@ -286,6 +288,7 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
         chips.length ? h("span", { class: "fix-did" }, "Did you mean") : null,
         ...chips,
         add,
+        notText,
       );
     });
     input.addEventListener("keydown", (e) => {
@@ -319,6 +322,32 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
     };
     input.addEventListener("input", showTypedNew);
 
+    // The whole line isn't text (e.g. OCR read a picture as a line of words).
+    const lineNotText = h("button", { type: "button", class: "btn btn-small fix-not-text fix-line-not-text", title: "This line is part of a picture or the background, not text: remove it from the text (the page isn't changed)" }, "Line is not text");
+    lineNotText.addEventListener("click", () => void dropWords(line.wordIds));
+    /** Takes words out of the result ("Not text"), as one Undo step. */
+    async function dropWords(ids: readonly string[]) {
+      box.inert = true;
+      try {
+        const c = checker?.() ?? null;
+        let updated = removeWords(result, item.page, ids);
+        if (c) updated = { ...updated, pages: updated.pages.map((p) => (p.index === item.page ? { ...p, words: scorePage(p.lines, p.words, c.dict, c.smart?.(updated)) } : p)) };
+        if (!(await save(updated))) return void (error.textContent = "This document was deleted.");
+        history.push(result);
+        future.length = 0;
+        result = updated;
+        refreshCount();
+        refreshHistory();
+        closeBox();
+        repaint();
+      } catch (err) {
+        console.error(err);
+        error.textContent = "Couldn't save. Try again.";
+      } finally {
+        box.inert = false;
+      }
+    }
+
     // Other places OCR read the same way as a word here: likely the same misreading.
     const inLine = new Set(line.wordIds);
     const sameAs = (wordId: string): ReviewItem[] => sameReading(result, { page: item.page, wordId }).filter((o) => !(o.page === item.page && inLine.has(o.wordId)));
@@ -330,12 +359,13 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
       "form",
       { class: "fix-box fix-line", "aria-label": `Fix line: “${lineText(page, line)}”` },
       h("p", { class: "fix-read" }, doubtful.length ? `Line with ${plural(doubtful.length, "word")} to check` : "Edit the line"),
+      scanOf(layer, item, doubtful[0]?.id),
       input,
       rows.length ? h("div", { class: "fix-words", "aria-label": "Words to check" }, ...rows) : null,
       typedNew,
       also,
       error,
-      h("div", { class: "fix-actions" }, cancel, ok),
+      h("div", { class: "fix-actions" }, lineNotText, cancel, ok),
       h("p", { class: "fix-hint" }, "Enter saves the line · Alt+1–3 picks a suggestion for the first word · Esc cancels · Tab next line"),
     );
 
@@ -413,6 +443,52 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
     if (narrow()) keepAboveSheet(anchor, box);
   }
 
+  /**
+   * The scanned line, cut from the page on screen, with the word to check
+   * highlighted: what OCR read, in view while typing (on phones the keyboard
+   * covers the page). Long lines scroll sideways, starting at that word.
+   */
+  function scanOf(layer: HTMLElement, item: LineItem, focusWordId?: string): HTMLElement | null {
+    const stored = result.pages.find((p) => p.index === item.page);
+    const onScreen = layer.parentElement?.querySelector<HTMLCanvasElement>(".viewer-canvas");
+    if (!stored || !onScreen?.width) return null;
+    const page = showEdits && result.look?.straighten ? straightenPage(stored) : stored;
+    const line = page.lines.find((l) => l.id === item.lineId);
+    if (!line) return null;
+    const padY = line.bbox.height * 0.35, padX = 12;
+    const box = { x: Math.max(0, line.bbox.x - padX), y: Math.max(0, line.bbox.y - padY), width: line.bbox.width + 2 * padX, height: line.bbox.height + 2 * padY };
+    const cssH = narrow() ? 52 : 60;
+    const cssW = (box.width / box.height) * cssH;
+    const dpr = window.devicePixelRatio || 1;
+    const canvas = h("canvas", { class: "fix-scan-image", role: "img", "aria-label": `The scanned line: ${lineText(stored, stored.lines.find((l) => l.id === item.lineId)!)}` });
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    canvas.style.width = `${cssW}px`;
+    canvas.style.height = `${cssH}px`;
+    const word = focusWordId ? page.words.find((w) => w.id === focusWordId) : undefined;
+    const s = canvas.width / box.width; // preview px per page px
+    /** Draws the line from a drawing of the whole page (any scale), and highlights the word to check. */
+    const drawFrom = (source: HTMLCanvasElement) => {
+      const k = source.width / page.widthPx;
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(source, box.x * k, box.y * k, box.width * k, box.height * k, 0, 0, canvas.width, canvas.height);
+      if (word) {
+        ctx.fillStyle = "rgb(255 200 0 / 0.3)";
+        ctx.fillRect((word.bbox.x - box.x) * s - 2 * dpr, (word.bbox.y - box.y) * s - 2 * dpr, word.bbox.width * s + 4 * dpr, word.bbox.height * s + 4 * dpr);
+      }
+    };
+    // Right away from the page on screen, then sharp from the page at full resolution.
+    drawFrom(onScreen);
+    host?.dispatchEvent(new CustomEvent("viewer:closeup", { detail: { page: item.page, unitsToPx: stored.dpi ? stored.dpi / 72 : 1, done: drawFrom } }));
+    const wrap = h("div", { class: "fix-scan" }, canvas);
+    // Start with the word to check in view.
+    const focusX = word ? ((word.bbox.x - box.x) * s) / dpr : 0;
+    requestAnimationFrame(() => (wrap.scrollLeft = Math.max(0, focusX - wrap.clientWidth / 3)));
+    return wrap;
+  }
+
   /** A plain, invisible button over a whole line, for "Edit text". */
   function lineMark(pageIndex: number, page: PageOcr, line: Line, f: number) {
     const label = `Edit line “${lineText(page, line)}”`;
@@ -481,6 +557,7 @@ function followKeyboard(box: HTMLElement): () => void {
   const place = () => {
     if (!box.isConnected) return stop();
     box.style.setProperty("--keyboard", `${Math.max(0, window.innerHeight - vv.height - vv.offsetTop)}px`);
+    box.style.setProperty("--visible", `${vv.height}px`);
   };
   const stop = () => {
     vv.removeEventListener("resize", place);
