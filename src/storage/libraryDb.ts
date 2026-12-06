@@ -1,4 +1,5 @@
 import type { DocumentOcr } from "../core/types";
+import type { Learned } from "../verify/context";
 import { emptyLibrary, walkDocuments, type LibraryFolder } from "../library/tree";
 
 /**
@@ -23,6 +24,9 @@ export interface LibraryPersistence {
   /** Words the user added to the dictionary ("Add to dictionary"), for this library. */
   loadUserWords(): Promise<string[]>;
   saveUserWords(words: readonly string[]): Promise<void>;
+  /** What the suggestions learned from the user's fixes (letter confusions, word pairs). */
+  loadLearned(): Promise<Learned | null>;
+  saveLearned(learned: Learned): Promise<void>;
   /** Deletes everything. */
   clear(): Promise<void>;
 }
@@ -34,6 +38,7 @@ const FILES = "files";
 const OCR = "ocr";
 const LIBRARY_KEY = "library";
 const USER_WORDS_KEY = "userWords";
+const LEARNED_KEY = "learned";
 /** Bumped when the stored tree's shape changes; older data is migrated in `load`. */
 const SCHEMA = 1;
 
@@ -130,6 +135,18 @@ export async function indexedDbPersistence(factory: IDBFactory = globalThis.inde
       await finished;
     },
 
+    async loadLearned() {
+      const tx = db.transaction(KV, "readonly");
+      return ((await req(tx.objectStore(KV).get(LEARNED_KEY))) as Learned | undefined) ?? null;
+    },
+
+    async saveLearned(learned) {
+      const tx = db.transaction(KV, "readwrite");
+      const finished = done(tx);
+      tx.objectStore(KV).put(learned, LEARNED_KEY);
+      await finished;
+    },
+
     async clear() {
       const tx = db.transaction([KV, FILES, OCR], "readwrite");
       const finished = done(tx);
@@ -147,6 +164,7 @@ export function memoryPersistence(): LibraryPersistence {
   let files = new Map<string, Blob>();
   let ocr = new Map<string, DocumentOcr>();
   let userWords: string[] = [];
+  let learned: Learned | null = null;
   return {
     async load() {
       return { library: structuredClone(library), files: new Map(files), removedOrphans: 0 };
@@ -169,9 +187,16 @@ export function memoryPersistence(): LibraryPersistence {
     async saveUserWords(words) {
       userWords = [...words];
     },
+    async loadLearned() {
+      return learned && structuredClone(learned);
+    },
+    async saveLearned(next) {
+      learned = structuredClone(next);
+    },
     async clear() {
       library = emptyLibrary();
       userWords = [];
+      learned = null;
       files = new Map();
       ocr = new Map();
     },
