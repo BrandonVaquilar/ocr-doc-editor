@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs (or updates) the language-model service and the daily snapshots.
+# Installs (or updates) the handwriting-reader service and the daily snapshots.
 # Run from the repo, once per update:   sudo server/deploy/install.sh
 # What it does (see docs/SERVER.md):
 #  1. a system user "ocrmodel" with no shell and no home;
@@ -14,9 +14,16 @@ set -euo pipefail
 OWNER=${SUDO_USER:?run with sudo from your own account}
 OWNER_HOME=$(getent passwd "$OWNER" | cut -d: -f6)
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
-NODE=$(sudo -u "$OWNER" bash -lc 'command -v node' || true)
-[ -x "$NODE" ] || NODE="$OWNER_HOME/.nvm/versions/node/v24.22.0/bin/node"
-"$NODE" -e 'if (+process.versions.node.split(".")[0] < 24) process.exit(1)' || { echo "need Node 24+ (found $NODE)" >&2; exit 1; }
+# The first Node 24+ found: NODE=… if given, then nvm's (newest first), then the one on PATH
+# (sudo's login shell doesn't load nvm, so PATH alone often finds an older system Node).
+NODE_OK='if (+process.versions.node.split(".")[0] < 24) process.exit(1)'
+FOUND=""
+for n in ${NODE:-} $(ls -d "$OWNER_HOME"/.nvm/versions/node/v*/bin/node 2>/dev/null | sort -rV) $(sudo -u "$OWNER" bash -lc 'command -v node' 2>/dev/null || true); do
+  [ -x "$n" ] && "$n" -e "$NODE_OK" 2>/dev/null && { FOUND=$n; break; }
+done
+[ -n "$FOUND" ] || { echo "need Node 24+: install it with nvm (nvm install 24)" >&2; exit 1; }
+NODE=$FOUND
+echo "using Node $("$NODE" --version) at $NODE"
 NPM="$(dirname "$NODE")/npm"
 
 echo "== 1. user"
