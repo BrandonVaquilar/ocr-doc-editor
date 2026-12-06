@@ -42,3 +42,4 @@ public/pdfjs/
 # Playwright output
 test-results/
 playwright-report/
+public/dict/

@@ -13,6 +13,7 @@ import { progressBar } from "../ui/progress";
 import { uploadPanel } from "../ui/uploadPanel";
 import { openViewer } from "../ui/viewer";
 import { createUnderlines } from "../review/underlines";
+import { loadDictionary } from "../verify/dictionary";
 import { openPageSource } from "../render/pages";
 import { startOcrRunner, type OcrRunnerDeps } from "./ocrRunner";
 import { createStore, type EditOutcome } from "./store";
@@ -162,7 +163,8 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
     const blob = store.get().files.get(doc.id);
     if (!blob) return showError(`The file for "${doc.name}" is missing from browser storage.`);
     const result = doc.status === "ready" ? await store.loadOcr(doc.id).catch((err: unknown) => (console.error(err), undefined)) : undefined;
-    const underlines = result && createUnderlines({ result, save: store.saveOcr });
+    const dictionary = result ? await loadDictionary().catch(() => null) : null;
+    const underlines = result && createUnderlines({ result, save: store.saveOcr, dictionary });
     const dialog = openViewer({
       name: doc.name,
       kind: doc.docKind,

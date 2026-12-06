@@ -48,6 +48,15 @@ test.describe("checking uncertain words", () => {
     await box.getByLabel("Correct text").press("Enter");
     await expect(uncertain(page)).toHaveCount(n - 2);
 
+    // Optional: Next (F7) jumps to the next word to check, in reading order.
+    await page.keyboard.press("F7");
+    await expect(box.getByLabel("Correct text")).toBeFocused();
+    const firstLabel = await box.getAttribute("aria-label");
+    await page.keyboard.press("F7");
+    await expect(box).not.toHaveAttribute("aria-label", firstLabel!);
+    await page.keyboard.press("Escape");
+    await expect(viewer).toBeVisible();
+
     // Underlines can be hidden.
     await viewer.getByRole("button", { name: "Underlines on" }).click();
     await expect(viewer.locator(".mark")).toHaveCount(0);

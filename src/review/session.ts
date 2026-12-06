@@ -1,4 +1,5 @@
-import { reviewQueue } from "../core/confidence";
+import { bucketFor, reviewQueue } from "../core/confidence";
+import { readingOrder, scorePage, type Dictionary } from "../verify/lexical";
 import type { DocumentOcr, Line, PageOcr, Word } from "../core/types";
 
 /**
@@ -58,4 +59,35 @@ function updateWord(result: DocumentOcr, item: ReviewItem, f: (w: Word) => Word)
   );
   if (!found) throw new Error(`No word ${item.wordId} on page ${item.page}`);
   return { ...result, pages };
+}
+
+const isUncertain = (w: Word) => w.review === "pending" && bucketFor(w.scores.final) !== "high";
+
+/** Uncertain words in reading order, page by page (for "next word to check"). */
+export function uncertainInOrder(result: DocumentOcr): ReviewItem[] {
+  return result.pages.flatMap((p) => readingOrder(p.lines, p.words).filter(isUncertain).map((w) => ({ page: p.index, wordId: w.id })));
+}
+
+/** Other uncertain words that OCR read exactly the same way: likely the same misreading. */
+export function sameReading(result: DocumentOcr, item: ReviewItem): ReviewItem[] {
+  const found = findItem(result, item);
+  if (!found) return [];
+  return result.pages.flatMap((p) =>
+    p.words
+      .filter((w) => w.ocrText === found.word.ocrText && !(p.index === item.page && w.id === item.wordId) && isUncertain(w))
+      .map((w) => ({ page: p.index, wordId: w.id })),
+  );
+}
+
+/**
+ * Applies a fix to one word (and optionally others read the same way), then
+ * re-checks the pages it touched, so neighbours whose check depends on it
+ * (e.g. a capital after a sentence end) are underlined or cleared.
+ */
+export function applyFix(result: DocumentOcr, items: readonly ReviewItem[], text: string, dict?: Dictionary | null): DocumentOcr {
+  let next = result;
+  for (const item of items) next = decide(next, item, text);
+  if (!dict) return next;
+  const touched = new Set(items.map((i) => i.page));
+  return { ...next, pages: next.pages.map((p) => (touched.has(p.index) ? { ...p, words: scorePage(p.lines, p.words, dict) } : p)) };
 }

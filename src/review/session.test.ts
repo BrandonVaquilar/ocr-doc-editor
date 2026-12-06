@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { summarizeOcr } from "../core/ocrSummary";
 import type { DocumentOcr, Word } from "../core/types";
-import { decide, findItem, reviewItems } from "./session";
+import { applyFix, decide, findItem, reviewItems, sameReading, uncertainInOrder } from "./session";
 
 const w = (id: string, text: string, final: number): Word => ({
   id, lineId: "l", bbox: { x: 0, y: 0, width: 10, height: 10 }, ocrText: text, alternatives: [], scores: { ocr: final, final }, review: "pending",
@@ -44,5 +44,31 @@ describe("checking session", () => {
     const original = doc();
     decide(original, { page: 0, wordId: "c" }, "10th");
     expect(original).toEqual(doc());
+  });
+});
+
+describe("fixing related words", () => {
+  const lines = (ids: string[]) => [{ id: "l", bbox: { x: 0, y: 0, width: 1, height: 1 }, wordIds: ids }];
+  const make = (): DocumentOcr => ({
+    docId: "d", engine: "e", preprocess: "p", layout: "l", createdAt: "",
+    pages: [
+      { index: 0, widthPx: 1, heightPx: 1, dpi: 300, preserved: [], lines: lines(["a", "b", "c"]), words: [w("a", "rent", 0.95), w("b", "due,", 0.95), w("c", "will", 0.95)] },
+      { index: 1, widthPx: 1, heightPx: 1, dpi: 300, preserved: [], lines: lines(["d", "e"]), words: [w("d", "Lhe", 0.8), w("e", "Lhe", 0.7)] },
+    ],
+  });
+
+  it("lists uncertain words in reading order and finds the same misreading elsewhere", () => {
+    const r = make();
+    expect(uncertainInOrder(r)).toEqual([{ page: 1, wordId: "d" }, { page: 1, wordId: "e" }]);
+    expect(sameReading(r, { page: 1, wordId: "d" })).toEqual([{ page: 1, wordId: "e" }]);
+  });
+
+  it("fixes several at once and re-checks neighbours", () => {
+    const dict = new Set(["rent", "due", "will", "the"]);
+    let r = applyFix(make(), [{ page: 1, wordId: "d" }, { page: 1, wordId: "e" }], "the", dict);
+    expect(r.pages[1]!.words.map((x) => x.correctedText)).toEqual(["the", "the"]);
+    // "due," → "due." ends a sentence, so the lowercase "will" after it gets underlined.
+    r = applyFix(r, [{ page: 0, wordId: "b" }], "due.", dict);
+    expect(uncertainInOrder(r)).toEqual([{ page: 0, wordId: "c" }]);
   });
 });

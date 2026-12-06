@@ -1,35 +1,46 @@
 import { bucketFor } from "../core/confidence";
 import type { DocumentOcr, Word } from "../core/types";
 import { h, plural } from "../ui/dom";
-import { currentText, decide, reviewItems } from "./session";
+import type { Dictionary } from "../verify/lexical";
+import { applyFix, currentText, reviewItems, sameReading, uncertainInOrder, type ReviewItem } from "./session";
 
 /**
  * Inline review, like a spell checker: uncertain words get a wavy underline
  * on the page; clicking one opens a small box to fix or confirm it. Nothing
- * forces the user through the words. Corrected words get a subtle mark and
- * can be changed again.
+ * forces the user through the words; "Next" (or F7, as in word processors)
+ * jumps to the next one for those who want it. Corrected words get a subtle
+ * mark and can be changed again. A fix can also apply to other words OCR
+ * read the same way, and re-checks the words around it.
  */
 export interface UnderlineOptions {
   result: DocumentOcr;
   /** Saves the updated result; false if the document no longer exists. */
   save: (result: DocumentOcr) => Promise<boolean>;
+  /** Word list for re-checking after a fix; without it, scores stay as they are. */
+  dictionary?: Dictionary | null;
 }
 
 const LABEL = { low: "Low", medium: "Medium", "medium-high": "Fairly high", high: "High" } as const;
 
-export function createUnderlines({ result: initial, save }: UnderlineOptions) {
+export function createUnderlines({ result: initial, save, dictionary }: UnderlineOptions) {
   let result = initial;
   let visible = true;
   let host: HTMLDialogElement | null = null;
+  /** Last word opened, so "Next" continues from there. */
+  let last: ReviewItem | null = null;
+  /** Word to open once its page has been drawn. */
+  let pendingOpen: string | null = null;
 
   const count = h("span", { class: "check-count", "aria-live": "polite" });
   const toggle = h("button", { type: "button", class: "btn btn-small", "aria-pressed": "true" }, "Underlines on");
-  const tools = h("div", { class: "check-tools" }, count, toggle);
+  const nextBtn = h("button", { type: "button", class: "btn btn-small", title: "Next word to check (F7)" }, "Next");
+  const tools = h("div", { class: "check-tools" }, count, nextBtn, toggle);
 
   const refreshCount = () => {
     const n = reviewItems(result).length;
     count.textContent = n ? `${plural(n, "word")} to check` : "All words checked";
     count.classList.toggle("check-count-done", n === 0);
+    nextBtn.disabled = n === 0;
   };
   refreshCount();
   const redecorate = () => host?.dispatchEvent(new Event("viewer:redecorate"));
@@ -40,6 +51,23 @@ export function createUnderlines({ result: initial, save }: UnderlineOptions) {
     toggle.textContent = visible ? "Underlines on" : "Underlines off";
     redecorate();
   });
+
+  function next() {
+    const order = uncertainInOrder(result);
+    if (!order.length) return;
+    const at = last ? order.findIndex((i) => i.page > last!.page || (i.page === last!.page && isAfter(i, last!))) : 0;
+    const target = order[at < 0 ? 0 : at]!; // wraps around to the first
+    pendingOpen = target.wordId;
+    if (!visible) toggle.click();
+    host?.dispatchEvent(new CustomEvent("viewer:goto", { detail: { page: target.page } }));
+  }
+  /** True if `i` comes after `ref` on the same page, in reading order. */
+  const isAfter = (i: ReviewItem, ref: ReviewItem) => {
+    const page = result.pages.find((p) => p.index === ref.page)!;
+    const ids = page.lines.flatMap((l) => l.wordIds);
+    return ids.indexOf(i.wordId) > ids.indexOf(ref.wordId);
+  };
+  nextBtn.addEventListener("click", next);
 
   function decorate(pageIndex: number, layer: HTMLElement, size: { width: number; height: number }) {
     const page = result.pages.find((p) => p.index === pageIndex);
@@ -69,12 +97,25 @@ export function createUnderlines({ result: initial, save }: UnderlineOptions) {
         openFix(layer, mark, pageIndex, w);
       });
       layer.append(mark);
+      if (pendingOpen === w.id) {
+        pendingOpen = null;
+        queueMicrotask(() => {
+          mark.scrollIntoView({ block: "center", inline: "nearest" });
+          openFix(layer, mark, pageIndex, w);
+        });
+      }
     }
   }
 
   function openFix(layer: HTMLElement, mark: HTMLElement, pageIndex: number, word: Word) {
     layer.querySelector(".fix-box")?.remove();
+    last = { page: pageIndex, wordId: word.id };
     const bucket = bucketFor(word.scores.final);
+    const same = sameReading(result, last);
+    const alsoBox = h("input", { type: "checkbox", checked: true });
+    const also = same.length
+      ? h("label", { class: "fix-also" }, alsoBox, ` Also change ${plural(same.length, "other word")} read as “${word.ocrText}”`)
+      : null;
     const input = h("input", { type: "text", class: "fix-input", "aria-label": "Correct text", autocomplete: "off", spellcheck: "false" });
     input.value = currentText(word);
     const error = h("p", { class: "fix-error", role: "alert" });
@@ -91,9 +132,10 @@ export function createUnderlines({ result: initial, save }: UnderlineOptions) {
       h("p", { class: "fix-read" }, `Read as “${word.ocrText}”`, h("span", { class: `bucket bucket-${bucket}` }, `${LABEL[bucket]} ${Math.round(word.scores.final * 100)}%`)),
       input,
       suggestions.length ? h("div", { class: "fix-suggestions" }, ...suggestions) : null,
+      also,
       error,
       h("div", { class: "fix-actions" }, cancel, ok),
-      h("p", { class: "fix-hint" }, "Enter keeps what's typed · Esc cancels"),
+      h("p", { class: "fix-hint" }, "Enter keeps what's typed · Esc cancels · F7 next"),
     );
     // Under the word, kept inside the page.
     const top = mark.offsetTop + mark.offsetHeight + 6;
@@ -120,9 +162,10 @@ export function createUnderlines({ result: initial, save }: UnderlineOptions) {
       void (async () => {
         box.inert = true;
         try {
-          const next = decide(result, { page: pageIndex, wordId: word.id }, text);
-          if (!(await save(next))) return void (error.textContent = "This document was deleted.");
-          result = next;
+          const items = [{ page: pageIndex, wordId: word.id }, ...(also && alsoBox.checked ? same : [])];
+          const updated = applyFix(result, items, text, dictionary);
+          if (!(await save(updated))) return void (error.textContent = "This document was deleted.");
+          result = updated;
           refreshCount();
           const scroller = layer.closest<HTMLElement>(".viewer-scroll");
           redecorate();
@@ -146,6 +189,12 @@ export function createUnderlines({ result: initial, save }: UnderlineOptions) {
     /** Connects to the viewer dialog so fixes can redraw the underlines. */
     attach(dialog: HTMLDialogElement) {
       host = dialog;
+      dialog.addEventListener("keydown", (e) => {
+        if (e.key === "F7") {
+          e.preventDefault();
+          next();
+        }
+      });
       // Clicking the page outside a box closes it.
       dialog.addEventListener("click", (e) => {
         if (!(e.target as Element).closest(".fix-box")) dialog.querySelector(".fix-box")?.remove();

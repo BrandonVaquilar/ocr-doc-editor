@@ -27,7 +27,7 @@ the project state.
 | `ocr/` | Preprocessing (grayscale + median despeckle), Tesseract wrapper → words, lines, confidences; a cancellable job queue | `core`, `workers` |
 | `layout/` | Ink components; preserved regions (logos, seals, signatures, rules, frames) and dropping OCR words inside graphics; later line baselines and alignment | `core` |
 | `fonts/` | Font catalogue and render-and-compare font matcher | `core` |
-| `verify/` | Re-render OCR text and alternatives in the matched font; combined word score | `core`, `fonts` |
+| `verify/` | Word checks (dictionary, dates, amounts, sentence case) that adjust scores; later re-render OCR text in the matched font | `core`, `fonts` |
 | `review/` | Inline checking like a spell checker: uncertain words underlined in the viewer and fixed in place; `session.ts` (no DOM) decides which words and stores fixes | `core`, `ui` |
 | `editor/` | Editable overlay, masking, redraw, undo/redo | `core`, `fonts`, `ui` |
 | `export/` | PDF export (pdf-lib), project save/load, change log | `core` |

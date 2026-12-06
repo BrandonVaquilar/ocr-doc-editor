@@ -40,7 +40,8 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 5. ~~Checking uncertain words.~~ ✅ Done: like a spell checker. Uncertain words are underlined on the page in the viewer; click one to fix or confirm it. No word-by-word stage.
 6. **Render pages in a worker and cache them** (#25), so OCR and the viewer don't both render the same page.
 7. **Line alignment** (baseline, x-height, skew per line), the rest of Phase 3.
-8. **Calibrate confidence** (Phase 6): on the fax, correctly read words like "signature" come in at 29%, so too many right words get underlined.
+8. ~~Calibrate confidence with word checks.~~ ✅ Done: dictionary, date, amount and sentence-case checks. Correct words underlined on the fax: 12 → 5, same 7 of 8 errors caught.
+9. **Per-quality thresholds** (#17) and render-and-compare (Phase 6) to clear the last right-but-blurry words.
 
 ### Phase 0: Foundation ✅
 - Public repo, MIT license, `.gitignore` that blocks env files and keys.
@@ -91,6 +92,7 @@ Decision (2026-12-06): **no word-by-word review stage.** Users shouldn't have to
   - **Medium-high**, **Medium**, **Low**: prompted to the user, lowest first.
 - ✅ **Wavy underlines** on the page in the viewer (`src/review/underlines.ts`): red for low, orange for medium, blue for fairly high confidence. Corrected words get a thin green line; hover shows "old → new". A toolbar switch hides the underlines.
 - ✅ **Click to fix:** a small box under the word shows what OCR read and its confidence, with the text ready to edit (and suggestions when there are any). Enter keeps what's typed (unchanged = confirmed), Esc cancels. Underlines are buttons, so Tab reaches them and Enter opens them.
+- ✅ Optional **Next** button and F7 key (as in word processors) jump to the next underlined word in reading order, across pages.
 - ✅ Every fix is saved right away. The OCR reading is never overwritten; corrections go in `correctedText` and the word is marked `accepted` or `corrected`.
 - ✅ The library chip says "N to check", counts down, and opens the document.
 - To do: extra checks that lower confidence (not in the dictionary, broken pattern for dates, amounts, IDs); show alternatives once the engine returns them (Tesseract's `choices` are usually empty, so the verify and font stages will supply them); "next underlined word" shortcut (like F7 in Word) for people who want it, optional.
@@ -103,7 +105,10 @@ Decision (2026-12-06): **no word-by-word review stage.** Users shouldn't have to
 
 ### Phase 6: Render-and-compare verification ⏳
 - For each word, render the OCR text **and** its alternatives in the matched font at the aligned position, then compare each with the original crop.
-- Combine OCR confidence, render similarity and dictionary/pattern checks into a final score that feeds the review buckets. Where an alternative clearly beats the OCR text, suggest it.
+- ✅ **Word checks** (`src/verify/lexical.ts`) adjust each word's score: common dictionary words (SCOWL size 50, ~63k words, served by this site) and valid numbers, dates and amounts keep only a third of the engine's doubt; unknown words can't score "high" (underlined like a spelling mistake); letters inside numbers ("251a7"), impossible dates ("2026-09-82") and malformed amounts are capped at "medium"; a lowercase word after a sentence end is capped below "high". Measured on the fax: correct words underlined 12 → 5, errors caught unchanged (7 of 8). The eval now fails if more correct words get underlined.
+- ✅ After a fix, the page is re-checked (a word changed to end a sentence makes a lowercase next word suspicious), and the fix can apply to every other word OCR read the same way.
+- Combine render similarity into the final score. Where an alternative clearly beats the OCR text, suggest it.
+- Not caught by word checks (need render-and-compare): wrong punctuation ("due," for "due.") and wrong case on a real word.
 - Calibrate bucket thresholds on the fixture set (see evaluation below).
 - **Calibrate per scan quality.** The fax fixture auto-accepts 27% of words and the clean letter 99%. Measure image quality per page (resolution, noise, contrast) and pick thresholds for that quality band instead of one global set.
 
@@ -182,7 +187,10 @@ Decision (2026-12-06): **no word-by-word review stage.** Users shouldn't have to
 | 33 | **Re-run layout without OCR** when only the layout method changes (`layout` id on each result), since it's ~100× cheaper than OCR. | ⏳ Phase 3 |
 | 34 | **Remember open folders** across reloads, so the library looks the same after a refresh. | ⏳ Phase 1 |
 | 35 | **Show the corrected page:** in the viewer, a toggle that draws corrections over the scan in the matched font, so users see the finished result. | ⏳ Phase 5 |
-| 36 | **Underline the whole sentence context:** when a word is fixed, re-score its neighbours (dictionary, patterns) so related errors are underlined too. | ⏳ Phase 6 |
+| 36 | **Re-check neighbours after a fix** and offer to fix every word read the same way. | ✅ `src/review/session.ts` |
+| 37 | **"Add to dictionary"** in the fix box, per library, so names and terms the user confirms stop being underlined in every document. | ⏳ Phase 4 |
+| 38 | **Language-aware checks:** pick the word list from the OCR language (Phase 2 language picker), and a legal-terms list ("hereinafter", "indemnify") on top of the general one. | ⏳ Phase 6 |
+| 39 | **Re-score old results** when the check method changes (`verify` id on each result), without re-running OCR. | ⏳ Phase 6 |
 
 ## Out of scope for v1
 - Accounts, cloud sync, collaboration.

@@ -131,6 +131,8 @@ export interface DocumentOcr {
   preprocess: string;
   /** Layout (preserved-region) method. */
   layout: string;
+  /** Word checks (dictionary, patterns) that adjusted the scores; missing if none ran. */
+  verify?: string;
   createdAt: string;
   pages: PageOcr[];
 }

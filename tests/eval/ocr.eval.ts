@@ -13,19 +13,23 @@ import { fromTesseract, type TesseractPage } from "../../src/ocr/fromTesseract";
 import { inkComponents } from "../../src/layout/components";
 import { dropWordsInPreserved, findPreservedRegions } from "../../src/layout/preserved";
 import { cleanGray, prepareForOcr } from "../../src/ocr/preprocess";
+import { parseWordList } from "../../src/verify/dictionary";
+import { scorePage } from "../../src/verify/lexical";
 import { cer, confidenceReport, layoutReport, truthText, wer, type TruthDoc } from "./metrics";
 
 const FIXTURES = "tests/fixtures";
 const BASELINE = "tests/eval/baseline.json";
 const SLACK = { rate: 0.02, share: 0.05 };
 
-interface Limits { maxCer: number; maxWer: number; minHighPrecision: number; minErrorRecall: number; minRegionRecall: number; maxWordsLost: number }
+interface Limits { maxCer: number; maxWer: number; minHighPrecision: number; minErrorRecall: number; maxFalseAlarms: number; minRegionRecall: number; maxWordsLost: number }
 type Baseline = Record<string, Limits>;
 
 const require = createRequire(import.meta.url);
 const langPath = join(dirname(require.resolve("@tesseract.js-data/eng/package.json")), "4.0.0_best_int");
 const names = readdirSync(FIXTURES).filter((f) => f.endsWith(".truth.json")).map((f) => f.replace(".truth.json", ""));
 const baseline: Baseline = JSON.parse(readFileSync(BASELINE, "utf8"));
+// Same word list as the app (public/dict, built by `pnpm assets`, which runs before `pnpm eval`).
+const dict = parseWordList(readFileSync("public/dict/en.txt", "utf8"));
 const update = process.env.EVAL_UPDATE === "1";
 const nextBaseline: Baseline = {};
 
@@ -54,7 +58,9 @@ describe.each(names)("%s", (name) => {
     const { data } = await worker.recognize(canvas.toBuffer("image/png"), {}, { blocks: true });
     const raw = fromTesseract(data as unknown as TesseractPage);
     const preserved = findPreservedRegions(ink, raw.words, { width: img.width, height: img.height });
-    const { lines, words } = dropWordsInPreserved(raw.lines, raw.words, preserved);
+    const kept = dropWordsInPreserved(raw.lines, raw.words, preserved);
+    const lines = kept.lines;
+    const words = scorePage(kept.lines, kept.words, dict);
     if (process.env.EVAL_DEBUG) console.log(name, preserved.map((r) => `${r.kind} ${JSON.stringify(r.bbox)}`));
     const ocrText = lines.map((l) => l.wordIds.map((id) => words.find((w) => w.id === id)!.ocrText).join(" ")).join("\n");
     const ref = truthText(truth);
@@ -68,7 +74,7 @@ describe.each(names)("%s", (name) => {
     console.log(
       `${name.padEnd(22)} CER ${(m.cer * 100).toFixed(1)}%  WER ${(m.wer * 100).toFixed(1)}%  ` +
         `auto-accepted ${(m.autoAccepted * 100).toFixed(0)}% (correct ${(m.highPrecision * 100).toFixed(0)}%)  errors flagged ${(m.errorRecall * 100).toFixed(0)}% ` +
-        `(${m.wrongWords} wrong)  logo/seal leaks ${m.preservedLeaks}  ` +
+        `(${m.wrongWords} wrong)  right words underlined ${m.falseAlarms}  logo/seal leaks ${m.preservedLeaks}  ` +
         `regions found ${m.regionsFound}/${truth.preserved.length} (+${m.extraRegions} extra)  words lost ${m.wordsLost}`,
     );
 
@@ -77,6 +83,7 @@ describe.each(names)("%s", (name) => {
       maxWer: +Math.min(1, m.wer + SLACK.rate).toFixed(3),
       minHighPrecision: +Math.max(0, m.highPrecision - SLACK.share).toFixed(3),
       minErrorRecall: +Math.max(0, m.errorRecall - SLACK.share).toFixed(3),
+      maxFalseAlarms: m.falseAlarms + 2,
       minRegionRecall: m.regionRecall,
       maxWordsLost: m.wordsLost,
     };
@@ -88,6 +95,7 @@ describe.each(names)("%s", (name) => {
     expect(m.wer).toBeLessThanOrEqual(limits!.maxWer);
     expect(m.highPrecision).toBeGreaterThanOrEqual(limits!.minHighPrecision);
     expect(m.errorRecall).toBeGreaterThanOrEqual(limits!.minErrorRecall);
+    expect(m.falseAlarms, "correct words underlined for checking").toBeLessThanOrEqual(limits!.maxFalseAlarms);
     expect(m.preservedLeaks, "OCR words left inside logos, seals or signatures").toBe(0);
     expect(m.regionRecall).toBeGreaterThanOrEqual(limits!.minRegionRecall);
     expect(m.wordsLost, "real words dropped as if they were graphics").toBeLessThanOrEqual(limits!.maxWordsLost);

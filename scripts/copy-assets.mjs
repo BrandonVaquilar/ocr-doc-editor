@@ -1,7 +1,7 @@
-// Copies the OCR engine and PDF renderer files from node_modules into public/
+// Copies the OCR engine, PDF renderer and word list files from node_modules into public/
 // so the app serves them itself (no CDN): versions stay pinned and the strict
 // CSP holds. Runs before dev and build. Output is git-ignored.
-import { cpSync, copyFileSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 
@@ -28,4 +28,20 @@ copyFileSync(join(pdfjs, "build/pdf.worker.min.mjs"), join(pdf, "pdf.worker.min.
 for (const dir of ["cmaps", "standard_fonts", "iccs", "wasm"]) cpSync(join(pdfjs, dir), join(pdf, dir), { recursive: true });
 copyFileSync(join(pdfjs, "LICENSE"), join(pdf, "LICENSE"));
 
-console.log(`Assets copied to ${ocr}/ and ${pdf}/`);
+// --- Spelling: English word list (SCOWL via wordlist-english), for the checks
+// that tell real words from misreadings. Sizes 10-50 are the common words;
+// higher sizes add rare words that OCR misreadings would too often match.
+const dict = "public/dict";
+const words = pkgDir("wordlist-english");
+rmSync(dict, { recursive: true, force: true });
+mkdirSync(dict, { recursive: true });
+const all = new Set();
+for (const variant of ["english", "american", "british"]) {
+  for (const size of [10, 20, 35, 40, 50]) {
+    for (const w of JSON.parse(readFileSync(join(words, `${variant}-words-${size}.json`), "utf8"))) all.add(w.toLowerCase());
+  }
+}
+writeFileSync(join(dict, "en.txt"), [...all].sort().join("\n") + "\n");
+copyFileSync(join(words, "Copyright"), join(dict, "COPYRIGHT-SCOWL.txt"));
+
+console.log(`Assets copied to ${ocr}/, ${pdf}/ and ${dict}/ (${all.size} words)`);

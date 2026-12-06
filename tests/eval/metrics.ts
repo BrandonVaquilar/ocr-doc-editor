@@ -55,13 +55,15 @@ export interface ConfidenceReport {
   /** Of wrong words, the share that the review stage will ask about (not "high"). */
   errorRecall: number;
   wrongWords: number;
+  /** Correct words that still get underlined (not "high"): the user's wasted clicks. */
+  falseAlarms: number;
   /** OCR words found inside logos, seals or signatures. The layout stage must drop these. */
   preservedLeaks: number;
 }
 
 /** Matches OCR words to truth words by box overlap, then scores the confidence buckets. */
 export function confidenceReport(truth: TruthDoc, words: readonly Word[]): ConfidenceReport {
-  let high = 0, highCorrect = 0, wrong = 0, wrongFlagged = 0, leaks = 0;
+  let high = 0, highCorrect = 0, wrong = 0, wrongFlagged = 0, leaks = 0, falseAlarms = 0;
   for (const w of words) {
     // Rules and frames don't count: text may sit on or inside them.
     if (truth.preserved.some((p) => p.kind !== "rule" && contains(p.bbox, center(w.bbox)))) {
@@ -80,6 +82,7 @@ export function confidenceReport(truth: TruthDoc, words: readonly Word[]): Confi
       high++;
       if (correct) highCorrect++;
     }
+    if (correct && !isHigh) falseAlarms++;
     if (!correct) {
       wrong++;
       if (!isHigh) wrongFlagged++;
@@ -90,6 +93,7 @@ export function confidenceReport(truth: TruthDoc, words: readonly Word[]): Confi
     highPrecision: high ? highCorrect / high : 1,
     errorRecall: wrong ? wrongFlagged / wrong : 1,
     wrongWords: wrong,
+    falseAlarms,
     preservedLeaks: leaks,
   };
 }
