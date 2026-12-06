@@ -24,12 +24,15 @@ v1 is done when someone can do all of this in the deployed app with a scanned PD
 | 5 | **Match fonts** per line | Eval: right family for ≥ 90% of fixture words | ✅ 100% on the 4 fixtures (`src/fonts/shape.ts`) |
 | 6 | **Edit** a word | Only that word is redrawn, in the matched font on the line's baseline; the rest of its line may move over but stays original pixels; other lines don't change | ✅ `src/editor/` (e2e checks the pixels) |
 | 7 | **Export** a PDF | Original pages + edited patches + invisible text layer + change log | ✅ `src/export/pdf.ts` (e2e reads the downloaded PDF) |
-| 8 | **Ship** | Deployed on GitHub Pages; README shows upload → check → edit → export | ⏳ |
+| 8 | **Clean up** pages (added at the user's request, 2026-12-06) | Static and background shading gone; text, logos, seals and signatures unchanged | ✅ `src/editor/clean.ts` (e2e counts the static) |
+| 9 | **Straighten** pages and lines (added at the user's request) | A crooked scan is drawn level; underlines, edits and the PDF text layer stay on their words | ✅ `src/layout/straighten.ts` (e2e: 2.5° scan) |
+| 10 | **Fix whole lines**, not word by word (added at the user's request) | Tapping a word opens its whole line; Next/Prev and the count go line by line | ⏳ |
+| 11 | **Ship** | Deployed (ocr.brandonvaquilar.com); README shows upload → check → edit → export | ⏳ |
 
 **Rules that keep the scope fixed:**
 - Only work that moves a step above to ✅ is v1 work. Bugs and security fixes always count.
 - New ideas go to [After v1](#after-v1) and are not started before v1 ships. The recommendation tables below are closed: no new rows until v1 ships.
-- At most **3 open v1 recommendations** at a time (now: #25 render in a worker, Phase 9 deploy). Finish one before adding another.
+- At most **3 open v1 recommendations** at a time (now: line fixing, Phase 9 deploy). Finish one before adding another.
 - Progress reports name the next step on this list instead of new ideas.
 - Eval bars only go up: a change that makes a metric worse doesn't merge.
 
@@ -171,6 +174,7 @@ Everything runs in the browser; no document text leaves it. Code: `src/verify/{c
 ### Phase 9: Polish and release ⏳
 - Multi-page performance (lazy OCR, OffscreenCanvas).
 - Accessibility: keyboard-only review, screen-reader labels, contrast.
+- ✅ Phones: the library wraps to the screen; the viewer is full screen with Close always in reach and a toolbar strip that scrolls sideways; pinch to zoom redraws the page sharp; the fix box is a sheet above the keyboard; bigger tap targets (`e2e/mobile.spec.ts`).
 - Deploy to GitHub Pages; README with demo GIFs (upload → review → edit → export).
 
 ---
