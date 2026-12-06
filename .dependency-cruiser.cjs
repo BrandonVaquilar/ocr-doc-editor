@@ -2,7 +2,7 @@
  * Module boundaries from docs/ARCHITECTURE.md, checked in CI (`pnpm lint:deps`).
  * Pipeline modules must stay free of UI code so they can run in Node and in workers.
  */
-const PIPELINE = "^src/(ingest|ocr|layout|fonts|verify|export|library|storage|render)/";
+const PIPELINE = "^src/(ingest|ocr|layout|fonts|verify|export|library|storage|render|document)/";
 const UI = "^src/(review|editor|ui|app)/";
 
 module.exports = {
