@@ -64,6 +64,8 @@ export interface Word {
   shapes?: Record<string, number>;
   scores: WordScores;
   review: ReviewStatus;
+  /** Read by the handwriting model (the line read badly as print). */
+  handwritten?: boolean;
 }
 
 export interface Line {
@@ -72,6 +74,8 @@ export interface Line {
   wordIds: string[];
   alignment?: LineAlignment;
   font?: FontMatch;
+  /** Read again as handwriting, and that reading kept. */
+  handwritten?: boolean;
 }
 
 /** Ink that is not text and must stay as original pixels. */
@@ -117,6 +121,8 @@ export interface Project {
   };
   pages: Page[];
   changeLog: ChangeLogEntry[];
+  /** Page-wide changes to how the pages look (e.g. cleaned up), in words. */
+  adjustments?: string[];
 }
 
 /** OCR output for one page, in pixel coordinates of the image OCR saw. */
@@ -146,6 +152,42 @@ export interface DocumentOcr {
   subjects?: string[];
   createdAt: string;
   pages: PageOcr[];
+  /** How the pages are shown and exported (the original file never changes). */
+  look?: PageLook;
+  /**
+   * The text as an editable document (headings and paragraphs), once the
+   * user has edited it there. Until then it is built from the OCR words.
+   */
+  text?: TextDocument;
+}
+
+/** A document of text only, like a word processor's: no logos, seals or signatures. */
+export interface TextDocument {
+  blocks: TextBlock[];
+  /** When the user last changed it (ISO time). */
+  editedAt: string;
+}
+
+export interface TextBlock {
+  kind: "heading" | "paragraph";
+  align?: "center";
+  runs: TextRun[];
+}
+
+export interface TextRun {
+  text: string;
+  bold?: boolean;
+  italic?: boolean;
+  /** A word OCR wasn't sure of (still as read): underlined until the user changes it. */
+  check?: { page: number; wordId: string };
+}
+
+/** Page appearance options, saved per document. */
+export interface PageLook {
+  /** Background evened out to white and specks removed (editor/clean.ts). */
+  clean?: boolean;
+  /** Page turned so its lines run level, and tilted lines levelled (layout/straighten.ts). */
+  straighten?: boolean;
 }
 
 /** Small summary kept on the library entry, so the tree can show it without loading results. */

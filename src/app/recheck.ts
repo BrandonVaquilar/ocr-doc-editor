@@ -50,7 +50,7 @@ export function startRecheck(store: Store, loadBase: () => Promise<WordData>, of
           if (!before || before.verify === c.key) continue;
           const next = await rescoreDocument(before, c);
           // If the user fixed a word meanwhile, go round again instead of overwriting the fix.
-          await store.updateOcr(doc.id, (r) => (reviewStamp(r) === reviewStamp(before) ? next : ((again = true), null)));
+          await store.updateOcr(doc.id, (r) => (reviewStamp(r) === reviewStamp(before) ? { ...next, look: r.look, text: r.text } : ((again = true), null)));
         }
       } while (again);
     } catch (err) {

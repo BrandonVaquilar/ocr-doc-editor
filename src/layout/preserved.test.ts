@@ -88,4 +88,15 @@ describe("dropWordsInPreserved", () => {
     const out = dropWordsInPreserved([], [a], [{ id: "r0", kind: "rule", bbox: { x: 0, y: 0, width: 500, height: 20 }, locked: true }]);
     expect(out.words).toEqual([a]);
   });
+
+  it("treats a big shape full of known letters as a frame around text (a hand holding a note)", () => {
+    const { words, comps } = body();
+    const hand = comp(0, 1200, 600, 700);
+    const letters = Array.from({ length: 20 }, (_, i) => ({ x: 120 + (i % 10) * 40, y: 1300 + Math.floor(i / 10) * 60, width: 30, height: 30 }));
+    const before = findPreservedRegions([...comps, hand], words, PAGE).filter((r) => r.kind !== "rule");
+    expect(before).toHaveLength(1);
+    const after = findPreservedRegions([...comps, hand], words, PAGE, { letters });
+    expect(after.filter((r) => r.kind !== "rule")).toHaveLength(0);
+  });
 });
+

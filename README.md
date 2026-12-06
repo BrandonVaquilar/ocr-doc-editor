@@ -12,17 +12,21 @@ Runs entirely in the browser: no server, no account, no API keys. Your documents
 ## How it works
 
 1. **Upload** files, a folder, nested folders or a `.zip` (drag anywhere on the page). Your folder structure becomes the library. It is saved in your browser, and "Download backup" exports it as a `.zip` you can drop back in to restore.
-2. **OCR** (Tesseract.js, in Web Workers) reads every imported document in the background, after a despeckle pass, and saves each word with its position and confidence.
+2. **OCR** (Tesseract.js, in Web Workers) reads every imported document in the background, after a despeckle pass, and saves each word with its position and confidence. Lines it reads badly (often handwriting) are read again with a handwriting model (TrOCR small, run on your device; downloaded once from this site, about 65 MB), and that reading is kept when it makes more sense (or just the words it fixes, or the line is dropped when both readers agree it's background, not text). Such lines are marked "Handwritten line" when you fix them. Two handwritten lists side by side (a to-do list with a second one beside it) are read one list at a time, row by row, even when the rows don't line up, items are crossed out or a doodle sits behind them. Handwriting the two readers don't agree on stays underlined, so nothing the model guessed passes as certain. Photos taken in a dim room or with a shadow over the page have their light evened out first.
 3. **Layout** separates text from preserved ink (logos, seals, signatures) and fits each line's baseline.
 4. **Font detection** compares each line against bundled open-license fonts and picks the closest match.
 5. **Verification** re-renders the OCR text in that font and compares it with the scan to score each word.
-6. **Check** uncertain words the way you would spelling mistakes: they are underlined in the document (red, orange or blue by confidence), and you click one to fix it in place, or move between them with the arrow keys, Tab or F7. Each comes with "Did you mean" suggestions that use the rest of the document, the document's subject (legal, medical, real estate, ...) and what your earlier fixes taught it, all locally in the browser. Names and terms you add to the dictionary stop being underlined everywhere ("My dictionary" lists them). Nothing makes you go word by word.
-7. **Edit** the text: turn on "Edit text" and click any word. The new word is drawn in the page's own font, on the line, in the scan's ink colour; the rest of the line shifts over if needed, still as the original scan pixels. "Show original" compares, and Undo/Redo (Ctrl+Z) step back.
-8. **Export** with "Download PDF": pages you didn't edit stay the original PDF pages; edited pages carry your edits; every page can be searched and copied; and a change-log page plus an attached `provenance.json` record each change and the original file's SHA-256.
+6. **Document**: opening a read document shows it first as an editable page, like a Google Doc: OCR lines are joined back into headings and paragraphs, words split at a line end are joined again, and page breaks go away. Only the words and sentences are kept; logos, seals, signatures, rules and page numbers are left out. Type anywhere, use Bold, Italic and Heading, and Undo/Redo; changes save on their own. Words OCR wasn't sure of keep a wavy underline until you change them. "Download Word" gives a `.docx` that opens in Word, Google Docs, Pages and LibreOffice; "Download PDF" there gives a clean text PDF. The "Scan" tab (and the "N to check" chip) shows the original page for the steps below.
+7. **Check** uncertain words the way you would spelling mistakes: they are underlined in the document (red, orange or blue by confidence), and you click one to fix its whole line in place (the scanned line is shown above what you type, and the line's uncertain words are listed with suggestions; "Not text" removes things OCR wrongly read as words, like bits of a picture), or move between them with the arrow keys, Tab or F7. Each comes with "Did you mean" suggestions that use the rest of the document, the document's subject (legal, medical, real estate, ...) and what your earlier fixes taught it, all locally in the browser. Names and terms you add to the dictionary stop being underlined everywhere ("My dictionary" lists them). Nothing makes you go word by word.
+8. **Edit** the text: turn on "Edit text" and click any line to retype it; only the words you change are redrawn. The new word is drawn in the page's own font, on the line, in the scan's ink colour; the rest of the line shifts over if needed, still as the original scan pixels. "Show original" compares, and Undo/Redo (Ctrl+Z) step back.
+9. **Clean up and straighten**: "Clean up" turns grey or speckled paper white and removes fax static; "Straighten" turns a crooked scan level (and levels single tilted lines). Logos, seals and signatures stay exactly as scanned, and "Show original" always shows the scan.
+10. **Export** the scan with "Download PDF": pages you didn't edit stay the original PDF pages; edited pages carry your edits; every page can be searched and copied; and a change-log page plus an attached `provenance.json` record each change and the original file's SHA-256.
+
+It works on phones too: the viewer goes full screen, pinch zooms the page, and fixes open in a sheet above the keyboard.
 
 ## Stack
 
-TypeScript · Vite · Tesseract.js · pdf.js · pdf-lib · Vitest. Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+TypeScript · Vite · Tesseract.js · transformers.js (TrOCR) · pdf.js · pdf-lib · Vitest. Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Development
 
@@ -43,19 +47,21 @@ pnpm build
 ```
 docs/            roadmap and architecture
 public/fonts/    bundled OFL/Apache fonts with their licenses
+data/models/     handwriting model manifest (pinned revision + SHA-256; files fetched at build time)
 src/
   core/          domain types, confidence buckets, hashing, audit trail (no DOM)
   library/       folder tree mirroring uploaded folders; rename, move, delete
   storage/       saves the library in IndexedDB
   render/        PDF and image pages (pdf.js), drawn at any scale
   ingest/        collect files and nested folders; file → page bitmaps
-  ocr/           Preprocessing, Tesseract wrapper, job queue
+  ocr/           Preprocessing, Tesseract wrapper, handwriting re-read, job queue
   layout/        text vs preserved regions, line alignment
   fonts/         font catalogue and matcher
   verify/        render-and-compare word scoring
+  document/      the scan as paragraphs and headings (text only)
   review/        review stage UI
   editor/        editable overlay
-  export/        PDF export, project save/load, change log
+  export/        PDF export, Word and text-PDF export, project save/load, change log
   workers/       Web Worker entry points
   ui/            shared components
   app/           bootstrap and stage routing
