@@ -29,7 +29,7 @@ v1 is done when someone can do all of this in the deployed app with a scanned PD
 **Rules that keep the scope fixed:**
 - Only work that moves a step above to ✅ is v1 work. Bugs and security fixes always count.
 - New ideas go to [After v1](#after-v1) and are not started before v1 ships. The recommendation tables below are closed: no new rows until v1 ships.
-- At most **3 open v1 recommendations** at a time (now: #25 render in a worker, Phase 3 line alignment, Phase 7 editor). Finish one before adding another.
+- At most **3 open v1 recommendations** at a time (now: #25 render in a worker, Phase 7 editor, Phase 8 PDF export). Finish one before adding another.
 - Progress reports name the next step on this list instead of new ideas.
 - Eval bars only go up: a change that makes a metric worse doesn't merge.
 
@@ -66,7 +66,8 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 9. **Per-quality thresholds** (#17) and render-and-compare (Phase 6) to clear the last right-but-blurry words.
 10. ~~Suggestions that learn from context.~~ ✅ Done: "Did you mean" in the fix box (Alt+1–3), a local context model that learns from the document and from the user's fixes, subject detection, and a "My dictionary" list. On the fax, 6 of 8 OCR errors get the right word as the first suggestion.
 11. ~~Suggestions in a worker (#43), sharing what was learned (#46), render-and-compare (#45).~~ ✅ Done, with page font matching (v1 step 5). #44 parked (see After v1).
-12. **Next: v1 steps 6–8** (edit, export, ship), with line alignment (Phase 3) first, since edits sit on the baseline.
+12. ~~Line alignment (Phase 3).~~ ✅ Done: baseline within 1.8 px and x-height within 1 px (95th percentile) on all fixtures.
+13. **Next: v1 step 6, the editor** (Phase 7), then export and ship.
 
 ### Phase 0: Foundation ✅
 - Public repo, MIT license, `.gitignore` that blocks env files and keys.
@@ -101,14 +102,15 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - Output: words with bounding box, baseline, confidence and alternative readings, grouped into lines and blocks.
 - Language picker; language data and WASM served from this site, not a CDN.
 
-### Phase 3: Layout, preservation and alignment ⏳ (preservation done)
+### Phase 3: Layout, preservation and alignment ✅ (core done)
 - ✅ Split each page into **text** and **preserved regions** (`src/layout/`): connected ink blobs on the despeckled page (computed in the preprocessing worker); blobs at least 2× body-text height are graphics, merged when close; long thin blobs are rules. Kind (logo, seal, signature) is a best guess; all are kept the same way.
 - ✅ **Frames and table borders** around text are kept as pixels like rules, and the words inside stay editable. A single big letter counts as a monogram logo; a large heading word counts as text.
 - ✅ Preserved regions are **locked**: never repainted, never moved. Stored per page with the OCR result.
 - ✅ **Drop OCR words inside graphics.** Tesseract read a monogram logo as the word "A" (2 of 3 fixtures). Now removed; the eval requires zero leaks, full region recall and zero real words lost.
 - To do: stamps over text (ink overlapping words), coloured ink (logos in light colours fall under the ink threshold), handwriting in form fields.
-- Alignment: per line, fit the baseline, x-height, cap height and skew. Snap edited text to these so new text sits exactly where old text sat.
-- Save the alignment data in the project so later edits and exports line up the same way.
+- ✅ **Alignment** (`src/layout/alignment.ts`): per line, the baseline is fitted through the bottoms of words without descenders (least squares, refitted without outliers, tilt capped at 5°), giving `baselineY` at the line's left edge and `skewDeg`. x-height and cap height come from the matched font (drawing "x" and "H" in the preprocess worker), or from the word boxes when there's no font. Stored as `line.alignment` with the OCR result, so edits and exports line up the same way. `baselineAt(line, x)` gives the baseline anywhere on a tilted line.
+- ✅ Measured (`pnpm eval`, vs the baselines and fonts the fixtures were drawn with): baseline error p95 0–1.8 px, x-height error p95 0–1 px. The eval fails above 2 px.
+- To do: a tilted-page fixture (#32); the unit tests cover tilt, the fixtures are all straight.
 
 ### Phase 4: Checking uncertain words ✅ (core done)
 Decision (2026-12-06): **no word-by-word review stage.** Users shouldn't have to step through words. Instead the document view works like a spell checker: uncertain words are underlined and can be fixed in place, whenever the user wants.
