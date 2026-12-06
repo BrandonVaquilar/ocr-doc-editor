@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { createApp } from "./app.ts";
-import { loadScorer } from "./score.ts";
+import { loadReader } from "./read.ts";
 
 /**
  * Starts the service on 127.0.0.1 (never another address): Caddy forwards
@@ -9,11 +9,11 @@ import { loadScorer } from "./score.ts";
  */
 const PORT = Number(process.env.PORT ?? 4181);
 const MODEL_DIR = process.env.MODEL_DIR ?? "/opt/ocr-model/models";
-const MODEL = process.env.MODEL ?? "SmolLM2-360M-Instruct";
+const MODEL = process.env.MODEL ?? "Qwen3-VL-2B-Instruct-ONNX";
 const ORIGINS = (process.env.ALLOWED_ORIGINS ?? "https://ocr.brandonvaquilar.com").split(",").map((s) => s.trim()).filter(Boolean);
 
-const scorer = await loadScorer(MODEL_DIR, MODEL);
-const app = createApp({ scorer, origins: ORIGINS });
+const reader = await loadReader(MODEL_DIR, MODEL);
+const app = createApp({ reader, origins: ORIGINS });
 const server = createServer({ maxHeaderSize: 8192, requestTimeout: 15_000, headersTimeout: 5_000, keepAliveTimeout: 5_000 }, (req, res) => {
   app(req, res).catch(() => {
     if (!res.headersSent) res.writeHead(500).end();

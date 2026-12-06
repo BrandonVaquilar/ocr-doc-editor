@@ -1,15 +1,15 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createLimits, DEFAULT_LIMITS, type LimitOptions } from "./limits.ts";
-import { DeadlineError, type Scorer } from "./score.ts";
+import { DeadlineError, type Reader } from "./read.ts";
 import { LIMITS, parseRequest } from "./validate.ts";
 
 /**
- * The HTTP side: POST /api/rank (JSON in, numbers out) and GET /api/health.
+ * The HTTP side: POST /api/read (one line's grey pixels in, its text out) and GET /api/health.
  * Checks run cheapest first: path and method, origin, type and size, then the
  * visitor's limits, and only then is the body read and the model run.
  */
 export interface AppOptions {
-  scorer: Scorer;
+  reader: Reader;
   /** Origins allowed to call (the site itself). */
   origins: readonly string[];
   limits?: LimitOptions;
@@ -27,7 +27,7 @@ const SECURITY_HEADERS = {
 
 export function createApp(o: AppOptions) {
   const limits = createLimits(o.limits ?? DEFAULT_LIMITS);
-  const computeMs = o.computeMs ?? 10_000;
+  const computeMs = o.computeMs ?? 30_000;
   const log = o.log ?? ((l: string) => console.log(l));
 
   function send(res: ServerResponse, status: number, body: unknown, extra: Record<string, string> = {}) {
@@ -56,13 +56,13 @@ export function createApp(o: AppOptions) {
 
   return async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const started = Date.now();
-    const done = (status: number, body: unknown, extra?: Record<string, string>, lines = 0) => {
+    const done = (status: number, body: unknown, extra?: Record<string, string>) => {
       send(res, status, body, extra);
-      log(`${status} ${lines} lines ${Date.now() - started} ms`); // never the text or who sent it
+      log(`${status} ${Date.now() - started} ms`); // never the image, the text or who sent it
     };
     const path = (req.url ?? "").split("?")[0];
     if (path === "/api/health" && req.method === "GET") return done(200, { ok: true });
-    if (path !== "/api/rank") return done(404, { error: "not found" });
+    if (path !== "/api/read") return done(404, { error: "not found" });
     if (req.method !== "POST") return done(405, { error: "POST only" }, { Allow: "POST" });
     const origin = req.headers.origin;
     if (!origin || !o.origins.includes(origin)) return done(403, { error: "not from this site" });
@@ -81,13 +81,14 @@ export function createApp(o: AppOptions) {
     if ("error" in request) return done(400, { error: request.error });
 
     try {
-      const result = await limits.run(() => o.scorer(request.lines, Date.now() + computeMs));
-      if (result === "busy") return done(503, { error: "busy" }, { "Retry-After": "10" }, request.lines.length);
-      return done(200, { lines: result }, {}, request.lines.length);
+      const deadline = Date.now() + computeMs; // includes the wait in the queue
+      const text = await limits.run(() => o.reader(request, deadline));
+      if (text === "busy") return done(503, { error: "busy" }, { "Retry-After": "10" });
+      return done(200, { text });
     } catch (err) {
-      if (err instanceof DeadlineError) return done(503, { error: "busy" }, { "Retry-After": "10" }, request.lines.length);
+      if (err instanceof DeadlineError) return done(503, { error: "busy" }, { "Retry-After": "10" });
       log(`error ${err instanceof Error ? err.name : "unknown"}`);
-      return done(500, { error: "failed" }, {}, request.lines.length);
+      return done(500, { error: "failed" });
     }
   };
 }

@@ -1,8 +1,9 @@
 /**
- * Keeps one visitor (or everyone together) from tying the server up:
- * a token bucket and a daily cap per visitor, a daily cap for the whole
- * service, and one page scored at a time with a short queue. Visitors are
- * keys (the address Cloudflare reports) held in memory only.
+ * Keeps one visitor (or everyone together) from tying the server up: a
+ * token bucket and a daily cap per visitor, a daily cap for the whole
+ * service, and one line read at a time with a short queue. A request is one
+ * line (about 3 s of the server's time). Visitors are keys (the address
+ * Cloudflare reports) held in memory only.
  */
 export interface LimitOptions {
   /** Requests a visitor can make at once… */
@@ -11,14 +12,15 @@ export interface LimitOptions {
   perMinute: number;
   perVisitorPerDay: number;
   perDay: number;
-  /** Pages waiting while one is scored; more are turned away as busy. */
+  /** Lines waiting while one is read; more are turned away as busy. */
   queue: number;
   /** Visitors remembered at most (the oldest are forgotten). */
   maxVisitors: number;
   now?: () => number;
 }
 
-export const DEFAULT_LIMITS: LimitOptions = { burst: 3, perMinute: 6, perVisitorPerDay: 300, perDay: 5000, queue: 3, maxVisitors: 10_000 };
+/** A page of a list is 20–40 lines; the server reads about 20 a minute in all. */
+export const DEFAULT_LIMITS: LimitOptions = { burst: 40, perMinute: 20, perVisitorPerDay: 400, perDay: 3000, queue: 6, maxVisitors: 10_000 };
 
 export type Verdict = { ok: true } | { ok: false; status: 429 | 503; retryAfter: number; reason: string };
 

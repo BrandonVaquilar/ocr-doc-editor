@@ -1,32 +1,60 @@
 {
-  "name": "SmolLM2-360M-Instruct",
-  "repo": "HuggingFaceTB/SmolLM2-360M-Instruct",
-  "revision": "a10cc1512eabd3dde888204e902eca88bddb4951",
-  "licence": "Apache-2.0",
+  "name": "Qwen3-VL-2B-Instruct-ONNX",
+  "repo": "onnx-community/Qwen3-VL-2B-Instruct-ONNX",
+  "revision": "5dc9194ba42fa62c2f1440d98a71f7cd5280afe2",
+  "licence": "Apache-2.0 (Qwen/Qwen3-VL-2B-Instruct)",
   "files": [
     {
+      "path": "chat_template.jinja",
+      "sha256": "3636d0f0bd6bef02654cdffdc447b79cb2cef8ab02cc75267345946291a489e4"
+    },
+    {
       "path": "config.json",
-      "sha256": "224f72354f10d617a359cc82ad15a3c96e866b9b2ffadb81997eeea9e88e22ee"
+      "sha256": "85a783d2fc70cfaa46a7ea5fbed1ea0ad06ec120a3165bd75d464a77f566ab18"
     },
     {
       "path": "generation_config.json",
-      "sha256": "87b916edaaab66b3899b9d0dd0752727dff6666686da0504d89ae0a6e055a013"
+      "sha256": "bf25bd273e561fe1196a04a35e9806c8f66bf260ae030d88b51dc9c76c37e797"
+    },
+    {
+      "path": "preprocessor_config.json",
+      "sha256": "6a970fd06f30e6943b3e2c14d5d3b42d49b06cf99b99103d56689bef462d90f8"
+    },
+    {
+      "path": "processor_config.json",
+      "sha256": "14932921ca485d458a04dafd8069fbb0a4505622a48208d19ed247115801385b"
     },
     {
       "path": "tokenizer.json",
-      "sha256": "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c"
+      "sha256": "40ae5d1ee027b985684a3bbeef4ee16b2b5697d1d90658bec5bc5d2a73018bd7"
     },
     {
       "path": "tokenizer_config.json",
-      "sha256": "4ec77d44f62efeb38d7e044a1db318f6a939438425312dfa333b8382dbad98df"
+      "sha256": "b4cd82c2b70305eb954cff4cb2136711745a08074f6939e42f954376bd738348"
     },
     {
-      "path": "special_tokens_map.json",
-      "sha256": "2b7379f3ae813529281a5c602bc5a11c1d4e0a99107aaa597fe936c1e813ca52"
+      "path": "onnx/decoder_model_merged_q4.onnx",
+      "sha256": "7fe8b951dd605513efc01553ee98a00c9335b41c22b68790433bd3563521782f"
     },
     {
-      "path": "onnx/model_quantized.onnx",
-      "sha256": "57987a3a24dc34ad2cb5e7e566840ccaece095e35a24ae4fc5b3086c7ddd6918"
+      "path": "onnx/decoder_model_merged_q4.onnx_data",
+      "sha256": "35b8960257384ebe1eb293646f52fdec8d5d25177f37edfb116d63a90f92756c"
+    },
+    {
+      "path": "onnx/embed_tokens_q4.onnx",
+      "sha256": "9499fcdba2e1cbbc172913fb2fb950d9b53de54b6a9338997b0956feb035bbad"
+    },
+    {
+      "path": "onnx/embed_tokens_q4.onnx_data",
+      "sha256": "6c3b078ca20e4233f27de203812ba74c6b29d5ae4208932857886582ec6aa50d"
+    },
+    {
+      "path": "onnx/vision_encoder_q4.onnx",
+      "sha256": "7ccbf866b2e0d0c59272c741715fd78764c8777f1063efe070d420191255c9fe"
+    },
+    {
+      "path": "onnx/vision_encoder_q4.onnx_data",
+      "sha256": "4582e91d7221675fb1593ab2f13115aa8403f601be2d9826bb0a84619e62af5a"
     }
   ]
 }

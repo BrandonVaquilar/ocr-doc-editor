@@ -9,7 +9,7 @@ const clock = (t0 = Date.parse("2026-12-06T12:00:00Z")) => {
 describe("admit", () => {
   it("lets a visitor make a few requests at once, then a few a minute", () => {
     const c = clock();
-    const l = createLimits({ ...DEFAULT_LIMITS, now: c.now });
+    const l = createLimits({ ...DEFAULT_LIMITS, burst: 3, perMinute: 6, now: c.now });
     expect([1, 2, 3].map(() => l.admit("a").ok)).toEqual([true, true, true]);
     const v = l.admit("a");
     expect(v.ok).toBe(false);

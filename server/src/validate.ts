@@ -1,18 +1,22 @@
 /**
- * The only request the service takes, checked strictly: the readings of a
- * page's unsure handwritten lines, in order. Anything else is refused with a
- * short reason (never echoing the input back).
+ * The only request the service takes, checked strictly: one line of a page,
+ * as grey pixels (one byte each, row by row), base64. No image file format is
+ * accepted, so no image decoder ever sees what a visitor sends. Anything else
+ * is refused with a short reason (never echoing the input back).
  */
-export interface RankRequest {
-  lines: { readings: string[] }[];
+export interface LineImage {
+  width: number;
+  height: number;
+  pixels: Uint8Array;
 }
 
 export const LIMITS = {
-  /** Bytes of JSON. */
-  maxBody: 16_384,
-  maxLines: 40,
-  maxReadings: 3,
-  /** Characters per reading, after cleaning. */
+  /** Bytes of JSON: the largest image as base64, plus a little. */
+  maxBody: 360_000,
+  maxWidth: 1600,
+  maxHeight: 160,
+  minSide: 8,
+  /** Characters of a reading sent back. */
   maxChars: 160,
 } as const;
 
@@ -22,9 +26,9 @@ export function cleanText(s: string): string {
 }
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
-const onlyKeys = (o: Record<string, unknown>, keys: string[]) => Object.keys(o).every((k) => keys.includes(k));
+const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
 
-export function parseRequest(body: string): RankRequest | { error: string } {
+export function parseRequest(body: string): LineImage | { error: string } {
   if (body.length > LIMITS.maxBody) return { error: "too large" };
   let v: unknown;
   try {
@@ -32,20 +36,13 @@ export function parseRequest(body: string): RankRequest | { error: string } {
   } catch {
     return { error: "not JSON" };
   }
-  if (!isPlainObject(v) || !onlyKeys(v, ["lines"]) || !Array.isArray(v.lines)) return { error: "expected {lines: [...]}" };
-  if (v.lines.length < 1 || v.lines.length > LIMITS.maxLines) return { error: `1 to ${LIMITS.maxLines} lines` };
-  const lines: RankRequest["lines"] = [];
-  for (const line of v.lines) {
-    if (!isPlainObject(line) || !onlyKeys(line, ["readings"]) || !Array.isArray(line.readings)) return { error: "each line is {readings: [...]}" };
-    if (line.readings.length < 1 || line.readings.length > LIMITS.maxReadings) return { error: `1 to ${LIMITS.maxReadings} readings a line` };
-    const readings: string[] = [];
-    for (const r of line.readings) {
-      if (typeof r !== "string") return { error: "readings are text" };
-      const t = cleanText(r);
-      if (!t || t.length > LIMITS.maxChars) return { error: `readings are 1 to ${LIMITS.maxChars} characters` };
-      readings.push(t);
-    }
-    lines.push({ readings });
-  }
-  return { lines };
+  if (!isPlainObject(v) || Object.keys(v).sort().join() !== "gray,height,width") return { error: "expected {width, height, gray}" };
+  const { width, height, gray } = v;
+  if (!Number.isInteger(width) || !Number.isInteger(height)) return { error: "width and height are whole numbers" };
+  const w = width as number, h = height as number;
+  if (w < LIMITS.minSide || h < LIMITS.minSide || w > LIMITS.maxWidth || h > LIMITS.maxHeight) return { error: `${LIMITS.minSide} to ${LIMITS.maxWidth} × ${LIMITS.maxHeight} pixels` };
+  if (typeof gray !== "string" || !BASE64.test(gray)) return { error: "gray is base64" };
+  const pixels = Buffer.from(gray, "base64");
+  if (pixels.length !== w * h) return { error: "gray has one byte per pixel" };
+  return { width: w, height: h, pixels: new Uint8Array(pixels) };
 }
