@@ -117,6 +117,8 @@ export interface Project {
   };
   pages: Page[];
   changeLog: ChangeLogEntry[];
+  /** Page-wide changes to how the pages look (e.g. cleaned up), in words. */
+  adjustments?: string[];
 }
 
 /** OCR output for one page, in pixel coordinates of the image OCR saw. */
@@ -146,6 +148,14 @@ export interface DocumentOcr {
   subjects?: string[];
   createdAt: string;
   pages: PageOcr[];
+  /** How the pages are shown and exported (the original file never changes). */
+  look?: PageLook;
+}
+
+/** Page appearance options, saved per document. */
+export interface PageLook {
+  /** Background evened out to white and specks removed (editor/clean.ts). */
+  clean?: boolean;
 }
 
 /** Small summary kept on the library entry, so the tree can show it without loading results. */

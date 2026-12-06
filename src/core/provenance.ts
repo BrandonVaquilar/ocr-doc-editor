@@ -1,4 +1,4 @@
-import type { ChangeLogEntry, Project } from "./types";
+import type { ChangeLogEntry, PageLook, Project } from "./types";
 
 /**
  * Audit trail: every text change is logged, and exports carry the original
@@ -29,6 +29,8 @@ export interface Provenance {
   edited: boolean;
   changeCount: number;
   changeLog: ChangeLogEntry[];
+  /** Page-wide changes to how pages look (clean up), in words. */
+  adjustments: string[];
 }
 
 /** Metadata embedded in every export (PDF metadata + attached JSON, Phase 8). */
@@ -37,13 +39,21 @@ export function buildProvenance(project: Project, now: Date = new Date()): Prove
     generator: GENERATOR,
     exportedAt: now.toISOString(),
     original: project.source,
-    edited: project.changeLog.length > 0,
+    edited: isChanged(project),
     changeCount: project.changeLog.length,
     changeLog: project.changeLog,
+    adjustments: project.adjustments ?? [],
   };
 }
 
 /** Whether a visible marker should be drawn: only if asked and something was actually changed. */
 export function shouldMarkEdited(project: Project, opts: ExportOptions = DEFAULT_EXPORT_OPTIONS): boolean {
-  return opts.markEdited && project.changeLog.length > 0;
+  return opts.markEdited && isChanged(project);
+}
+
+const isChanged = (project: Project) => project.changeLog.length > 0 || (project.adjustments?.length ?? 0) > 0;
+
+/** The page-wide adjustments a look makes, as the change log states them. */
+export function adjustmentsOf(look: PageLook | undefined): string[] {
+  return look?.clean ? ["Cleaned up: paper background evened out to white and specks removed (logos, seals and signatures untouched)"] : [];
 }
