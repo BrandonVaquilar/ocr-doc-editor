@@ -1,5 +1,6 @@
 import "../ui/styles.css";
 import type { Collected } from "../ingest/collect";
+import type { DocumentOcr } from "../core/types";
 import { prepareImport, verifyAgainstBackup } from "../ingest/importFiles";
 import { expandZips } from "../ingest/zip";
 import { backupFileName, buildBackup } from "../export/libraryBackup";
@@ -18,6 +19,7 @@ import { rescoreDocument, reviewStamp } from "../verify/lexical";
 import { rescoreInWorker } from "./verifyClient";
 import { createPainter } from "../editor/painter";
 import { createUnderlines } from "../review/underlines";
+import { exportEditedPdf } from "./exportPdf";
 import { loadDictionary, loadSubjectTerms } from "../verify/dictionary";
 import { openPageSource } from "../render/pages";
 import { startOcrRunner, type OcrRunnerDeps } from "./ocrRunner";
@@ -229,7 +231,7 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
       name: doc.name,
       kind: doc.docKind,
       source: openPageSource(blob, doc.docKind),
-      tools: underlines?.tools,
+      tools: underlines ? h("div", { class: "viewer-tools" }, underlines.tools, exportButton(doc, blob, underlines.current)) : undefined,
       decorate: underlines?.decorate,
       paint: async (index, canvas) => {
         const page = underlines?.showingEdits() ? underlines.current().pages.find((p) => p.index === index) : undefined;
@@ -237,6 +239,27 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
       },
     });
     underlines?.attach(dialog);
+  }
+
+  /** "Download PDF": the document with its edits, a searchable text layer and a change log. */
+  function exportButton(doc: LibraryDocument, blob: Blob, current: () => DocumentOcr) {
+    const label = "Download PDF";
+    const btn = h("button", { type: "button", class: "btn btn-small", title: "The document with your edits, searchable, with a change log" }, label);
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      btn.textContent = "Preparing PDF…";
+      try {
+        const { bytes, name } = await exportEditedPdf(doc, blob, current(), (page, canvas) => (painter ??= createPainter()).paint(page, canvas));
+        download(new Blob([bytes as BlobPart], { type: "application/pdf" }), name);
+      } catch (err) {
+        console.error(err);
+        showError(`Couldn't make a PDF of "${doc.name}". If the PDF is password-protected, remove the password and import it again.`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = label;
+      }
+    });
+    return btn;
   }
 
   const actions: TreeActions = {

@@ -23,13 +23,13 @@ v1 is done when someone can do all of this in the deployed app with a scanned PD
 | 4 | **Check** uncertain words in place, with suggestions | Eval: fax ≥ 7 of 8 errors flagged, ≤ 5 right words underlined | ✅ |
 | 5 | **Match fonts** per line | Eval: right family for ≥ 90% of fixture words | ✅ 100% on the 4 fixtures (`src/fonts/shape.ts`) |
 | 6 | **Edit** a word | Only that word is redrawn, in the matched font on the line's baseline; the rest of its line may move over but stays original pixels; other lines don't change | ✅ `src/editor/` (e2e checks the pixels) |
-| 7 | **Export** a PDF | Original pages + edited patches + invisible text layer + change log | ⏳ |
+| 7 | **Export** a PDF | Original pages + edited patches + invisible text layer + change log | ✅ `src/export/pdf.ts` (e2e reads the downloaded PDF) |
 | 8 | **Ship** | Deployed on GitHub Pages; README shows upload → check → edit → export | ⏳ |
 
 **Rules that keep the scope fixed:**
 - Only work that moves a step above to ✅ is v1 work. Bugs and security fixes always count.
 - New ideas go to [After v1](#after-v1) and are not started before v1 ships. The recommendation tables below are closed: no new rows until v1 ships.
-- At most **3 open v1 recommendations** at a time (now: #25 render in a worker, Phase 8 PDF export, Phase 9 deploy). Finish one before adding another.
+- At most **3 open v1 recommendations** at a time (now: #25 render in a worker, Phase 9 deploy). Finish one before adding another.
 - Progress reports name the next step on this list instead of new ideas.
 - Eval bars only go up: a change that makes a metric worse doesn't merge.
 
@@ -68,7 +68,8 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 11. ~~Suggestions in a worker (#43), sharing what was learned (#46), render-and-compare (#45).~~ ✅ Done, with page font matching (v1 step 5). #44 parked (see After v1).
 12. ~~Line alignment (Phase 3).~~ ✅ Done: baseline within 1.8 px and x-height within 1 px (95th percentile) on all fixtures.
 13. ~~The editor (v1 step 6).~~ ✅ Done.
-14. **Next: v1 step 7, PDF export** (Phase 8), then ship (step 8).
+14. ~~PDF export (v1 step 7).~~ ✅ Done.
+15. **Next: v1 step 8, ship** (Phase 9): GitHub Pages deploy and a README demo.
 
 ### Phase 0: Foundation ✅
 - Public repo, MIT license, `.gitignore` that blocks env files and keys.
@@ -162,9 +163,9 @@ Everything runs in the browser; no document text leaves it. Code: `src/verify/{c
 - Measured in the browser test: the edited word's pixels change, another word's don't, "Show original" restores them exactly, and undo/redo and reopening give the same pixels.
 
 ### Phase 8: Export and persistence ⏳
-- PDF export: original page image + edited patches + an invisible text layer (searchable, copyable).
+- ✅ PDF export ("Download PDF" in the viewer): pages without edits are the original PDF pages, copied as they are; edited pages and images are drawn at 300 DPI with the edits on, so the old word can't be copied from under a patch; an invisible text layer (with corrections) on every page without text of its own; an "Edited copy" note on edited pages, a change-log page, metadata and an attached `provenance.json` with the original's SHA-256.
 - Project save/load: JSON + images in IndexedDB, with autosave. "Download project" (`.zip`) for backups.
-- Change log in the project and in the PDF metadata: what was changed, when, and the original file's hash.
+- ✅ Change log in the PDF (page, metadata and attachment): what was changed, when, and the original file's hash.
 - **Search across the library** once OCR text exists: full-text search over every document, results grouped by folder, with the matching word highlighted on the page. The folder tree is for browsing; search is for finding.
 
 ### Phase 9: Polish and release ⏳
@@ -191,7 +192,7 @@ Everything runs in the browser; no document text leaves it. Code: `src/verify/{c
 | --- | --- | --- |
 | 1 | **Keep it 100% client-side.** No server means no keys, no storage of sensitive legal papers, and free hosting. | ✅ by design |
 | 2 | **Never destroy the original.** Edits are layers over the original bitmap; the project keeps the original file and its SHA-256 hash. | ✅ `core/types.ts` (`ocrText` never overwritten, read-only `originalImageKey`), `core/hash.ts` |
-| 3 | **Responsible use and audit trail.** Change log, "edited" marker on exports (on by default), provenance metadata, README statement. | ✅ `core/provenance.ts`; drawn into the PDF in Phase 8 |
+| 3 | **Responsible use and audit trail.** Change log, "edited" marker on exports (on by default), provenance metadata, README statement. | ✅ `core/provenance.ts`; drawn into the PDF (`export/pdf.ts`) |
 | 4 | **Font licensing.** Only OFL/Apache fonts, with license files; metric-compatible stand-ins instead of commercial fonts. | ✅ `public/fonts/`, `src/fonts/catalog.ts`, test checks every font has a license |
 | 5 | **Self-host OCR assets + strict CSP.** No CDN; pinned versions; allows an offline PWA later. | ✅ `scripts/copy-assets.mjs`, `src/ocr/assets.ts`, CSP in `vite.config.ts` |
 | 6 | **Measure, then tune.** Set bucket thresholds from fixture metrics, not guesses. | ✅ harness; thresholds recalibrated in Phase 6 |

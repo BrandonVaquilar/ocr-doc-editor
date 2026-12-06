@@ -53,6 +53,8 @@ export interface Word {
   /** Other readings from the OCR engine or the verifier, best first. */
   alternatives: string[];
   correctedText?: string;
+  /** When the correction was made (ISO time), for the change log in exports. */
+  correctedAt?: string;
   /** Likely corrections from the word checks (dictionary + context), best first. */
   suggestions?: string[];
   /**

@@ -38,7 +38,7 @@ export function decide(result: DocumentOcr, item: ReviewItem, text: string): Doc
   const t = text.trim();
   if (!t) throw new Error("A reviewed word can't be empty");
   return updateWord(result, item, (w) =>
-    t === w.ocrText ? { ...w, review: "accepted", correctedText: undefined } : { ...w, review: "corrected", correctedText: t },
+    t === w.ocrText ? { ...w, review: "accepted", correctedText: undefined, correctedAt: undefined } : { ...w, review: "corrected", correctedText: t, correctedAt: new Date().toISOString() },
   );
 }
 
@@ -54,6 +54,7 @@ function updateWord(result: DocumentOcr, item: ReviewItem, f: (w: Word) => Word)
             found = true;
             const next = f(w);
             if (next.correctedText === undefined) delete next.correctedText;
+            if (next.correctedAt === undefined) delete next.correctedAt;
             return next;
           }),
         },
