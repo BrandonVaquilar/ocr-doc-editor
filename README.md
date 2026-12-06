@@ -16,10 +16,11 @@ Runs entirely in the browser: no server, no account, no API keys. Your documents
 3. **Layout** separates text from preserved ink (logos, seals, signatures) and fits each line's baseline.
 4. **Font detection** compares each line against bundled open-license fonts and picks the closest match.
 5. **Verification** re-renders the OCR text in that font and compares it with the scan to score each word.
-6. **Check** uncertain words the way you would spelling mistakes: they are underlined in the document (red, orange or blue by confidence), and you click one to fix its whole line in place (the scanned line is shown above what you type, and the line's uncertain words are listed with suggestions; "Not text" removes things OCR wrongly read as words, like bits of a picture), or move between them with the arrow keys, Tab or F7. Each comes with "Did you mean" suggestions that use the rest of the document, the document's subject (legal, medical, real estate, ...) and what your earlier fixes taught it, all locally in the browser. Names and terms you add to the dictionary stop being underlined everywhere ("My dictionary" lists them). Nothing makes you go word by word.
-7. **Edit** the text: turn on "Edit text" and click any line to retype it; only the words you change are redrawn. The new word is drawn in the page's own font, on the line, in the scan's ink colour; the rest of the line shifts over if needed, still as the original scan pixels. "Show original" compares, and Undo/Redo (Ctrl+Z) step back.
-8. **Clean up and straighten**: "Clean up" turns grey or speckled paper white and removes fax static; "Straighten" turns a crooked scan level (and levels single tilted lines). Logos, seals and signatures stay exactly as scanned, and "Show original" always shows the scan.
-9. **Export** with "Download PDF": pages you didn't edit stay the original PDF pages; edited pages carry your edits; every page can be searched and copied; and a change-log page plus an attached `provenance.json` record each change and the original file's SHA-256.
+6. **Document**: opening a read document shows it first as an editable page, like a Google Doc: OCR lines are joined back into headings and paragraphs, words split at a line end are joined again, and page breaks go away. Only the words and sentences are kept; logos, seals, signatures, rules and page numbers are left out. Type anywhere, use Bold, Italic and Heading, and Undo/Redo; changes save on their own. Words OCR wasn't sure of keep a wavy underline until you change them. "Download Word" gives a `.docx` that opens in Word, Google Docs, Pages and LibreOffice; "Download PDF" there gives a clean text PDF. The "Scan" tab (and the "N to check" chip) shows the original page for the steps below.
+7. **Check** uncertain words the way you would spelling mistakes: they are underlined in the document (red, orange or blue by confidence), and you click one to fix its whole line in place (the scanned line is shown above what you type, and the line's uncertain words are listed with suggestions; "Not text" removes things OCR wrongly read as words, like bits of a picture), or move between them with the arrow keys, Tab or F7. Each comes with "Did you mean" suggestions that use the rest of the document, the document's subject (legal, medical, real estate, ...) and what your earlier fixes taught it, all locally in the browser. Names and terms you add to the dictionary stop being underlined everywhere ("My dictionary" lists them). Nothing makes you go word by word.
+8. **Edit** the text: turn on "Edit text" and click any line to retype it; only the words you change are redrawn. The new word is drawn in the page's own font, on the line, in the scan's ink colour; the rest of the line shifts over if needed, still as the original scan pixels. "Show original" compares, and Undo/Redo (Ctrl+Z) step back.
+9. **Clean up and straighten**: "Clean up" turns grey or speckled paper white and removes fax static; "Straighten" turns a crooked scan level (and levels single tilted lines). Logos, seals and signatures stay exactly as scanned, and "Show original" always shows the scan.
+10. **Export** the scan with "Download PDF": pages you didn't edit stay the original PDF pages; edited pages carry your edits; every page can be searched and copied; and a change-log page plus an attached `provenance.json` record each change and the original file's SHA-256.
 
 It works on phones too: the viewer goes full screen, pinch zooms the page, and fixes open in a sheet above the keyboard.
 
@@ -57,9 +58,10 @@ src/
   layout/        text vs preserved regions, line alignment
   fonts/         font catalogue and matcher
   verify/        render-and-compare word scoring
+  document/      the scan as paragraphs and headings (text only)
   review/        review stage UI
   editor/        editable overlay
-  export/        PDF export, project save/load, change log
+  export/        PDF export, Word and text-PDF export, project save/load, change log
   workers/       Web Worker entry points
   ui/            shared components
   app/           bootstrap and stage routing
