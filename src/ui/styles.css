@@ -252,3 +252,4 @@ body.dragging .drop-overlay { display: grid; }
 .dict-list { list-style: none; padding: 0; margin: 0; width: 100%; max-height: 40vh; overflow: auto; }
 .dict-list li { display: flex; justify-content: space-between; align-items: center; padding: 0.25rem 0; border-bottom: 1px solid var(--line); }
 .dict-learned { margin: 0; }
+.dict-share { display: flex; gap: 0.4rem; }

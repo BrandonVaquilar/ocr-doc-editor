@@ -3,6 +3,7 @@ import type { Collected } from "../ingest/collect";
 import { prepareImport, verifyAgainstBackup } from "../ingest/importFiles";
 import { expandZips } from "../ingest/zip";
 import { backupFileName, buildBackup } from "../export/libraryBackup";
+import { buildLearningFile, learningFileName, MAX_LEARNING_BYTES, parseLearningFile } from "../export/learningFile";
 import { checkRoom, estimateStorage, isNearlyFull, type StorageUse } from "../storage/quota";
 import { countDocuments, countFolders, EDIT_ERROR_LABELS, findNode, walkDocuments, type LibraryDocument, type LibraryFolder, type LibraryNode } from "../library/tree";
 import { indexedDbPersistence, memoryPersistence, requestPersistentStorage, type LibraryPersistence } from "../storage/libraryDb";
@@ -139,6 +140,18 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
         if (await store.removeUserWords([w])) void recheck.run(); // underline it again where it's unknown
       },
       forgetLearned: () => store.resetLearned(),
+      save: () => {
+        const { userWords, learned } = store.get();
+        download(new Blob([buildLearningFile([...userWords], learned)], { type: "application/json" }), learningFileName());
+      },
+      load: async (file) => {
+        const parsed = file.size <= MAX_LEARNING_BYTES ? parseLearningFile(await file.text()) : null;
+        if (!parsed) return "That isn't a learning file saved by this app.";
+        await store.addUserWords(parsed.userWords);
+        await store.mergeLearned(parsed.learned);
+        void recheck.run();
+        return `Added ${plural(parsed.userWords.length, "word")} and what was learned.`;
+      },
       confirm: confirmFn,
     }),
   );
@@ -152,12 +165,7 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
       const bytes = new Map<string, Uint8Array>();
       for (const [id, blob] of files) bytes.set(id, new Uint8Array(await blob.arrayBuffer()));
       const zip = buildBackup(library, bytes, undefined, [...userWords], learned);
-      const url = URL.createObjectURL(new Blob([zip as BlobPart], { type: "application/zip" }));
-      const a = h("a", { href: url, download: backupFileName() });
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      download(new Blob([zip as BlobPart], { type: "application/zip" }), backupFileName());
       backupButton.disabled = false;
       status.replaceChildren(
         h("div", { class: "notice", role: "status" }, `Backup downloaded (${formatBytes(zip.byteLength)}). To restore it, drop the .zip onto this page.`),
@@ -345,4 +353,14 @@ function folderPathsOf(docPaths: readonly string[]): string[] {
 
 function collectFolderPaths(folder: LibraryFolder): string[] {
   return folder.children.flatMap((c) => (c.kind === "folder" ? [c.path, ...collectFolderPaths(c)] : []));
+}
+
+/** Saves a blob through a temporary link. */
+function download(blob: Blob, name: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = h("a", { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
