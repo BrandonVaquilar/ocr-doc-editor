@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DocumentOcr, Word } from "../core/types";
 import { addDocuments, emptyLibrary } from "../library/tree";
 import { memoryPersistence } from "../storage/libraryDb";
+import { parseWordList } from "../verify/dictionary";
 import { checkerKey } from "../verify/lexical";
 import { startRecheck } from "./recheck";
 import { createStore } from "./store";
@@ -27,7 +28,7 @@ describe("background re-check", () => {
   it("re-scores results made with older checks, and again when the user adds a word", async () => {
     const { store, persistence } = await setup();
     await store.setStatus("d1", { status: "ready" });
-    const recheck = startRecheck(store, async () => new Set(["the"]));
+    const recheck = startRecheck(store, async () => ({ lexicon: parseWordList("the"), terms: null }));
     await recheck.run();
     let r = (await persistence.loadOcr("d1"))!;
     expect(r.verify).toBe(checkerKey(new Set()));
@@ -46,7 +47,7 @@ describe("background re-check", () => {
     const { store, persistence } = await setup();
     await store.setStatus("d1", { status: "ready" });
     await persistence.save(store.get().library, undefined, undefined, new Map([["d1", result("d1", checkerKey(new Set()))]]));
-    await startRecheck(store, async () => new Set()).run();
+    await startRecheck(store, async () => ({ lexicon: parseWordList(""), terms: null })).run();
     expect((await persistence.loadOcr("d1"))!.pages[0]!.words[0]!.scores.final).toBe(0.99);
   });
 });

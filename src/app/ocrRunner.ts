@@ -2,8 +2,7 @@ import { ENGINE_ID, createOcrEngine, type OcrEngine } from "../ocr/engine";
 import { PREPROCESS_ID } from "../ocr/preprocess";
 import { preprocessForOcr, stopPreprocessWorker, type Preprocessed } from "../ocr/preprocessClient";
 import { LAYOUT_ID, dropWordsInPreserved, findPreservedRegions } from "../layout/preserved";
-import { loadDictionary } from "../verify/dictionary";
-import { checkerKey, scorePage, withUserWords, type Dictionary } from "../verify/lexical";
+import { rescore, scorePage, type Checker } from "../verify/lexical";
 import { createJobQueue, type JobContext } from "../ocr/queue";
 import type { DocumentOcr, PageOcr } from "../core/types";
 import { findDocument, walkDocuments } from "../library/tree";
@@ -20,8 +19,8 @@ import type { Store } from "./store";
 export interface OcrRunnerDeps {
   createEngine: () => Promise<OcrEngine>;
   preprocess: (image: ImageData) => Promise<Preprocessed>;
-  /** Word list for the spelling and pattern checks; null runs OCR without them. */
-  dictionary: () => Promise<Dictionary | null>;
+  /** Word checks (spelling, patterns, context); null runs OCR without them. */
+  checks: () => Promise<Checker | null>;
   concurrency: number;
   /** Engines are stopped after this long with nothing to do, to free memory. */
   idleMs: number;
@@ -33,11 +32,7 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
   const d: OcrRunnerDeps = {
     createEngine: () => createOcrEngine(),
     preprocess: preprocessForOcr,
-    dictionary: () =>
-      loadDictionary().catch((err: unknown) => {
-        console.warn("Word list unavailable; scores use OCR confidence only", err);
-        return null;
-      }),
+    checks: async () => null,
     concurrency: defaultConcurrency(),
     idleMs: 30_000,
     ...deps,
@@ -84,9 +79,8 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
     if (!source) return;
     try {
       engine = await acquire();
-      const base = await d.dictionary();
-      const userWords = store.get().userWords;
-      const dict = base && withUserWords(base, userWords);
+      const checks = await d.checks();
+      const dict = checks?.dict;
       const pages: PageOcr[] = [];
       ctx.progress(0, source.pageCount);
       for (let i = 0; i < source.pageCount; i++) {
@@ -106,8 +100,9 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
         ctx.progress(i + 1, source.pageCount);
       }
       if (ctx.signal.aborted) return;
-      const result: DocumentOcr = { docId: id, engine: ENGINE_ID, preprocess: PREPROCESS_ID, layout: LAYOUT_ID, createdAt: new Date().toISOString(), pages };
-      if (dict) result.verify = checkerKey(userWords);
+      let result: DocumentOcr = { docId: id, engine: ENGINE_ID, preprocess: PREPROCESS_ID, layout: LAYOUT_ID, createdAt: new Date().toISOString(), pages };
+      // Second pass with context (needs the whole document's confident words first).
+      if (checks) result = rescore(result, checks.dict, checks.key, checks.smart);
       await store.saveOcr(result);
     } catch (err) {
       console.error(err);
