@@ -12,6 +12,8 @@ export interface PageSource {
   pageSize(index: number): Promise<{ width: number; height: number }>;
   /** Draws page `index` (0-based) into `canvas` at `scale`, resizing the canvas to fit. */
   render(index: number, canvas: HTMLCanvasElement | OffscreenCanvas, scale: number): Promise<void>;
+  /** Whether the page already carries text (a PDF made from a text document); false for images and scans. */
+  hasText(index: number): Promise<boolean>;
   close(): void;
 }
 
@@ -74,6 +76,10 @@ async function openPdf(blob: Blob): Promise<PageSource> {
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       await page.render({ canvas: canvas as HTMLCanvasElement, canvasContext: ctx, viewport: vp }).promise;
     },
+    async hasText(index) {
+      const content = await (await doc.getPage(index + 1)).getTextContent();
+      return content.items.some((it) => "str" in it && it.str.trim() !== "");
+    },
     close: () => void task.destroy(),
   };
 }
@@ -97,6 +103,7 @@ async function openImage(blob: Blob): Promise<PageSource> {
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     },
+    hasText: async () => false,
     close: () => bitmap.close(),
   };
 }
