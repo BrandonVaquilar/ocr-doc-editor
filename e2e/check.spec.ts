@@ -90,4 +90,34 @@ test.describe("checking uncertain words", () => {
     await expect(viewer.locator(".mark-corrected")).toHaveCount(1);
     expect(problems).toEqual([]);
   });
+
+  test("words added to the dictionary are remembered", async ({ page }) => {
+    const problems = await watchProblems(page);
+    await page.goto("/");
+    await page.locator("input[webkitdirectory]").setInputFiles(makeFolder("Scans", { "fax.png": "fixture:lease-mono-fax.png" }));
+    await expect(chip(page)).toHaveText(/^\d+ to check$/, { timeout: 90_000 });
+    const n = Number((await chip(page).textContent())!.split(" ")[0]);
+    await chip(page).click();
+    const viewer = page.getByRole("dialog", { name: "Viewer: fax.png" });
+    const box = viewer.locator(".fix-box");
+    const input = box.getByLabel("Correct text");
+
+    await uncertain(page).first().click();
+    await input.fill("the");
+    await expect(box.getByRole("button", { name: /to dictionary/ })).toBeHidden();
+    await input.fill("Zentrovia");
+    await box.getByRole("button", { name: "Add “Zentrovia” to dictionary" }).click();
+    await expect(viewer.getByText(`${n - 1} words to check`)).toBeVisible();
+
+    // Remembered after a reload: the same name is no longer offered for the dictionary.
+    await page.reload();
+    await page.locator('li[data-path="Scans"] > details > summary').click();
+    await chip(page).click();
+    await uncertain(page).first().click();
+    await input.fill("Zentrovia");
+    await expect(box.getByRole("button", { name: /to dictionary/ })).toBeHidden();
+    await input.fill("Zentrovias");
+    await expect(box.getByRole("button", { name: "Add “Zentrovias” to dictionary" })).toBeVisible();
+    expect(problems).toEqual([]);
+  });
 });

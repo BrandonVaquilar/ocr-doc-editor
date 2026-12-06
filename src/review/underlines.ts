@@ -1,7 +1,7 @@
 import { bucketFor } from "../core/confidence";
 import type { DocumentOcr, Word } from "../core/types";
 import { h, plural } from "../ui/dom";
-import type { Dictionary } from "../verify/lexical";
+import { checkToken, rescore, type Checker } from "../verify/lexical";
 import { applyFix, currentText, reviewItems, sameReading, uncertainInOrder, type ReviewItem } from "./session";
 
 /**
@@ -16,13 +16,15 @@ export interface UnderlineOptions {
   result: DocumentOcr;
   /** Saves the updated result; false if the document no longer exists. */
   save: (result: DocumentOcr) => Promise<boolean>;
-  /** Word list for re-checking after a fix; without it, scores stay as they are. */
-  dictionary?: Dictionary | null;
+  /** Current checks, for re-checking after a fix; without them, scores stay as they are. */
+  checker?: () => Checker | null;
+  /** Adds a word to the user's dictionary; offered for unknown words. */
+  addWord?: (word: string) => Promise<boolean>;
 }
 
 const LABEL = { low: "Low", medium: "Medium", "medium-high": "Fairly high", high: "High" } as const;
 
-export function createUnderlines({ result: initial, save, dictionary }: UnderlineOptions) {
+export function createUnderlines({ result: initial, save, checker, addWord }: UnderlineOptions) {
   let result = initial;
   let visible = true;
   let host: HTMLDialogElement | null = null;
@@ -133,6 +135,14 @@ export function createUnderlines({ result: initial, save, dictionary }: Underlin
     const error = h("p", { class: "fix-error", role: "alert" });
     const ok = h("button", { type: "submit", class: "btn btn-small btn-primary" }, "OK");
     const cancel = h("button", { type: "button", class: "btn btn-small" }, "Cancel");
+    // For names and terms the word list doesn't know: never underline them again.
+    const learn = h("button", { type: "button", class: "btn btn-small fix-learn" }, "Add to dictionary");
+    const showLearn = () => {
+      const c = checker?.();
+      learn.hidden = !addWord || !c || checkToken(input.value, c.dict) !== "unknown";
+      learn.textContent = `Add “${input.value.trim()}” to dictionary`;
+    };
+    input.addEventListener("input", showLearn);
     const suggestions = word.alternatives.slice(0, 3).map((a) => {
       const b = h("button", { type: "button", class: "btn btn-small" }, a);
       b.addEventListener("click", () => ((input.value = a), input.focus()));
@@ -146,7 +156,7 @@ export function createUnderlines({ result: initial, save, dictionary }: Underlin
       suggestions.length ? h("div", { class: "fix-suggestions" }, ...suggestions) : null,
       also,
       error,
-      h("div", { class: "fix-actions" }, cancel, ok),
+      h("div", { class: "fix-actions" }, learn, cancel, ok),
       h("p", { class: "fix-hint" }, "Enter keeps what's typed · Esc cancels · Tab next · Shift+Tab previous"),
     );
     // Under the word, kept inside the page.
@@ -167,30 +177,44 @@ export function createUnderlines({ result: initial, save, dictionary }: Underlin
       }
     });
     box.addEventListener("click", (e) => e.stopPropagation());
+    async function commit(text: string, learnWord: boolean) {
+      box.inert = true;
+      try {
+        if (learnWord && addWord) await addWord(text);
+        const items = [{ page: pageIndex, wordId: word.id }, ...(also && alsoBox.checked ? same : [])];
+        const c = checker?.() ?? null;
+        let updated = applyFix(result, items, text, c?.dict);
+        // A new dictionary word may appear anywhere: re-check the whole document.
+        if (learnWord && c) updated = rescore(updated, c.dict, c.key);
+        if (!(await save(updated))) return void (error.textContent = "This document was deleted.");
+        result = updated;
+        refreshCount();
+        const scroller = layer.closest<HTMLElement>(".viewer-scroll");
+        redecorate();
+        scroller?.focus();
+      } catch (err) {
+        console.error(err);
+        error.textContent = "Couldn't save. Try again.";
+      } finally {
+        box.inert = false;
+      }
+    }
+    const read = () => {
+      const text = input.value.trim();
+      if (!text) error.textContent = "Type the word as it appears.";
+      return text;
+    };
     box.addEventListener("submit", (e) => {
       e.preventDefault();
-      const text = input.value.trim();
-      if (!text) return void (error.textContent = "Type the word as it appears.");
-      void (async () => {
-        box.inert = true;
-        try {
-          const items = [{ page: pageIndex, wordId: word.id }, ...(also && alsoBox.checked ? same : [])];
-          const updated = applyFix(result, items, text, dictionary);
-          if (!(await save(updated))) return void (error.textContent = "This document was deleted.");
-          result = updated;
-          refreshCount();
-          const scroller = layer.closest<HTMLElement>(".viewer-scroll");
-          redecorate();
-          scroller?.focus();
-        } catch (err) {
-          console.error(err);
-          error.textContent = "Couldn't save. Try again.";
-        } finally {
-          box.inert = false;
-        }
-      })();
+      const text = read();
+      if (text) void commit(text, false);
+    });
+    learn.addEventListener("click", () => {
+      const text = read();
+      if (text) void commit(text, true);
     });
     layer.append(box);
+    showLearn();
     input.focus();
     input.select();
   }

@@ -237,3 +237,5 @@ body.dragging .drop-overlay { display: grid; }
 .bucket-medium { background: #fff6e0; color: var(--warn); }
 .bucket-medium-high { background: var(--accent-soft); color: var(--accent); }
 .fix-also { font-size: 0.82rem; display: flex; gap: 0.35rem; align-items: center; }
+.fix-learn { margin-right: auto; }
+.fix-learn[hidden] { display: none; }
