@@ -19,7 +19,7 @@ test.describe("saved library", () => {
     await importCases(page);
     await page.reload();
     await expect(page.getByText("2 documents in 3 folders")).toBeVisible();
-    expect(await docPaths(page)).toEqual(["Cases/2026/lease.png", "Cases/Open/invoice.png"]);
+    await expect.poll(() => docPaths(page)).toEqual(["Cases/2026/lease.png", "Cases/Open/invoice.png"]);
     expect(problems).toEqual([]);
   });
 
@@ -45,7 +45,7 @@ test.describe("saved library", () => {
     await expect(page.locator("summary", { hasText: "2026" })).toHaveCount(0);
 
     await page.reload();
-    expect(await docPaths(page)).toEqual(["Cases/Active/invoice.png", "Cases/Active/lease.png"]);
+    await expect.poll(() => docPaths(page)).toEqual(["Cases/Active/invoice.png", "Cases/Active/lease.png"]);
   });
 
   test("a new folder starts in rename mode", async ({ page }) => {
