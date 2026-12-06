@@ -1,13 +1,14 @@
 import { ENGINE_ID, createOcrEngine, type OcrEngine } from "../ocr/engine";
 import { PREPROCESS_ID } from "../ocr/preprocess";
-import { fixWordsFrom, inkOf, isNoise, lineCrop, messyLines, preferHandwriting, splitIntoWords, withHandwriting, withoutLine } from "../ocr/handwriting";
+import { fixWordsFrom, handwritingConfidence, inkOf, isNoise, lineCrop, messyLines, preferHandwriting, readsAsWords, splitIntoWords, tidyHandwriting, withHandwriting, withoutLine } from "../ocr/handwriting";
 import { readHandwriting, stopHandwritingWorker } from "../ocr/handwritingClient";
 import { compareShapes, preprocessForOcr, releasePage, stopPreprocessWorker, type Preprocessed } from "../ocr/preprocessClient";
 import { LAYOUT_ID, dropWordsInPreserved, findPreservedRegions } from "../layout/preserved";
 import { alignLines } from "../layout/alignment";
+import { columnRows, findColumns, rowCrop, rowLines, withColumns } from "../layout/columns";
 import { rescoreDocument, scorePage, type Checker } from "../verify/lexical";
 import { createJobQueue, type JobContext } from "../ocr/queue";
-import type { DocumentOcr, Line, PageOcr, Word } from "../core/types";
+import type { BBox, DocumentOcr, Line, PageOcr, Word } from "../core/types";
 import { findDocument, walkDocuments } from "../library/tree";
 import { OCR_DPI, openPageSource, scaleForDpi } from "../render/pages";
 import type { Store } from "./store";
@@ -109,11 +110,18 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
         const shapes = d.shapes;
         const { png, ink, page } = await d.preprocess(image, !!shapes);
         try {
-          const raw = await engine.recognize(png, `p${i}-`);
-          const preserved = findPreservedRegions(ink, raw.words, { width, height });
+          let raw = await engine.recognize(png, `p${i}-`);
+          const cols = d.handwriting ? await byColumns(engine, png, i, raw, ink, { width, height }, dict) : null;
+          if (cols) raw = cols;
+          const preserved = findPreservedRegions(ink, raw.words, { width, height }, { letters: cols?.letters });
           let kept = dropWordsInPreserved(raw.lines, raw.words, preserved);
+          if (cols) {
+            // Rows OCR saw no words in stay, in their place, for the handwriting model.
+            const left = new Set(kept.lines.map((l) => l.id));
+            kept = { ...kept, lines: raw.lines.filter((l) => left.has(l.id) || (!l.wordIds.length && cols.rows.has(l.id))).map((l) => kept.lines.find((k) => k.id === l.id) ?? l) };
+          }
           if (d.handwriting && dict) {
-            const read = await handwritingPass(source, i, scaleForDpi(doc.docKind, OCR_DPI), { width, height, ...kept }, dict, d.handwriting, ctx.signal);
+            const read = await handwritingPass(source, i, scaleForDpi(doc.docKind, OCR_DPI), { width, height, ...kept }, dict, d.handwriting, ctx.signal, cols?.rows);
             kept = { ...kept, lines: read.lines, words: read.words };
           }
           let lines: Line[] = alignLines(kept.lines, kept.words); // from the word boxes; refined with the font below
@@ -154,6 +162,51 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
   }
 
   /**
+   * Handwritten lists side by side that Tesseract read straight across (see
+   * layout/columns.ts): those rows are found again from the ink, one column
+   * at a time, and OCR reads each row on its own. The rows then go to the
+   * handwriting model like messy lines (all of them, even those OCR saw no
+   * words in). Null when the page has no such columns.
+   */
+  async function byColumns(
+    engine: OcrEngine,
+    png: Blob,
+    i: number,
+    raw: { lines: Line[]; words: Word[] },
+    ink: Parameters<typeof findColumns>[0],
+    size: { width: number; height: number },
+    dict: Checker["dict"] | undefined,
+  ): Promise<{ lines: Line[]; words: Word[]; rows: Set<string>; letters: BBox[] } | null> {
+    const page: PageOcr = { index: i, widthPx: size.width, heightPx: size.height, dpi: null, lines: raw.lines, words: raw.words, preserved: [] };
+    const columns = findColumns(ink, raw.lines, raw.words, new Set(messyLines(page, dict).map((l) => l.id)), size);
+    if (!columns) return null;
+    try {
+      const bitmap = await createImageBitmap(png);
+      const read = [];
+      const letters: BBox[] = [];
+      for (const side of [0, 1] as const) {
+        const rows = columnRows(ink, columns, side);
+        letters.push(...rows.flatMap((r) => r.letters));
+        const reads = [];
+        for (const row of rows) {
+          const crop = rowCrop(row.bbox, size);
+          const canvas = new OffscreenCanvas(crop.width, crop.height);
+          canvas.getContext("2d")!.drawImage(bitmap, crop.x, crop.y, crop.width, crop.height, 0, 0, crop.width, crop.height);
+          const r = await engine.recognize(await canvas.convertToBlob({ type: "image/png" }), `p${i}-c${side}-`);
+          reads.push({ words: r.words.map((w) => ({ ...w, bbox: { ...w.bbox, x: w.bbox.x + crop.x, y: w.bbox.y + crop.y } })) });
+        }
+        read.push(rowLines(rows, reads, `p${i}-c${side}-`));
+      }
+      bitmap.close();
+      const out = withColumns(raw, columns.band, read);
+      return { ...out, rows: new Set(read.flatMap((r) => r.lines.map((l) => l.id))), letters };
+    } catch (err) {
+      console.warn("Reading by columns skipped for a page", err);
+      return null;
+    }
+  }
+
+  /**
    * Reads the page's messy lines again as handwriting: keeps the better
    * reading, or fixes single words both readers line up on, or drops lines
    * both readers see no words in (background read as text). The page is drawn
@@ -168,9 +221,12 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
     dict: NonNullable<Checker["dict"]>,
     read: (line: ImageData) => Promise<string>,
     signal: AbortSignal,
+    rows: ReadonlySet<string> = new Set(),
   ): Promise<{ lines: Line[]; words: Word[] }> {
     let out: PageOcr = { index: i, widthPx: page.width, heightPx: page.height, dpi: null, lines: page.lines, words: page.words, preserved: [] };
-    const messy = messyLines(out, dict);
+    const bad = new Set(messyLines(out, dict).map((l) => l.id));
+    // Messy lines, and rows of handwritten columns OCR saw no words in.
+    const messy = out.lines.filter((l) => bad.has(l.id) || (rows.has(l.id) && !l.wordIds.length));
     if (!messy.length) return page;
     const canvas = document.createElement("canvas");
     try {
@@ -182,11 +238,13 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
         if (crop.width < 8 || crop.height < 8) continue;
         const img = g.getImageData(crop.x, crop.y, crop.width, crop.height);
         const ink = inkOf(img); // before the pixels go to the worker
-        const text = await read(img);
+        const text = tidyHandwriting(await read(img));
         const before = new Set(line.wordIds);
         const seen = out.words.filter((w) => before.has(w.id));
-        if (preferHandwriting(seen, text, dict)) out = withHandwriting(out, line, text, splitIntoWords(ink, text.trim().split(/\s+/)), crop);
-        else if (isNoise(seen, text, dict)) out = withoutLine(out, line);
+        const boxes = () => splitIntoWords(ink, text.trim().split(/\s+/));
+        if (!seen.length) out = readsAsWords(text, dict, line.bbox) ? withHandwriting(out, line, text, boxes(), crop, handwritingConfidence([], text)) : withoutLine(out, line);
+        else if (preferHandwriting(seen, text, dict)) out = withHandwriting(out, line, text, boxes(), crop, handwritingConfidence(seen.map((w) => w.ocrText), text));
+        else if (isNoise(seen, text, dict, rows.has(line.id))) out = withoutLine(out, line);
         else out = fixWordsFrom(out, line, text, dict) ?? out;
       }
     } catch (err) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Line, PageOcr, Word } from "../core/types";
-import { fixWordsFrom, inkOf, isNoise, lineCrop, messyLines, preferHandwriting, splitIntoWords, withHandwriting, wordLikeness } from "./handwriting";
+import { fixWordsFrom, handwritingConfidence, inkOf, isNoise, lineCrop, messyLines, preferHandwriting, readsAsWords, splitIntoWords, tidyHandwriting, withHandwriting, wordLikeness } from "./handwriting";
 
 const dict = { has: (w: string) => ["meet", "me", "at", "the", "park", "on", "friday"].includes(w.toLowerCase()) };
 
@@ -137,5 +137,29 @@ describe("isNoise", () => {
     expect(isNoise([word("a", "park", 0.1, 0)], "park", dict)).toBe(false);
     expect(isNoise([word("a", "at", 0.2, 0), word("b", "the", 0.1, 50)], "at the", dict)).toBe(false);
     expect(isNoise("ab cd ef gh".split(" ").map((t, i) => word(`w${i}`, t, 0.1, i * 50)), "0 0", dict)).toBe(false);
+  });
+});
+
+describe("handwriting readings of list rows", () => {
+  it("drops the marks the model writes for circled numbers and ticks", () => {
+    expect(tidyHandwriting('# Make card backings " ')).toBe("Make card backings");
+    expect(tidyHandwriting("magnets @ walmart - or & five")).toBe("magnets @ walmart - or & five");
+  });
+  it("trusts a reading OCR roughly agrees with; leaves one it doesn't underlined", () => {
+    expect(handwritingConfidence(["Meet", "rne", "at", "the"], "Meet me at the park")).toBe(0.8);
+    expect(handwritingConfidence(["Mcet", "rne"], "in the fall of the")).toBe(0.5);
+    expect(handwritingConfidence([], "Meet me")).toBe(0.5);
+  });
+  it("keeps words read in a row OCR saw nothing in, unless they babble or can't fit", () => {
+    const row = { width: 400, height: 40 };
+    expect(readsAsWords("Meet me at the park", dict, row)).toBe(true);
+    expect(readsAsWords("a b c d e", dict, row)).toBe(false);
+    expect(readsAsWords("xqz vbn", dict, row)).toBe(false);
+    expect(readsAsWords("meet me at the park on friday meet me at the park on friday", dict, { width: 120, height: 40 })).toBe(false);
+  });
+  it("drops a row of a list both readers make nothing of, however many words OCR saw", () => {
+    const junk = ["4", "WAY", "-", "is", "(>", "om"].map((t, i) => word(`j${i}`, t, 0.3, i * 40));
+    expect(isNoise(junk, "2 000 000 000", dict, true)).toBe(true);
+    expect(isNoise(junk, "2 000 000 000", dict)).toBe(false); // ordinary lines: only short ones
   });
 });
