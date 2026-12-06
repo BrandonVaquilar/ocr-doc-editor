@@ -1,5 +1,7 @@
 import { ENGINE_ID, createOcrEngine, type OcrEngine } from "../ocr/engine";
 import { PREPROCESS_ID } from "../ocr/preprocess";
+import { fixWordsFrom, inkOf, isNoise, lineCrop, messyLines, preferHandwriting, splitIntoWords, withHandwriting, withoutLine } from "../ocr/handwriting";
+import { readHandwriting, stopHandwritingWorker } from "../ocr/handwritingClient";
 import { compareShapes, preprocessForOcr, releasePage, stopPreprocessWorker, type Preprocessed } from "../ocr/preprocessClient";
 import { LAYOUT_ID, dropWordsInPreserved, findPreservedRegions } from "../layout/preserved";
 import { alignLines } from "../layout/alignment";
@@ -16,8 +18,9 @@ import type { Store } from "./store";
  * worker, recognize with Tesseract, drop "words" read inside logos, seals and
  * signatures, adjust scores with spelling and pattern checks, and draw the
  * uncertain words' possible readings in the page's matched font to compare
- * them with the scan. Then the whole document is scored with context. Results
- * are saved with the document.
+ * them with the scan. Lines that read badly are read again with a handwriting
+ * model, and that reading is kept when it looks more like words. Then the
+ * whole document is scored with context. Results are saved with the document.
  */
 export interface OcrRunnerDeps {
   createEngine: () => Promise<OcrEngine>;
@@ -26,6 +29,8 @@ export interface OcrRunnerDeps {
   /** Render-and-compare on a kept page (fonts + readings of uncertain words); null skips it. */
   shapes: ((page: number, lines: Line[], words: Word[]) => Promise<{ lines: Line[]; words: Word[] }>) | null;
   release: (page: number) => void;
+  /** Reads one line image as handwriting (the buffer is transferred); null skips the handwriting pass. */
+  handwriting: ((line: ImageData) => Promise<string>) | null;
   /** Word checks (spelling, patterns, context); null runs OCR without them. */
   checks: () => Promise<Checker | null>;
   concurrency: number;
@@ -41,6 +46,7 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
     preprocess: preprocessForOcr,
     shapes: compareShapes,
     release: releasePage,
+    handwriting: readHandwriting,
     checks: async () => null,
     concurrency: defaultConcurrency(),
     idleMs: 30_000,
@@ -60,6 +66,7 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
     for (const e of free.splice(0)) void e.terminate();
     created = 0;
     stopPreprocessWorker();
+    stopHandwritingWorker();
   };
 
   const queue = createJobQueue({
@@ -104,7 +111,11 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
         try {
           const raw = await engine.recognize(png, `p${i}-`);
           const preserved = findPreservedRegions(ink, raw.words, { width, height });
-          const kept = dropWordsInPreserved(raw.lines, raw.words, preserved);
+          let kept = dropWordsInPreserved(raw.lines, raw.words, preserved);
+          if (d.handwriting && dict) {
+            const read = await handwritingPass(source, i, scaleForDpi(doc.docKind, OCR_DPI), { width, height, ...kept }, dict, d.handwriting, ctx.signal);
+            kept = { ...kept, lines: read.lines, words: read.words };
+          }
           let lines: Line[] = alignLines(kept.lines, kept.words); // from the word boxes; refined with the font below
           let words: Word[] = dict ? scorePage(kept.lines, kept.words, dict) : kept.words;
           if (shapes) {
@@ -112,10 +123,13 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
             // draw the suggestions in that font to compare them with the scan.
             const sofar = { docId: id, engine: ENGINE_ID, preprocess: PREPROCESS_ID, layout: LAYOUT_ID, createdAt: "", pages: [...pages, { index: i, widthPx: width, heightPx: height, dpi: null, lines, words, preserved }] };
             const suggested = checks ? scorePage(lines, words, checks.dict, checks.smart?.(sofar)) : words;
-            const ev = await shapes(page, lines, suggested).catch((err: unknown) => (console.warn("Render-and-compare skipped for a page", err), null));
+            // Handwriting has no font to match: its lines stay out of the comparison.
+            const printed = lines.filter((l) => !l.handwritten);
+            const ev = await shapes(page, printed, suggested.filter((w) => !w.handwritten)).catch((err: unknown) => (console.warn("Render-and-compare skipped for a page", err), null));
             if (ev) {
               const found = new Map(ev.words.map((w) => [w.id, w.shapes]));
-              lines = ev.lines;
+              const matched = new Map(ev.lines.map((l) => [l.id, l]));
+              lines = lines.map((l) => matched.get(l.id) ?? l);
               words = words.map((w) => (found.get(w.id) ? { ...w, shapes: found.get(w.id) } : w));
             }
           }
@@ -137,6 +151,50 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
       source.close();
       if (engine) release(engine);
     }
+  }
+
+  /**
+   * Reads the page's messy lines again as handwriting: keeps the better
+   * reading, or fixes single words both readers line up on, or drops lines
+   * both readers see no words in (background read as text). The page is drawn
+   * again for it (the first drawing went to the preprocessing worker), only
+   * when there are messy lines. If the model can't run, the OCR reading stays.
+   */
+  async function handwritingPass(
+    source: { render: (i: number, canvas: HTMLCanvasElement, scale: number) => Promise<unknown> },
+    i: number,
+    scale: number,
+    page: { width: number; height: number; lines: Line[]; words: Word[] },
+    dict: NonNullable<Checker["dict"]>,
+    read: (line: ImageData) => Promise<string>,
+    signal: AbortSignal,
+  ): Promise<{ lines: Line[]; words: Word[] }> {
+    let out: PageOcr = { index: i, widthPx: page.width, heightPx: page.height, dpi: null, lines: page.lines, words: page.words, preserved: [] };
+    const messy = messyLines(out, dict);
+    if (!messy.length) return page;
+    const canvas = document.createElement("canvas");
+    try {
+      const g = canvas.getContext("2d", { willReadFrequently: true })!; // before drawing, which would make a default context
+      await source.render(i, canvas, scale);
+      for (const line of messy) {
+        if (signal.aborted) break;
+        const crop = lineCrop(line, out);
+        if (crop.width < 8 || crop.height < 8) continue;
+        const img = g.getImageData(crop.x, crop.y, crop.width, crop.height);
+        const ink = inkOf(img); // before the pixels go to the worker
+        const text = await read(img);
+        const before = new Set(line.wordIds);
+        const seen = out.words.filter((w) => before.has(w.id));
+        if (preferHandwriting(seen, text, dict)) out = withHandwriting(out, line, text, splitIntoWords(ink, text.trim().split(/\s+/)), crop);
+        else if (isNoise(seen, text, dict)) out = withoutLine(out, line);
+        else out = fixWordsFrom(out, line, text, dict) ?? out;
+      }
+    } catch (err) {
+      console.warn("Handwriting pass skipped for a page", err);
+    } finally {
+      canvas.width = canvas.height = 0;
+    }
+    return { lines: out.lines, words: out.words };
   }
 
   // Cancel jobs for documents that were deleted.

@@ -14,6 +14,8 @@ import { libraryTree, type TreeActions } from "../ui/libraryTree";
 import { progressBar } from "../ui/progress";
 import { uploadPanel } from "../ui/uploadPanel";
 import { openViewer } from "../ui/viewer";
+import { createDocumentView } from "../ui/documentView";
+import { buildTextDocument } from "../document/build";
 import { openDictionaryDialog } from "../ui/dictionaryDialog";
 import { rescoreDocument, reviewStamp } from "../verify/lexical";
 import { rescoreInWorker } from "./verifyClient";
@@ -202,8 +204,12 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
   /** Draws edited words over the page in the viewer; created on first use. */
   let painter: ReturnType<typeof createPainter> | null = null;
 
-  /** Opens the viewer; once a document has been read, uncertain words are underlined there. */
-  async function openDocument(doc: LibraryDocument) {
+  /**
+   * Opens the viewer. Once a document has been read it opens as editable text
+   * (unless `view` is "scan"), with the scan a tab away, where uncertain
+   * words are underlined.
+   */
+  async function openDocument(doc: LibraryDocument, view?: "scan") {
     const blob = store.get().files.get(doc.id);
     if (!blob) return showError(`The file for "${doc.name}" is missing from browser storage.`);
     let result = doc.status === "ready" ? await store.loadOcr(doc.id).catch((err: unknown) => (console.error(err), undefined)) : undefined;
@@ -211,14 +217,15 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
     const c = result ? await checks() : null;
     if (result && c) {
       const next = await rescoreDocument(result, c);
-      await store.updateOcr(doc.id, (r) => (reviewStamp(r) === reviewStamp(result!) ? next : null)).catch((err: unknown) => console.warn(err));
+      await store.updateOcr(doc.id, (r) => (reviewStamp(r) === reviewStamp(result!) ? { ...next, look: r.look, text: r.text } : null)).catch((err: unknown) => console.warn(err));
       result = (await store.loadOcr(doc.id)) ?? result;
     }
     const underlines =
       result &&
       createUnderlines({
         result,
-        save: store.saveOcr,
+        // The document's own text (edited in the Document view) is kept: this copy may be older.
+        save: (r: DocumentOcr) => store.updateOcr(doc.id, (cur) => ({ ...r, text: cur.text })),
         checker: recheck.checker,
         addWord: async (word) => {
           const added = await store.addUserWords([word]);
@@ -227,18 +234,56 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
         },
         learn: (fixes) => store.learnFixes(fixes),
       });
+    const text = underlines ? textView(doc, result!, underlines.current) : null;
     const dialog = openViewer({
       name: doc.name,
       kind: doc.docKind,
       source: openPageSource(blob, doc.docKind),
+      text: text ? { pane: text.pane, tools: text.tools, first: view !== "scan" } : undefined,
       tools: underlines ? h("div", { class: "viewer-tools" }, underlines.tools, exportButton(doc, blob, underlines.current)) : undefined,
       decorate: underlines?.decorate,
       paint: async (index, canvas) => {
-        const page = underlines?.showingEdits() ? underlines.current().pages.find((p) => p.index === index) : undefined;
-        if (page) await (painter ??= createPainter()).paint(page, canvas);
+        if (!underlines?.showingEdits()) return; // "Show original": the page as scanned
+        const r = underlines.current();
+        const page = r.pages.find((p) => p.index === index);
+        if (page) await (painter ??= createPainter()).paint(page, canvas, { ...r.look });
       },
     });
     underlines?.attach(dialog);
+    if (text) {
+      // Fixes made on the scan show in the document (until the document itself is edited).
+      dialog.addEventListener("viewer:mode", (e) => {
+        if ((e as CustomEvent<{ mode: string }>).detail.mode === "document") text.refresh(buildTextDocument(underlines!.current()));
+      });
+      dialog.addEventListener("close", () => text.destroy());
+    }
+  }
+
+  /** The document as editable text (document/build.ts), saved with the document; downloads as PDF and Word. */
+  function textView(doc: LibraryDocument, result: DocumentOcr, current: () => DocumentOcr) {
+    const title = doc.name.replace(/\.[^.]+$/, "");
+    const failed = (what: string) => (err: unknown) => {
+      console.error(err);
+      showError(`Couldn't make ${what} of "${doc.name}".`);
+    };
+    return createDocumentView({
+      blocks: result.text?.blocks ?? buildTextDocument(result),
+      edited: !!result.text,
+      save: (blocks) => store.updateOcr(doc.id, (r) => ({ ...r, text: { blocks, editedAt: new Date().toISOString() } })).catch(failed("a saved copy")),
+      rebuild: async () => {
+        await store.updateOcr(doc.id, (r) => ({ ...r, text: undefined }));
+        return buildTextDocument(current());
+      },
+      downloadPdf: async (blocks) => {
+        const { buildTextPdf, textPdfFileName } = await import("../export/textPdf");
+        const bytes = await buildTextPdf(blocks, { title, source: doc.name }).catch(failed("a PDF"));
+        if (bytes) download(new Blob([bytes as BlobPart], { type: "application/pdf" }), textPdfFileName(doc.name));
+      },
+      downloadWord: async (blocks) => {
+        const { buildDocx, docxFileName } = await import("../export/docx");
+        download(new Blob([buildDocx(blocks, { title }) as BlobPart], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), docxFileName(doc.name));
+      },
+    });
   }
 
   /** "Download PDF": the document with its edits, a searchable text layer and a change log. */
@@ -249,7 +294,7 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
       btn.disabled = true;
       btn.textContent = "Preparing PDF…";
       try {
-        const { bytes, name } = await exportEditedPdf(doc, blob, current(), (page, canvas) => (painter ??= createPainter()).paint(page, canvas));
+        const { bytes, name } = await exportEditedPdf(doc, blob, current(), (page, canvas, look) => (painter ??= createPainter()).paint(page, canvas, look));
         download(new Blob([bytes as BlobPart], { type: "application/pdf" }), name);
       } catch (err) {
         console.error(err);
@@ -264,7 +309,7 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
 
   const actions: TreeActions = {
     retry: (doc) => void ocr?.retry(doc.id),
-    open: (doc) => void openDocument(doc),
+    open: (doc, view) => void openDocument(doc, view),
     rename: (path, name) =>
       safely(async () => {
         const r = await store.rename(path, name);

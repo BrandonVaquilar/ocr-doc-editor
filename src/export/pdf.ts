@@ -27,6 +27,8 @@ export interface PdfExportInput {
   hasText?: ReadonlySet<number>;
   options?: ExportOptions;
   now?: Date;
+  /** Page-wide adjustments (clean up), listed in the change log; every drawn page carries the "edited" note. */
+  adjustments?: string[];
 }
 
 const OCR_DPI = 300;
@@ -52,7 +54,9 @@ export function exportFileName(original: string): string {
 export async function buildEditedPdf(input: PdfExportInput): Promise<Uint8Array> {
   const now = input.now ?? new Date();
   const changeLog = changeLogOf(input.result);
-  const project: Project = { id: input.result.docId, createdAt: input.result.createdAt, source: input.source, pages: [], changeLog };
+  const adjustments = input.adjustments ?? [];
+  const project: Project = { id: input.result.docId, createdAt: input.result.createdAt, source: input.source, pages: [], changeLog, adjustments };
+  const changed = changeLog.length > 0 || adjustments.length > 0;
   const provenance = buildProvenance(project, now);
   const mark = shouldMarkEdited(project, input.options ?? DEFAULT_EXPORT_OPTIONS);
   const editedPages = new Set(changeLog.map((c) => c.pageIndex));
@@ -80,20 +84,20 @@ export async function buildEditedPdf(input: PdfExportInput): Promise<Uint8Array>
       throw new Error(`No image for page ${p.index + 1}`);
     }
     if (textLayer) drawTextLayer(page, p, font);
-    if (mark && editedPages.has(p.index)) {
+    if (mark && (editedPages.has(p.index) || (adjustments.length && raster))) {
       page.drawText(EDITED_MARKER, { x: 12, y: 8, size: 6, font, color: rgb(0.45, 0.45, 0.45) });
     }
   }
 
-  if (changeLog.length) addChangeLogPage(out, font, input.source, changeLog, now);
+  if (changed) addChangeLogPage(out, font, input.source, changeLog, adjustments, now);
 
-  out.setTitle(changeLog.length ? `${input.source.fileName} (edited)` : input.source.fileName);
+  out.setTitle(changed ? `${input.source.fileName} (edited)` : input.source.fileName);
   out.setProducer(GENERATOR);
   out.setCreator(GENERATOR);
   out.setCreationDate(now);
   out.setModificationDate(now);
-  out.setSubject(changeLog.length ? `${EDITED_MARKER} Original SHA-256: ${input.source.sha256}` : `Original SHA-256: ${input.source.sha256}`);
-  out.setKeywords([GENERATOR, changeLog.length ? "edited" : "unedited", `sha256:${input.source.sha256}`]);
+  out.setSubject(changed ? `${EDITED_MARKER} Original SHA-256: ${input.source.sha256}` : `Original SHA-256: ${input.source.sha256}`);
+  out.setKeywords([GENERATOR, changed ? "edited" : "unedited", ...(adjustments.length ? ["adjusted"] : []), `sha256:${input.source.sha256}`]);
   await out.attach(new TextEncoder().encode(JSON.stringify(provenance, null, 2)), "provenance.json", {
     mimeType: "application/json",
     description: "Original file hash and every change made",
@@ -126,7 +130,7 @@ function baselineOf(line: Line | undefined, w: Word): number {
   return a.baselineY + Math.tan((a.skewDeg * Math.PI) / 180) * (w.bbox.x - line.bbox.x);
 }
 
-function addChangeLogPage(out: PDFDocument, font: PDFFont, source: Project["source"], log: ChangeLogEntry[], now: Date) {
+function addChangeLogPage(out: PDFDocument, font: PDFFont, source: Project["source"], log: ChangeLogEntry[], adjustments: string[], now: Date) {
   const supported = new Set(font.getCharacterSet());
   const safe = (s: string) => [...s].map((ch) => (supported.has(ch.codePointAt(0)!) ? ch : "?")).join("");
   const W = 612, H = 792, M = 54;
@@ -145,6 +149,7 @@ function addChangeLogPage(out: PDFDocument, font: PDFFont, source: Project["sour
   line(`Original file: ${source.fileName}`);
   line(`Original SHA-256: ${source.sha256}`);
   line(`Exported: ${now.toISOString()} by ${GENERATOR}`);
-  line(`${log.length} change${log.length === 1 ? "" : "s"}:`, 10, 8);
+  for (const a of adjustments) line(`Every page: ${a}`, 10, 8);
+  line(`${log.length} change${log.length === 1 ? "" : "s"} to the text${log.length ? ":" : "."}`, 10, 8);
   for (const c of log) line(`Page ${c.pageIndex + 1}: "${c.from}" -> "${c.to}"   (${c.at})`, 9, 3);
 }

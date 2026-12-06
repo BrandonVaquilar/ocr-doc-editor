@@ -1,7 +1,7 @@
 // Copies the OCR engine, PDF renderer and word list files from node_modules into public/
 // so the app serves them itself (no CDN): versions stay pinned and the strict
 // CSP holds. Runs before dev and build. Output is git-ignored.
-import { cpSync, copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, copyFileSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 
@@ -18,6 +18,14 @@ const core = pkgDir("tesseract.js-core");
 for (const f of readdirSync(core).filter((f) => f.endsWith(".wasm.js"))) copyFileSync(join(core, f), join(ocr, "core", f));
 // "best_int" models: the accuracy of tessdata_best at integer speed.
 copyFileSync(join(pkgDir("@tesseract.js-data/eng"), "4.0.0_best_int/eng.traineddata.gz"), join(ocr, "lang/eng.traineddata.gz"));
+
+// --- Handwriting: the ONNX runtime (WebAssembly, CPU) that runs the model ----
+// The model itself is fetched by scripts/fetch-models.mjs (pinned, hashed).
+const ort = "public/ort";
+const ortDist = join(realpathSync("node_modules/@huggingface/transformers"), "../../onnxruntime-web/dist");
+rmSync(ort, { recursive: true, force: true });
+mkdirSync(ort, { recursive: true });
+for (const f of ["ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"]) copyFileSync(join(ortDist, f), join(ort, f));
 
 // --- PDF: pdf.js worker plus the data it fetches at runtime ----------------
 const pdf = "public/pdfjs";

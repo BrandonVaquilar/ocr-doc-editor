@@ -39,6 +39,11 @@ jobs:
       - name: Module boundaries (docs/ARCHITECTURE.md)
         run: pnpm lint:deps
       - run: pnpm test
+      - name: Handwriting model cache (pinned by data/models/*.json; fetched from Hugging Face on a miss)
+        uses: actions/cache@v6
+        with:
+          path: public/models
+          key: models-${{ hashFiles('data/models/*.json') }}
       - run: pnpm build
       - name: OCR evaluation on synthetic fixtures (fails on regressions)
         run: pnpm eval
@@ -55,4 +60,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
+      - name: Handwriting model cache (pinned by data/models/*.json; fetched from Hugging Face on a miss)
+        uses: actions/cache@v6
+        with:
+          path: public/models
+          key: models-${{ hashFiles('data/models/*.json') }}
       - run: pnpm e2e
