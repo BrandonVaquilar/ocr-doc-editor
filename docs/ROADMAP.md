@@ -33,7 +33,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for module boundaries and data flow.
 Status: ✅ done · 🚧 in progress · ⏳ planned
 
 ### Next up (in order)
-1. **Save the library in IndexedDB.** Imports survive a reload; rename, move and delete documents and folders.
+1. ~~Save the library in IndexedDB; rename, move and delete.~~ ✅ Done.
 2. **Render PDF pages** with pdf.js (300 DPI) and read EXIF orientation for photos; simple page viewer.
 3. **Background OCR queue.** Uploading a folder starts OCR on every document in it, in a Web Worker pool, with live status in the tree and a resume after reload.
 4. **Upscale low-resolution scans before OCR,** checked against the fax fixture.
@@ -51,8 +51,9 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - ✅ Non-documents are skipped with a reason shown to the user: unsupported type, hidden/system file (`.DS_Store`, `__MACOSX/`, `.git/`), empty, too large, or an unsafe path. Limits: 200 MB per file, 5,000 files per upload.
 - ✅ Each file is hashed (SHA-256) on import. Re-uploading the same file to the same place is ignored; a different file with a taken name becomes `name (2).pdf`.
 - ✅ Browser tests (Playwright, production build) for the folder picker, page-wide drop, re-import and the CSP.
-- ⏳ Save the library in IndexedDB (documents, folders and original files) so it survives a reload.
-- ⏳ Rename, move and delete documents and folders; drag a document between folders.
+- ✅ The library (folders, documents and original files) is saved in IndexedDB and survives a reload. Every change is saved before it is shown. The tree and files are written in one transaction, and leftover files are cleaned up on load. The app asks the browser not to evict the data, and falls back to in-tab memory (with a notice) when storage is blocked.
+- ✅ Rename (inline), move (a "Move to…" menu, or drag onto a folder) and delete (with confirmation) documents and folders. "New folder" starts in rename mode. Names are validated, and clashes are explained.
+- ✅ New documents show as "imported" until the OCR queue exists, instead of a misleading "queued".
 - ⏳ Render PDF pages at 300 DPI with pdf.js; read EXIF orientation for photos.
 - ⏳ Normalize: grayscale copy for analysis, deskew estimate. **Keep the original bitmap untouched.**
 - ⏳ Page viewer with zoom and pan.
@@ -140,14 +141,16 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 | # | Recommendation | Status |
 | --- | --- | --- |
 | 11 | **Real-browser tests.** Folder drops and the CSP only behave for real in a browser. | ✅ Playwright (`e2e/`), CI job `Browser tests`. It already caught a bug: new folders didn't open on import. |
-| 12 | **Make `Browser tests` a required check** in the "Protect main" ruleset once it has been stable for a few PRs. | ⏳ |
-| 13 | **Save the library in IndexedDB.** A reload currently empties it. | ⏳ Next up #1 |
+| 12 | **Make `Browser tests` a required check** in the "Protect main" ruleset. | ✅ |
+| 13 | **Save the library in IndexedDB.** | ✅ `src/storage/libraryDb.ts` |
 | 14 | **Process folders in a Web Worker queue** with a concurrency limit and resume after reload. | ⏳ Phase 2 |
 | 15 | **Upscale low-resolution scans before OCR.** | ⏳ Phase 2 |
 | 16 | **Drop OCR words inside preserved regions;** eval requires zero leaks. | ⏳ Phase 3 |
 | 17 | **Calibrate thresholds per scan quality.** | ⏳ Phase 6 |
 | 18 | **Search across the library.** | ⏳ Phase 8 |
 | 19 | **Workflow:** don't stack pull requests (merging the base closes the one on top); review Dependabot PRs each week and merge them when CI passes. | ✅ policy |
+| 20 | **Show storage use** ("Using 120 MB of browser storage") and warn before the browser's quota is reached. | ⏳ Phase 1 |
+| 21 | **Export and import the whole library as a `.zip`,** so users can back it up or move it to another browser. | ⏳ Phase 8 |
 
 ## Out of scope for v1
 - Accounts, cloud sync, collaboration.

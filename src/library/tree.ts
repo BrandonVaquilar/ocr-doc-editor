@@ -5,7 +5,8 @@ import type { DocumentKind } from "./classify";
  * organization (clients/2026/lease.pdf) is kept. Pure data: no DOM.
  */
 
-export type DocumentStatus = "queued" | "processing" | "ready" | "failed";
+/** "imported" until the OCR queue (Phase 2) picks the document up. */
+export type DocumentStatus = "imported" | "queued" | "processing" | "ready" | "failed";
 
 export interface LibraryDocument {
   kind: "document";
@@ -101,7 +102,7 @@ export function addDocuments(library: LibraryFolder, docs: readonly NewDocument[
       kind: "document",
       name,
       path: folder.path ? `${folder.path}/${name}` : name,
-      status: "queued",
+      status: "imported",
     };
     folder.children.push(node);
     added.push(node);
@@ -129,4 +130,103 @@ export function* walkDocuments(folder: LibraryFolder): Generator<LibraryDocument
     if (c.kind === "document") yield c;
     else yield* walkDocuments(c);
   }
+}
+
+// ---------------------------------------------------------------------------
+// Editing the tree. Every operation returns a new tree and never changes the
+// input. Paths are derived from names, so they are recomputed after each edit.
+
+export type EditError = "not-found" | "invalid-name" | "name-taken" | "into-itself";
+
+export type EditResult = { ok: true; library: LibraryFolder } | { ok: false; error: EditError };
+
+export const EDIT_ERROR_LABELS: Record<EditError, string> = {
+  "not-found": "That item no longer exists.",
+  "invalid-name": "Names can't be empty, contain \"/\" or \"\\\", or be \".\" or \"..\".",
+  "name-taken": "Something with that name is already in this folder.",
+  "into-itself": "A folder can't be moved into itself.",
+};
+
+export function isValidName(name: string): boolean {
+  const n = name.trim();
+  return n.length > 0 && n.length <= 255 && !/[/\\]/.test(n) && n !== "." && n !== "..";
+}
+
+/** Finds a node and its parent folder by path ("" is the root). */
+export function findNode(root: LibraryFolder, path: string): { node: LibraryNode; parent: LibraryFolder | null } | null {
+  if (path === "") return { node: root, parent: null };
+  let folder = root;
+  const parts = path.split("/");
+  for (const [i, part] of parts.entries()) {
+    const child = folder.children.find((c) => c.name.toLowerCase() === part.toLowerCase());
+    if (!child) return null;
+    if (i === parts.length - 1) return { node: child, parent: folder };
+    if (child.kind !== "folder") return null;
+    folder = child;
+  }
+  return null;
+}
+
+const nameTaken = (folder: LibraryFolder, name: string, except?: LibraryNode) =>
+  folder.children.some((c) => c !== except && c.name.toLowerCase() === name.toLowerCase());
+
+/** Recomputes every path from the names, then re-sorts. */
+function reindex(folder: LibraryFolder): void {
+  for (const c of folder.children) {
+    c.path = folder.path ? `${folder.path}/${c.name}` : c.name;
+    if (c.kind === "folder") reindex(c);
+  }
+  folder.children.sort(compareNodes);
+}
+
+export function renameNode(library: LibraryFolder, path: string, newName: string): EditResult {
+  const name = newName.trim();
+  if (!isValidName(name)) return { ok: false, error: "invalid-name" };
+  const root = structuredClone(library);
+  const found = findNode(root, path);
+  if (!found?.parent) return { ok: false, error: "not-found" };
+  if (nameTaken(found.parent, name, found.node)) return { ok: false, error: "name-taken" };
+  found.node.name = name;
+  reindex(root);
+  return { ok: true, library: root };
+}
+
+/** Moves a document or folder into another folder ("" = root). */
+export function moveNode(library: LibraryFolder, path: string, toFolderPath: string): EditResult {
+  if (toFolderPath === path || toFolderPath.toLowerCase().startsWith(`${path.toLowerCase()}/`)) {
+    return { ok: false, error: "into-itself" };
+  }
+  const root = structuredClone(library);
+  const found = findNode(root, path);
+  const target = findNode(root, toFolderPath);
+  if (!found?.parent || target?.node.kind !== "folder") return { ok: false, error: "not-found" };
+  if (found.parent === target.node) return { ok: true, library };
+  if (nameTaken(target.node, found.node.name)) return { ok: false, error: "name-taken" };
+  found.parent.children = found.parent.children.filter((c) => c !== found.node);
+  target.node.children.push(found.node);
+  reindex(root);
+  return { ok: true, library: root };
+}
+
+/** Creates an empty folder inside `parentPath`. */
+export function createFolder(library: LibraryFolder, parentPath: string, name: string): EditResult {
+  const n = name.trim();
+  if (!isValidName(n)) return { ok: false, error: "invalid-name" };
+  const root = structuredClone(library);
+  const parent = findNode(root, parentPath);
+  if (parent?.node.kind !== "folder") return { ok: false, error: "not-found" };
+  if (nameTaken(parent.node, n)) return { ok: false, error: "name-taken" };
+  parent.node.children.push({ kind: "folder", path: "", name: n, children: [] });
+  reindex(root);
+  return { ok: true, library: root };
+}
+
+/** Removes a document or a whole folder. Returns the ids of every removed document, so their files can be deleted. */
+export function removeNode(library: LibraryFolder, path: string): (EditResult & { ok: true; removedIds: string[] }) | { ok: false; error: EditError } {
+  const root = structuredClone(library);
+  const found = findNode(root, path);
+  if (!found?.parent) return { ok: false, error: "not-found" };
+  found.parent.children = found.parent.children.filter((c) => c !== found.node);
+  const removedIds = found.node.kind === "document" ? [found.node.id] : [...walkDocuments(found.node)].map((d) => d.id);
+  return { ok: true, library: root, removedIds };
 }
