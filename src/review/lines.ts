@@ -174,3 +174,25 @@ function align(a: readonly string[], b: readonly string[]): Op[] {
   flush();
   return ops;
 }
+
+/**
+ * "Not text": OCR took part of a picture, a smudge or the background for
+ * words. They are taken out of the result (no underline, no text layer, not
+ * in the count); the page's pixels stay exactly as scanned. A line left
+ * with no words goes too. Undo brings them back.
+ */
+export function removeWords(result: DocumentOcr, page: number, wordIds: readonly string[]): DocumentOcr {
+  const gone = new Set(wordIds);
+  return {
+    ...result,
+    pages: result.pages.map((p) =>
+      p.index !== page
+        ? p
+        : {
+            ...p,
+            words: p.words.filter((w) => !gone.has(w.id)),
+            lines: p.lines.map((l) => ({ ...l, wordIds: l.wordIds.filter((id) => !gone.has(id)) })).filter((l) => l.wordIds.length > 0),
+          },
+    ),
+  };
+}
