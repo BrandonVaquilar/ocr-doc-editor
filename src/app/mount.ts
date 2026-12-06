@@ -19,7 +19,7 @@ import { buildTextDocument } from "../document/build";
 import { openDictionaryDialog } from "../ui/dictionaryDialog";
 import { rescoreDocument, reviewStamp } from "../verify/lexical";
 import { rescoreInWorker } from "./verifyClient";
-import { serverCheckOn, setServerCheck } from "./serverCheck";
+import { serverReadOn, setServerRead } from "./serverCheck";
 import { createPainter } from "../editor/painter";
 import { createUnderlines } from "../review/underlines";
 import { exportEditedPdf } from "./exportPdf";
@@ -447,18 +447,18 @@ function download(blob: Blob, name: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-/** The opt-in for the server's language-model check (docs/SERVER.md), remembered in this browser. */
+/** The opt-in for the server's handwriting reader (docs/SERVER.md), remembered in this browser. */
 function serverCheckToggle(): HTMLElement {
   const box = h("input", { type: "checkbox", id: "server-check" }) as HTMLInputElement;
-  box.checked = serverCheckOn();
-  box.addEventListener("change", () => setServerCheck(box.checked));
+  box.checked = serverReadOn();
+  box.addEventListener("change", () => setServerRead(box.checked));
   return h(
     "p",
     { class: "server-check muted" },
     box,
     " ",
-    h("label", { for: "server-check" }, "Check handwriting on this site's server"),
-    " — sends only the text of handwritten lines it's unsure of (never images or files) for a language model to judge. Nothing is kept. Applies to files read after you turn it on.",
+    h("label", { for: "server-check" }, "Read handwriting on this site's server"),
+    " — a stronger reader (more than twice as many words right on a real note). Sends a small grey image of each handwritten line the app is unsure of, one at a time; never the whole page, the file or its name. Nothing is kept. Applies to files read after you turn it on.",
   );
 }
 

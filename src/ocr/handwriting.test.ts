@@ -61,16 +61,10 @@ describe("preferHandwriting", () => {
     const good = "Pay the phone bill".split(" ").map((t, i) => word(`w${i}`, t, 0.6, i * 50));
     expect(preferHandwriting(good, "Pane up bit bills", d, pairs)).toBe(false);
   });
-  it("follows the server's language model when it is clearly sure, but never past the babble and length checks", () => {
-    const ws = "Pay the phone bit".split(" ").map((t, i) => word(`w${i}`, t, 0.6, i * 50));
-    const d = { has: (w: string) => ["pay", "the", "phone", "bill", "bit"].includes(w.toLowerCase()) };
-    expect(preferHandwriting(ws, "Pay the phone bill", d, null, 5)).toBe(true);
-    expect(preferHandwriting(ws, "Pay the phone bill", d, null, -5)).toBe(false);
-    // Junk against fluent junk: not the server's call.
-    const junk = "Pqy thx phxne bxt".split(" ").map((t, i) => word(`j${i}`, t, 0.3, i * 50));
-    expect(preferHandwriting(junk, "Pay the phone bill", d, null, -5)).toBe(true);
-    expect(preferHandwriting(ws, "a b c d e f", dict, null, 50)).toBe(false);
-    expect(preferHandwriting(ws, "Pay the phone bill and then the gas bill and the water", dict, null, 50)).toBe(false);
+  it("allows the server's reader a shorter reading of a long junk line", () => {
+    const junk = [word("a", "Mxe", 0.3, 0), word("b", "eeqtrw", 0.3, 40), word("c", "atp", 0.3, 90), word("d", "theqrrk", 0.3, 130), word("e", "onfz", 0.3, 180)];
+    expect(preferHandwriting(junk, "Meet me at the", dict)).toBe(false); // the model here may have stopped early
+    expect(preferHandwriting(junk, "Meet me at the", dict, null, "server")).toBe(true);
   });
   it("keeps OCR's reading with nothing to judge by, or an empty reading", () => {
     expect(preferHandwriting([word("a", "Mcet", 0.3, 0)], "Meet", null)).toBe(false);

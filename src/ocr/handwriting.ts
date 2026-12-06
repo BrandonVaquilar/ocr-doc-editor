@@ -108,25 +108,21 @@ export function isBabble(text: string): boolean {
  */
 export const PAIRS_MARGIN = 3;
 /**
- * The server's language model (optional; docs/SERVER.md), when the visitor
- * turned it on: how much likelier it finds the handwriting reading than OCR's
- * (log scale). Clearly ahead either way, it decides between two readings
- * that are both mostly words; it can't overrule the checks for babble and
- * length above.
+ * How much shorter or longer than OCR's a reading may be and still be
+ * considered. The model here often stops early or repeats itself; the
+ * server's reader (docs/SERVER.md) doesn't, and OCR's junk is often longer
+ * than the words it stands for, so its readings get a wider range.
  */
-export const SERVER_MARGIN = 2;
-/** …and only when both readings are at least this word-like (measured on a real note: below it, it made things worse). */
-export const SERVER_WORDS = 0.5;
-export function preferHandwriting(ocrWords: readonly Word[], handwriting: string, dict: Dictionary | null | undefined, pairs?: WordPairs | null, serverAhead?: number): boolean {
+const LENGTH_RANGE = { local: [0.6, 1.6], server: [0.35, 2.5] } as const;
+export function preferHandwriting(ocrWords: readonly Word[], handwriting: string, dict: Dictionary | null | undefined, pairs?: WordPairs | null, from: "local" | "server" = "local"): boolean {
   const hw = handwriting.trim().split(/\s+/).filter(Boolean);
   if (!hw.length || !dict || isBabble(handwriting)) return false; // no word list: nothing to judge by, keep what OCR read
   const ocrChars = ocrWords.reduce((n, w) => n + w.ocrText.length, 0);
   const hwChars = hw.reduce((n, t) => n + t.length, 0);
-  if (hwChars < ocrChars * 0.6 || hwChars > ocrChars * 1.6 + 2) return false;
+  const [shortest, longest] = LENGTH_RANGE[from];
+  if (hwChars < ocrChars * shortest || hwChars > ocrChars * longest + 2) return false;
   const ocr = ocrWords.map((w) => w.ocrText);
   const before = wordLikeness(ocr, dict), after = wordLikeness(hw, dict);
-  // Only between two readings that are both mostly words: between junk and fluent junk it picks the fluent junk.
-  if (serverAhead !== undefined && Math.abs(serverAhead) >= SERVER_MARGIN && before >= SERVER_WORDS && after >= SERVER_WORDS) return serverAhead > 0;
   if (pairs) {
     const isWord = (w: string) => dict.has(w);
     const ahead = lineScore(handwriting, pairs, isWord) - lineScore(ocr.join(" "), pairs, isWord);
