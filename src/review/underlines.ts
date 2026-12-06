@@ -12,6 +12,11 @@ import { applyFix, currentText, neighbours, reviewItems, sameReading, suggestion
  * (→/←, Tab/Shift+Tab, or F7/Shift+F7 as in word processors) jump between them. Corrected words get a subtle
  * mark and can be changed again. A fix can also apply to other words OCR
  * read the same way, and re-checks the words around it.
+ *
+ * Editing: "Edit text" makes every word clickable, not just underlined ones.
+ * Edited words are painted on the page in the matched font (editor/painter.ts);
+ * "Show original" hides that. Undo/Redo (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y) step
+ * through the changes made while the document is open.
  */
 export interface UnderlineOptions {
   result: DocumentOcr;
@@ -35,13 +40,29 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
   let last: ReviewItem | null = null;
   /** Word to open once its page has been drawn. */
   let pendingOpen: string | null = null;
+  /** Every word clickable for editing, not only the underlined ones. */
+  let editing = false;
+  /** Edited words drawn on the page (off = the original scan). */
+  let showEdits = true;
+  /** Earlier and undone versions of the result, for Undo/Redo. */
+  const history: DocumentOcr[] = [];
+  const future: DocumentOcr[] = [];
 
   const count = h("span", { class: "check-count", "aria-live": "polite" });
   const toggle = h("button", { type: "button", class: "btn btn-small", "aria-pressed": "true" }, "Underlines on");
   const prevBtn = h("button", { type: "button", class: "btn btn-small", title: "Previous word to check (← or Shift+Tab)", "aria-label": "Previous word to check" }, "‹ Prev");
   const nextBtn = h("button", { type: "button", class: "btn btn-small", title: "Next word to check (→, Tab or F7)", "aria-label": "Next word to check" }, "Next ›");
   const subject = h("span", { class: "check-subject" });
-  const tools = h("div", { class: "check-tools" }, subject, count, prevBtn, nextBtn, toggle);
+  const editBtn = h("button", { type: "button", class: "btn btn-small", "aria-pressed": "false", title: "Click any word to change it" }, "Edit text");
+  const originalBtn = h("button", { type: "button", class: "btn btn-small", "aria-pressed": "false", title: "Show the scan without your edits" }, "Show original");
+  const undoBtn = h("button", { type: "button", class: "btn btn-small", title: "Undo (Ctrl+Z)", "aria-label": "Undo" }, "↶");
+  const redoBtn = h("button", { type: "button", class: "btn btn-small", title: "Redo (Ctrl+Shift+Z)", "aria-label": "Redo" }, "↷");
+  const tools = h("div", { class: "check-tools" }, subject, count, prevBtn, nextBtn, toggle, editBtn, originalBtn, undoBtn, redoBtn);
+  const refreshHistory = () => {
+    undoBtn.disabled = history.length === 0;
+    redoBtn.disabled = future.length === 0;
+  };
+  refreshHistory();
   const showSubject = () => {
     const names = (result.subjects ?? []).map((s) => SUBJECT_LABELS[s] ?? s);
     subject.textContent = names.length ? names.join(" · ") : "";
@@ -57,6 +78,39 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
   };
   refreshCount();
   const redecorate = () => host?.dispatchEvent(new Event("viewer:redecorate"));
+  /** Redraws the page (with or without edits) and the underlines. */
+  const repaint = () => host?.dispatchEvent(new Event("viewer:repaint"));
+
+  editBtn.addEventListener("click", () => {
+    editing = !editing;
+    editBtn.setAttribute("aria-pressed", String(editing));
+    redecorate();
+  });
+  originalBtn.addEventListener("click", () => {
+    showEdits = !showEdits;
+    originalBtn.setAttribute("aria-pressed", String(!showEdits));
+    repaint();
+  });
+
+  /** Moves between versions (Undo/Redo); the version shown is saved. */
+  async function travel(from: DocumentOcr[], to: DocumentOcr[]) {
+    const target = from.pop();
+    if (!target) return;
+    if (!(await save(target))) {
+      from.push(target);
+      return;
+    }
+    to.push(result);
+    result = target;
+    host?.querySelector(".fix-box")?.remove();
+    refreshCount();
+    refreshHistory();
+    repaint();
+  }
+  const undo = () => travel(history, future);
+  const redo = () => travel(future, history);
+  undoBtn.addEventListener("click", () => void undo());
+  redoBtn.addEventListener("click", () => void redo());
 
   toggle.addEventListener("click", () => {
     visible = !visible;
@@ -95,13 +149,16 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
 
   function decorate(pageIndex: number, layer: HTMLElement, size: { width: number; height: number }) {
     const page = result.pages.find((p) => p.index === pageIndex);
-    if (!page || !visible) return;
+    if (!page || (!visible && !editing)) return;
     const f = size.width / page.widthPx;
     for (const w of page.words) {
       const bucket = bucketFor(w.scores.final);
       const uncertain = w.review === "pending" && bucket !== "high";
       const corrected = w.review === "corrected";
-      if (!uncertain && !corrected) continue;
+      if (!visible || (!uncertain && !corrected)) {
+        if (editing) layer.append(editMark(pageIndex, w, f));
+        continue;
+      }
       const hint = uncertain && w.suggestions?.[0] ? `. Did you mean “${w.suggestions[0]}”?` : "";
       const label = uncertain
         ? `Check “${w.ocrText}” (${LABEL[bucket].toLowerCase()} confidence, ${Math.round(w.scores.final * 100)}%)${hint}`
@@ -212,11 +269,14 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
         // A new dictionary word may appear anywhere: re-check the whole document.
         if (learnWord && c) updated = await rescoreDocument(updated, c);
         if (!(await save(updated))) return void (error.textContent = "This document was deleted.");
+        history.push(result);
+        future.length = 0;
         result = updated;
         refreshCount();
+        refreshHistory();
         showSubject();
         const scroller = layer.closest<HTMLElement>(".viewer-scroll");
-        redecorate();
+        repaint();
         scroller?.focus();
       } catch (err) {
         console.error(err);
@@ -245,17 +305,45 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
     input.select();
   }
 
+  /** A plain, invisible button over a word, for "Edit text". */
+  function editMark(pageIndex: number, w: Word, f: number) {
+    const label = `Edit “${currentText(w)}”`;
+    const mark = h("button", { type: "button", class: "mark mark-edit", title: label, "aria-label": label, "data-word": w.id });
+    mark.style.left = `${w.bbox.x * f}px`;
+    mark.style.top = `${w.bbox.y * f}px`;
+    mark.style.width = `${w.bbox.width * f}px`;
+    mark.style.height = `${w.bbox.height * f}px`;
+    mark.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openFix(mark.parentElement as HTMLElement, mark, pageIndex, w);
+    });
+    return mark;
+  }
+
   return {
     tools,
     decorate,
+    /** The result as it is now (with the latest fixes). */
+    current: () => result,
+    /** False while "Show original" is on. */
+    showingEdits: () => showEdits,
     /** Connects to the viewer dialog so fixes can redraw the underlines. */
     attach(dialog: HTMLDialogElement) {
       host = dialog;
       // Keys for moving between words. On the document, not the dialog's
       // toolbar: there Tab keeps its usual meaning so the buttons stay reachable.
       dialog.addEventListener("keydown", (e) => {
-        if (e.ctrlKey || e.metaKey || e.altKey) return;
         const target = e.target as HTMLElement;
+        const inField = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && !inField) {
+          const k = e.key.toLowerCase();
+          if (k === "z" || k === "y") {
+            e.preventDefault();
+            void (k === "y" || e.shiftKey ? redo() : undo());
+          }
+          return;
+        }
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
         const onPage = !!target.closest(".viewer-scroll");
         const typing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
         let dir: 1 | -1 | 0 = 0;

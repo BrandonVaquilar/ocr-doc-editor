@@ -18,11 +18,13 @@ export interface ViewerOptions {
    * like the page on screen. Used for the uncertain-word underlines.
    */
   decorate?: (page: number, layer: HTMLElement, size: { width: number; height: number }) => void;
+  /** Called after each page is drawn, to paint over it (edited words). The original stays kept for repaints. */
+  paint?: (page: number, canvas: HTMLCanvasElement) => Promise<void>;
 }
 
 const ZOOM_STEPS = [25, 50, 75, 100, 125, 150, 200, 300, 400];
 
-export function openViewer({ name, kind, source, tools, decorate }: ViewerOptions): HTMLDialogElement {
+export function openViewer({ name, kind, source, tools, decorate, paint }: ViewerOptions): HTMLDialogElement {
   // 100% means real size: PDF points are 1/72 inch, CSS pixels 1/96 inch. Images show 1 pixel per CSS pixel.
   const unitToCss = kind === "pdf" ? 96 / 72 : 1;
 
@@ -51,6 +53,20 @@ export function openViewer({ name, kind, source, tools, decorate }: ViewerOption
   let page = 0;
   let zoom: number | "fit" = "fit";
   let renderId = 0;
+  /** The current page as rendered, before anything was painted over it. */
+  let original: HTMLCanvasElement | null = null;
+
+  /** Puts the original page back on screen, then the caller's paint on top. */
+  async function repaint() {
+    if (!original) return;
+    canvas.getContext("2d")!.drawImage(original, 0, 0);
+    try {
+      await paint?.(page, canvas);
+    } catch (err) {
+      console.warn("Edits couldn't be drawn; showing the original page", err);
+      canvas.getContext("2d")!.drawImage(original, 0, 0);
+    }
+  }
 
   const setDisabled = () => {
     prev.disabled = !doc || page === 0;
@@ -72,7 +88,9 @@ export function openViewer({ name, kind, source, tools, decorate }: ViewerOption
     if (id !== renderId) return; // a newer page or zoom was requested meanwhile
     canvas.width = off.width;
     canvas.height = off.height;
-    canvas.getContext("2d")!.drawImage(off, 0, 0);
+    original = off;
+    await repaint();
+    if (id !== renderId) return;
     const cssW = Math.round(size.width * cssScale), cssH = Math.round(size.height * cssScale);
     canvas.style.width = sheet.style.width = `${cssW}px`;
     canvas.style.height = sheet.style.height = `${cssH}px`;
@@ -164,6 +182,16 @@ export function openViewer({ name, kind, source, tools, decorate }: ViewerOption
     const target = (e as CustomEvent<{ page: number }>).detail.page;
     if (target === page) dialog.dispatchEvent(new Event("viewer:redecorate"));
     else go(target);
+  });
+  // Lets the caller redraw its paint (e.g. after an edit or undo) without re-rendering the page.
+  dialog.addEventListener("viewer:repaint", () => {
+    if (!doc || canvas.hidden || !original) return;
+    const id = renderId;
+    void repaint().then(() => {
+      if (id !== renderId) return;
+      layer.replaceChildren();
+      decorate?.(page, layer, { width: parseFloat(sheet.style.width), height: parseFloat(sheet.style.height) });
+    });
   });
   // Lets the caller redraw its layer (e.g. after a word was fixed) without re-rendering the page.
   dialog.addEventListener("viewer:redecorate", () => {

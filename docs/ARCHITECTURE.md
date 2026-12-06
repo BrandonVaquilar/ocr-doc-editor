@@ -29,7 +29,7 @@ the project state.
 | `fonts/` | Font catalogue; render-and-compare (`shape.ts`): page and line font matching, and comparing drawn readings with the scan. Canvas-agnostic (a renderer is passed in) | `core` |
 | `verify/` | Word checks (dictionary, dates, amounts, sentence case) that adjust scores; suggestions from a local context model: OCR-confusion edit costs (`channel`), word and word-pair counts from the document plus what the user's fixes taught (`context`), subject detection (`subjects`), ranking (`suggest`); readings to draw and compare with the scan (`readings`) | `core`, `fonts` |
 | `review/` | Inline checking like a spell checker: uncertain words underlined in the viewer and fixed in place; `session.ts` (no DOM) decides which words and stores fixes | `core`, `ui` |
-| `editor/` | Editable overlay, masking, redraw, undo/redo | `core`, `fonts`, `ui` |
+| `editor/` | Draws edits over the page: `patch.ts` plans each edited line (covers, moved words, new text; no pixels), `painter.ts` paints it on the viewer's canvas. Editing and undo/redo live in `review/underlines.ts` | `core`, `fonts`, `layout` |
 | `export/` | Library backup `.zip`, the "what was learned" file; later PDF export (pdf-lib) and change log | `core`, `library`, `verify` (types) |
 | `workers/` | Web Worker entry points: `preprocess` (despeckle, ink components, then font matching and render-and-compare on the kept page after OCR) and `verify` (re-scores whole documents with context) | pipeline modules |
 | `ui/` | DOM components (upload panel, library tree, review cards) and styles. Names from users are set as text only, never HTML. | `core`, `library`, `ingest` |

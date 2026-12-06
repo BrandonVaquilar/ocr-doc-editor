@@ -40,3 +40,8 @@ export const FONT_CATALOG: readonly FontFamily[] = [
   { family: "Carlito", category: "sans", standsInFor: "Calibri", license: "OFL-1.1", faces: faces("carlito", "Carlito") },
   { family: "Caladea", category: "serif", standsInFor: "Cambria", license: "OFL-1.1", faces: faces("caladea", "Caladea") },
 ];
+
+/** The file of one face, e.g. Carlito bold upright; undefined if not bundled. */
+export function faceFile(family: string, weight: number, italic: boolean): string | undefined {
+  return FONT_CATALOG.find((f) => f.family === family)?.faces.find((f) => f.weight === weight && f.italic === italic)?.file;
+}
