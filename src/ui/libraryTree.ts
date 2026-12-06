@@ -82,11 +82,17 @@ export function libraryTree(root: LibraryFolder, openPaths: Set<string>, actions
     if (d.status === "processing") text = p && p.total > 1 ? `reading ${p.done}/${p.total}` : "reading…";
     if (d.status === "imported") text = "queued";
     if (d.status === "ready" && d.ocr) {
-      text = d.ocr.toReview ? `${d.ocr.toReview} to review` : "ready";
+      text = d.ocr.toReview ? `${d.ocr.toReview} to check` : "ready";
       title = `${d.ocr.words} words on ${d.ocr.pages} page${d.ocr.pages === 1 ? "" : "s"}, average confidence ${Math.round(d.ocr.meanConfidence * 100)}%`;
       if (d.ocr.graphics) title += `. ${d.ocr.graphics} logo${d.ocr.graphics === 1 ? "" : "s"}, seal${d.ocr.graphics === 1 ? "" : "s"} or signature${d.ocr.graphics === 1 ? "" : "s"} kept as original`;
     }
     if (d.status === "failed") title = d.error ?? "Text recognition failed";
+    if (d.status === "ready" && d.ocr?.toReview) {
+      // Words to check: the chip opens the document with those words underlined.
+      const b = h("button", { type: "button", class: `status status-${d.status} status-review`, title, "data-status": d.status, "aria-label": `Open ${d.name}: ${text}` }, text);
+      b.addEventListener("click", () => actions.open(d));
+      return b;
+    }
     return h("span", { class: `status status-${d.status}`, title, "data-status": d.status }, text);
   }
 

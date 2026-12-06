@@ -31,7 +31,7 @@ const REVIEW_ORDER: Record<ConfidenceBucket, number> = {
  * Words the user must review: everything below "high" that is still pending,
  * lowest score first so the riskiest words come up first.
  */
-export function reviewQueue(words: readonly Word[], t: Thresholds = DEFAULT_THRESHOLDS): Word[] {
+export function reviewQueue<W extends Word>(words: readonly W[], t: Thresholds = DEFAULT_THRESHOLDS): W[] {
   return words
     .filter((w) => w.review === "pending" && bucketFor(w.scores.final, t) !== "high")
     .sort(

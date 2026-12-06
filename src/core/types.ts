@@ -139,7 +139,7 @@ export interface DocumentOcr {
 export interface OcrSummary {
   pages: number;
   words: number;
-  /** Words below the "high" bucket: what the review stage will ask about. */
+  /** Pending words below the "high" bucket: what the review stage still has to ask about. */
   toReview: number;
   /** Mean OCR confidence, 0–1. */
   meanConfidence: number;

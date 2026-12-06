@@ -28,7 +28,7 @@ the project state.
 | `layout/` | Ink components; preserved regions (logos, seals, signatures, rules, frames) and dropping OCR words inside graphics; later line baselines and alignment | `core` |
 | `fonts/` | Font catalogue and render-and-compare font matcher | `core` |
 | `verify/` | Re-render OCR text and alternatives in the matched font; combined word score | `core`, `fonts` |
-| `review/` | Review stage UI: buckets, review cards, keyboard flow | `core`, `ui` |
+| `review/` | Inline checking like a spell checker: uncertain words underlined in the viewer and fixed in place; `session.ts` (no DOM) decides which words and stores fixes | `core`, `ui` |
 | `editor/` | Editable overlay, masking, redraw, undo/redo | `core`, `fonts`, `ui` |
 | `export/` | PDF export (pdf-lib), project save/load, change log | `core` |
 | `workers/` | Web Worker entry points for heavy work (OCR, font matching) | pipeline modules |

@@ -19,7 +19,7 @@ test.describe("background text recognition", () => {
 
     for (const path of ["Docs/scan-2-pages.pdf", "Docs/photo.png"]) {
       await expect(chip(page, path)).toHaveAttribute("data-status", "ready", { timeout: 90_000 });
-      await expect(chip(page, path)).toHaveText(/ready|\d+ to review/);
+      await expect(chip(page, path)).toHaveText(/ready|\d+ to check/);
       await expect(chip(page, path)).toHaveAttribute("title", /\d+ words on \d+ pages?, average confidence \d+%/);
     }
     await expect(chip(page, "Docs/scan-2-pages.pdf")).toHaveAttribute("title", /on 2 pages/);
