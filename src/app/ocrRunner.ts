@@ -1,6 +1,6 @@
 import { ENGINE_ID, createOcrEngine, type OcrEngine } from "../ocr/engine";
 import { PREPROCESS_ID } from "../ocr/preprocess";
-import { inkOf, lineCrop, messyLines, preferHandwriting, splitIntoWords, withHandwriting } from "../ocr/handwriting";
+import { fixWordsFrom, inkOf, isNoise, lineCrop, messyLines, preferHandwriting, splitIntoWords, withHandwriting, withoutLine } from "../ocr/handwriting";
 import { readHandwriting, stopHandwritingWorker } from "../ocr/handwritingClient";
 import { compareShapes, preprocessForOcr, releasePage, stopPreprocessWorker, type Preprocessed } from "../ocr/preprocessClient";
 import { LAYOUT_ID, dropWordsInPreserved, findPreservedRegions } from "../layout/preserved";
@@ -154,7 +154,9 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
   }
 
   /**
-   * Reads the page's messy lines again as handwriting. The page is drawn
+   * Reads the page's messy lines again as handwriting: keeps the better
+   * reading, or fixes single words both readers line up on, or drops lines
+   * both readers see no words in (background read as text). The page is drawn
    * again for it (the first drawing went to the preprocessing worker), only
    * when there are messy lines. If the model can't run, the OCR reading stays.
    */
@@ -182,8 +184,10 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
         const ink = inkOf(img); // before the pixels go to the worker
         const text = await read(img);
         const before = new Set(line.wordIds);
-        if (!preferHandwriting(out.words.filter((w) => before.has(w.id)), text, dict)) continue;
-        out = withHandwriting(out, line, text, splitIntoWords(ink, text.trim().split(/\s+/)), crop);
+        const seen = out.words.filter((w) => before.has(w.id));
+        if (preferHandwriting(seen, text, dict)) out = withHandwriting(out, line, text, splitIntoWords(ink, text.trim().split(/\s+/)), crop);
+        else if (isNoise(seen, text, dict)) out = withoutLine(out, line);
+        else out = fixWordsFrom(out, line, text, dict) ?? out;
       }
     } catch (err) {
       console.warn("Handwriting pass skipped for a page", err);

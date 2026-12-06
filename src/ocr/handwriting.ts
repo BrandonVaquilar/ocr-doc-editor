@@ -18,14 +18,13 @@ const MESSY_MEAN = 0.62;
 const MESSY_SHARE = 0.5;
 const LOW = 0.55;
 
-/** …or when, with a word list, under this share of its words are real words (and OCR wasn't sure of them). */
-const MESSY_WORDS = 0.8;
+/** …or when, with a word list, it has a word that isn't one and OCR wasn't sure of the line. */
 const SURE = 0.9;
 
 /**
  * Lines Tesseract read badly: worth reading again as handwriting. Either the
- * engine was unsure, or it was fairly sure of words that aren't words (print
- * models read neat handwriting confidently, and wrongly).
+ * engine was unsure, or the line has words that aren't words (print models
+ * read neat handwriting fairly confidently, and wrongly).
  */
 export function messyLines(page: PageOcr, dict?: Dictionary | null): Line[] {
   const byId = new Map(page.words.map((w) => [w.id, w]));
@@ -35,9 +34,14 @@ export function messyLines(page: PageOcr, dict?: Dictionary | null): Line[] {
     const mean = ws.reduce((s, w) => s + w.scores.ocr, 0) / ws.length;
     const low = ws.filter((w) => w.scores.ocr < LOW).length / ws.length;
     if (mean < MESSY_MEAN || low >= MESSY_SHARE) return true;
-    return !!dict && ws.length >= 2 && mean < SURE && wordLikeness(ws.map((w) => w.ocrText), dict) < MESSY_WORDS;
+    return !!dict && mean < SURE && ws.some((w) => isNonWord(w.ocrText, dict));
   });
 }
+
+const isNonWord = (t: string, dict: Dictionary) => {
+  const v = checkToken(t, dict);
+  return v === "unknown" || v === "suspicious";
+};
 
 /** The page area to read for a line: its box with room for ascenders, descenders and loops. */
 export function lineCrop(line: Line, page: { widthPx: number; heightPx: number }): BBox {
@@ -65,22 +69,106 @@ export function wordLikeness(tokens: readonly string[], dict: Dictionary): numbe
   return score / real.length;
 }
 
-/** The model's "no idea" output on a line it can't read: runs of single letters ("a b c d e f"). */
-const BABBLE = /(?:^|\s)(?:\p{L}\s+){3}\p{L}(?:\s|$)/u;
+/** The model's "no idea" output on a line it can't read: runs of single letters ("a b c d e f"), or nothing but single characters ("0 0"). */
+const LETTER_RUN = /(?:^|\s)(?:\p{L}\s+){3}\p{L}(?:\s|$)/u;
+export function isBabble(text: string): boolean {
+  const tokens = text.trim().split(/\s+/).filter(Boolean);
+  return !tokens.length || LETTER_RUN.test(text) || tokens.every((t) => t.replace(/[^\p{L}\p{N}]/gu, "").length <= 1);
+}
 
 /**
- * Keeps the handwriting reading when it looks clearly more like words than
- * Tesseract's. Readings much longer or shorter than the line OCR saw, or
- * that babble, are the model guessing: never kept.
+ * Keeps the handwriting reading when it looks more like words than
+ * Tesseract's and the two agree on at least half of OCR's words (two readers
+ * agreeing is what tells a real reading from the model guessing), or, without
+ * that agreement, when it looks clearly more like words. Readings much longer
+ * or shorter than the line OCR saw, or that babble, are never kept.
  */
 export function preferHandwriting(ocrWords: readonly Word[], handwriting: string, dict: Dictionary | null | undefined): boolean {
   const hw = handwriting.trim().split(/\s+/).filter(Boolean);
-  if (!hw.length || !dict || BABBLE.test(handwriting)) return false; // no word list: nothing to judge by, keep what OCR read
+  if (!hw.length || !dict || isBabble(handwriting)) return false; // no word list: nothing to judge by, keep what OCR read
   const ocrChars = ocrWords.reduce((n, w) => n + w.ocrText.length, 0);
   const hwChars = hw.reduce((n, t) => n + t.length, 0);
   if (hwChars < ocrChars * 0.6 || hwChars > ocrChars * 1.6 + 2) return false;
-  const before = wordLikeness(ocrWords.map((w) => w.ocrText), dict);
-  return wordLikeness(hw, dict) > before + 0.15;
+  const ocr = ocrWords.map((w) => w.ocrText);
+  const before = wordLikeness(ocr, dict), after = wordLikeness(hw, dict);
+  return after > before + 0.15 || (after > before && agreement(ocr, hw) >= 0.5);
+}
+
+/**
+ * When the whole reading isn't kept but the two readers agree on most of the
+ * line, the model's word is taken for each OCR non-word it lines up with one
+ * to one, if it is a real word ("Yeady" → "ready"). Null when nothing changes.
+ */
+export function fixWordsFrom(page: PageOcr, line: Line, handwriting: string, dict: Dictionary): PageOcr | null {
+  const byId = new Map(page.words.map((w) => [w.id, w]));
+  const ws = line.wordIds.map((id) => byId.get(id)).filter((w): w is Word => !!w);
+  const hw = handwriting.trim().split(/\s+/).filter(Boolean);
+  const ocr = ws.map((w) => w.ocrText);
+  if (agreement(ocr, hw) < 0.5) return null;
+  const fixed = new Map<string, Word>();
+  for (const [i, j] of pairsOf(ocr, hw)) {
+    const w = ws[i]!, t = hw[j]!;
+    if (isNonWord(w.ocrText, dict) && checkToken(t, dict) === "dictionary")
+      fixed.set(w.id, { ...w, ocrText: t, alternatives: [w.ocrText, ...w.alternatives.filter((a) => a !== t)], scores: { ocr: HANDWRITING_CONFIDENCE, final: HANDWRITING_CONFIDENCE }, handwritten: true });
+  }
+  return fixed.size ? { ...page, words: page.words.map((w) => fixed.get(w.id) ?? w) } : null;
+}
+
+/**
+ * Background read as text (grain, shadows, the edge of a table): a short
+ * "line" OCR was very unsure of, which the handwriting model sees no words
+ * in (it babbles), or of non-words only and the model reads nothing that fits. Such lines are dropped, as "Not text" would;
+ * the page's pixels don't change.
+ */
+export function isNoise(ocrWords: readonly Word[], handwriting: string, dict: Dictionary): boolean {
+  if (!ocrWords.length || ocrWords.length > NOISE_WORDS || ocrWords.some((w) => w.scores.ocr >= NOISE_CONFIDENCE)) return false;
+  if (isBabble(handwriting)) return true;
+  return ocrWords.every((w) => !["dictionary", "number"].includes(checkToken(w.ocrText, dict))) && !preferHandwriting(ocrWords, handwriting, dict);
+}
+const NOISE_CONFIDENCE = 0.3, NOISE_WORDS = 3;
+
+/** Removes a line and its words. */
+export function withoutLine(page: PageOcr, line: Line): PageOcr {
+  const gone = new Set(line.wordIds);
+  return { ...page, words: page.words.filter((w) => !gone.has(w.id)), lines: page.lines.filter((l) => l.id !== line.id) };
+}
+
+/** Index pairs (OCR word, other word) that line up one to one: matches, and equal-length runs between them. */
+function pairsOf(a: readonly string[], b: readonly string[]): [number, number][] {
+  const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const x = a.map(norm), y = b.map(norm);
+  const L = Array.from({ length: x.length + 1 }, () => new Array<number>(y.length + 1).fill(0));
+  for (let i = x.length - 1; i >= 0; i--) for (let j = y.length - 1; j >= 0; j--) L[i]![j] = x[i] && x[i] === y[j] ? L[i + 1]![j + 1]! + 1 : Math.max(L[i + 1]![j]!, L[i]![j + 1]!);
+  const out: [number, number][] = [];
+  let i = 0, j = 0, ri: number[] = [], rj: number[] = [];
+  const flush = () => {
+    if (ri.length === rj.length) ri.forEach((p, k) => out.push([p, rj[k]!]));
+    ri = [];
+    rj = [];
+  };
+  while (i < x.length || j < y.length) {
+    if (i < x.length && j < y.length && x[i] && x[i] === y[j]) {
+      flush();
+      out.push([i++, j++]);
+    } else if (j < y.length && (i === x.length || L[i]![j + 1]! >= L[i + 1]![j]!)) rj.push(j++);
+    else ri.push(i++);
+  }
+  flush();
+  return out;
+}
+
+/** Share of OCR's words the other reading has too, in order (case and punctuation ignored). */
+export function agreement(a: readonly string[], b: readonly string[]): number {
+  const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const x = a.map(norm).filter(Boolean), y = b.map(norm).filter(Boolean);
+  if (!x.length) return 0;
+  let prev = new Array<number>(y.length + 1).fill(0);
+  for (let i = 1; i <= x.length; i++) {
+    const row = [0];
+    for (let j = 1; j <= y.length; j++) row[j] = x[i - 1] === y[j - 1] ? prev[j - 1]! + 1 : Math.max(prev[j]!, row[j - 1]!);
+    prev = row;
+  }
+  return prev[y.length]! / x.length;
 }
 
 /**
