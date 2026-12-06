@@ -1,3 +1,4 @@
+import { parsePairs, type WordPairs } from "./pairs";
 import type { Dictionary } from "./text";
 
 /**
@@ -35,6 +36,7 @@ export type SubjectTerms = Record<string, readonly string[]>;
 
 let cached: Promise<Lexicon> | null = null;
 let cachedTerms: Promise<SubjectTerms> | null = null;
+let cachedPairs: Promise<WordPairs> | null = null;
 
 export function loadDictionary(baseUrl: string = document.baseURI): Promise<Lexicon> {
   cached ??= fetchText(new URL("dict/en.txt", baseUrl))
@@ -54,6 +56,17 @@ export function loadSubjectTerms(baseUrl: string = document.baseURI): Promise<Su
       throw err;
     });
   return cachedTerms;
+}
+
+/** The word-pair table and names (dict/words.txt, pairs.txt, names.txt; about 4 MB, 1 MB compressed). */
+export function loadWordPairs(baseUrl: string = document.baseURI): Promise<WordPairs> {
+  cachedPairs ??= Promise.all(["words.txt", "pairs.txt", "names.txt"].map((f) => fetchText(new URL(`dict/${f}`, baseUrl))))
+    .then(([w, p, n]) => parsePairs(w!, p!, n!))
+    .catch((err: unknown) => {
+      cachedPairs = null;
+      throw err;
+    });
+  return cachedPairs;
 }
 
 async function fetchText(url: URL): Promise<string> {

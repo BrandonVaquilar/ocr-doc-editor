@@ -79,5 +79,8 @@ for (const f of readdirSync("data/terms").filter((f) => f.endsWith(".txt")).sort
 writeFileSync(join(dict, "en.txt"), [...all].sort(([a], [b]) => (a < b ? -1 : 1)).map(([w, r]) => `${w}\t${r}`).join("\n") + "\n");
 writeFileSync(join(dict, "terms.json"), JSON.stringify(subjects));
 copyFileSync(join(words, "Copyright"), join(dict, "COPYRIGHT-SCOWL.txt"));
+// Word pairs (Tatoeba, CC BY 2.0 FR) and people's names (US Census), built by
+// scripts/build-pairs.mjs and committed; SOURCES.md carries the credit.
+for (const f of ["words.txt", "pairs.txt", "names.txt", "SOURCES.md"]) copyFileSync(join("data/pairs", f), join(dict, f === "SOURCES.md" ? "SOURCES-PAIRS.md" : f));
 
 console.log(`Assets copied to ${ocr}/, ${pdf}/ and ${dict}/ (${base} words + subject terms: ${perList.join(", ")})`);
