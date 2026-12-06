@@ -1,4 +1,5 @@
 import type { DocumentOcr, Line, Word } from "../core/types";
+import type { WordPairs } from "./pairs";
 
 /**
  * Checks that make OCR confidence more honest, like a spell checker:
@@ -10,7 +11,7 @@ import type { DocumentOcr, Line, Word } from "../core/types";
  *
  * Measured on the fixtures with `pnpm eval` (see docs/ROADMAP.md, Phase 6).
  */
-export const LEXICAL_ID = "dict-scowl50+terms+patterns-v2";
+export const LEXICAL_ID = "dict-scowl50+terms+patterns+pairs-v3";
 
 export type Verdict =
   | "dictionary" // common word
@@ -30,6 +31,8 @@ export interface Checker {
   smart?: (result: DocumentOcr) => SmartContext;
   /** Re-scores a whole document off the main thread; `rescoreDocument` falls back to doing it here. */
   offThread?: (result: DocumentOcr) => Promise<DocumentOcr>;
+  /** The word-pair table, for choosing between readings of a line; absent if it couldn't be loaded. */
+  pairs?: WordPairs;
 }
 
 /** Re-scores a whole document, in a worker when the checker has one; same result either way. */

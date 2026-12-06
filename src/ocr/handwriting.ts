@@ -1,5 +1,6 @@
 import type { BBox, Line, PageOcr, Word } from "../core/types";
 import { checkToken, type Dictionary } from "../verify/lexical";
+import { lineScore, type WordPairs } from "../verify/pairs";
 
 /**
  * Handwriting: Tesseract is made for print and reads handwriting badly. After
@@ -99,8 +100,14 @@ export function isBabble(text: string): boolean {
  * agreeing is what tells a real reading from the model guessing), or, without
  * that agreement, when it looks clearly more like words. Readings much longer
  * or shorter than the line OCR saw, or that babble, are never kept.
+ *
+ * With the word-pair table, how the two readings read as English settles it
+ * when one is clearly ahead: "Pay the phone bill" over "Pay the phone bit"
+ * even when both are dictionary words, and OCR's reading is kept when the
+ * model's is real words in an order nobody writes.
  */
-export function preferHandwriting(ocrWords: readonly Word[], handwriting: string, dict: Dictionary | null | undefined): boolean {
+export const PAIRS_MARGIN = 3;
+export function preferHandwriting(ocrWords: readonly Word[], handwriting: string, dict: Dictionary | null | undefined, pairs?: WordPairs | null): boolean {
   const hw = handwriting.trim().split(/\s+/).filter(Boolean);
   if (!hw.length || !dict || isBabble(handwriting)) return false; // no word list: nothing to judge by, keep what OCR read
   const ocrChars = ocrWords.reduce((n, w) => n + w.ocrText.length, 0);
@@ -108,6 +115,12 @@ export function preferHandwriting(ocrWords: readonly Word[], handwriting: string
   if (hwChars < ocrChars * 0.6 || hwChars > ocrChars * 1.6 + 2) return false;
   const ocr = ocrWords.map((w) => w.ocrText);
   const before = wordLikeness(ocr, dict), after = wordLikeness(hw, dict);
+  if (pairs) {
+    const isWord = (w: string) => dict.has(w);
+    const ahead = lineScore(handwriting, pairs, isWord) - lineScore(ocr.join(" "), pairs, isWord);
+    if (ahead <= -PAIRS_MARGIN) return false;
+    if (ahead >= PAIRS_MARGIN && after >= before) return true;
+  }
   return after > before + 0.15 || (after > before && agreement(ocr, hw) >= 0.5);
 }
 

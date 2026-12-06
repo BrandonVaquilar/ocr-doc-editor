@@ -1,5 +1,6 @@
 import { walkDocuments } from "../library/tree";
 import type { Lexicon, SubjectTerms } from "../verify/dictionary";
+import type { WordPairs } from "../verify/pairs";
 import { checkerKey, rescoreDocument, reviewStamp, withUserWords, type Checker } from "../verify/lexical";
 import type { DocumentOcr } from "../core/types";
 import type { Learned } from "../verify/context";
@@ -15,6 +16,8 @@ export interface WordData {
   lexicon: Lexicon;
   /** Subject term lists; null if they couldn't be loaded (subjects are then not detected). */
   terms: SubjectTerms | null;
+  /** The word-pair table; null or absent if it couldn't be loaded (lines are then chosen without it). */
+  pairs?: WordPairs | null;
 }
 
 /** Re-scores off the main thread (the verify worker); without it, re-scoring runs here. */
@@ -31,8 +34,9 @@ export function startRecheck(store: Store, loadBase: () => Promise<WordData>, of
     return {
       dict: withUserWords(base.lexicon, userWords),
       key: checkerKey(userWords),
-      smart: smartFor({ lexicon: base.lexicon, learned, userWords, terms: base.terms }),
+      smart: smartFor({ lexicon: base.lexicon, learned, userWords, terms: base.terms, pairs: base.pairs ?? null }),
       offThread: offThread && ((r) => offThread(r, userWords, learned)),
+      ...(base.pairs ? { pairs: base.pairs } : {}),
     };
   };
 
