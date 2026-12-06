@@ -22,14 +22,14 @@ v1 is done when someone can do all of this in the deployed app with a scanned PD
 | 3 | **Keep graphics** as original pixels | Eval: 0 logo/seal leaks, 0 real words lost | ✅ |
 | 4 | **Check** uncertain words in place, with suggestions | Eval: fax ≥ 7 of 8 errors flagged, ≤ 5 right words underlined | ✅ |
 | 5 | **Match fonts** per line | Eval: right family for ≥ 90% of fixture words | ✅ 100% on the 4 fixtures (`src/fonts/shape.ts`) |
-| 6 | **Edit** a word | Only that word's pixels change; new text in the matched font on the line's baseline | ⏳ |
+| 6 | **Edit** a word | Only that word is redrawn, in the matched font on the line's baseline; the rest of its line may move over but stays original pixels; other lines don't change | ✅ `src/editor/` (e2e checks the pixels) |
 | 7 | **Export** a PDF | Original pages + edited patches + invisible text layer + change log | ⏳ |
 | 8 | **Ship** | Deployed on GitHub Pages; README shows upload → check → edit → export | ⏳ |
 
 **Rules that keep the scope fixed:**
 - Only work that moves a step above to ✅ is v1 work. Bugs and security fixes always count.
 - New ideas go to [After v1](#after-v1) and are not started before v1 ships. The recommendation tables below are closed: no new rows until v1 ships.
-- At most **3 open v1 recommendations** at a time (now: #25 render in a worker, Phase 7 editor, Phase 8 PDF export). Finish one before adding another.
+- At most **3 open v1 recommendations** at a time (now: #25 render in a worker, Phase 8 PDF export, Phase 9 deploy). Finish one before adding another.
 - Progress reports name the next step on this list instead of new ideas.
 - Eval bars only go up: a change that makes a metric worse doesn't merge.
 
@@ -67,7 +67,8 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 10. ~~Suggestions that learn from context.~~ ✅ Done: "Did you mean" in the fix box (Alt+1–3), a local context model that learns from the document and from the user's fixes, subject detection, and a "My dictionary" list. On the fax, 6 of 8 OCR errors get the right word as the first suggestion.
 11. ~~Suggestions in a worker (#43), sharing what was learned (#46), render-and-compare (#45).~~ ✅ Done, with page font matching (v1 step 5). #44 parked (see After v1).
 12. ~~Line alignment (Phase 3).~~ ✅ Done: baseline within 1.8 px and x-height within 1 px (95th percentile) on all fixtures.
-13. **Next: v1 step 6, the editor** (Phase 7), then export and ship.
+13. ~~The editor (v1 step 6).~~ ✅ Done.
+14. **Next: v1 step 7, PDF export** (Phase 8), then ship (step 8).
 
 ### Phase 0: Foundation ✅
 - Public repo, MIT license, `.gitignore` that blocks env files and keys.
@@ -151,12 +152,14 @@ Everything runs in the browser; no document text leaves it. Code: `src/verify/{c
 - Calibrate bucket thresholds on the fixture set (see evaluation below).
 - **Calibrate per scan quality.** The fax fixture auto-accepts 27% of words and the clean letter 99%. Measure image quality per page (resolution, noise, contrast) and pick thresholds for that quality band instead of one global set.
 
-### Phase 7: Editor ⏳
-- An editable text overlay on top of the original page image.
-- Untouched words stay as the **original pixels**.
-- An edited word or line: mask the original ink with the sampled local background, then draw the new text in the matched font on the aligned baseline.
-- Locked regions (logos, signatures, seals) cannot be selected for editing.
-- Undo/redo; toggle between original, edited and diff views.
+### Phase 7: Editor ✅ (core done)
+- ✅ **Edit text** in the viewer makes every word clickable (not only underlined ones); the same fix box changes it. Edits are stored as data (`correctedText`); the original page is never changed.
+- ✅ **Drawn on the page** (`src/editor/patch.ts` plans, `painter.ts` paints): the old ink is covered with the paper colour sampled around the word, and the new text is drawn in the line's matched font, on its baseline and tilt, in the scan's ink colour.
+- ✅ **Reflow:** a longer or shorter word moves the rest of its line over, as original pixels (copied, never redrawn), so spacing stays natural and monospaced text isn't squeezed. Text is squeezed (to 75% at most) only when a line would run off the page.
+- ✅ Untouched words stay the **original pixels**; logos, seals and signatures are clipped out of every patch. Lines without a font or alignment (older results) fall back to the page's font and a fit from the word boxes.
+- ✅ **Show original** switches to the untouched scan; corrected words keep their green mark (the diff view).
+- ✅ **Undo/Redo** (buttons, Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y) for changes made while the document is open; each step is saved.
+- Measured in the browser test: the edited word's pixels change, another word's don't, "Show original" restores them exactly, and undo/redo and reopening give the same pixels.
 
 ### Phase 8: Export and persistence ⏳
 - PDF export: original page image + edited patches + an invisible text layer (searchable, copyable).
