@@ -20,7 +20,14 @@ export interface ViewerOptions {
   decorate?: (page: number, layer: HTMLElement, size: { width: number; height: number }) => void;
   /** Called after each page is drawn, to paint over it (edited words). The original stays kept for repaints. */
   paint?: (page: number, canvas: HTMLCanvasElement) => Promise<void>;
+  /**
+   * The document as editable text, shown under a "Document" tab next to the
+   * "Scan" tab. `first` opens the viewer on it.
+   */
+  text?: { pane: HTMLElement; tools: HTMLElement; first: boolean };
 }
+
+export type ViewerMode = "document" | "scan";
 
 const ZOOM_STEPS = [25, 50, 75, 100, 125, 150, 200, 300, 400];
 
@@ -33,7 +40,7 @@ function pageRoom(scroller: HTMLElement): number {
   return scroller.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
 }
 
-export function openViewer({ name, kind, source, tools, decorate, paint }: ViewerOptions): HTMLDialogElement {
+export function openViewer({ name, kind, source, tools, decorate, paint, text }: ViewerOptions): HTMLDialogElement {
   // 100% means real size: PDF points are 1/72 inch, CSS pixels 1/96 inch. Images show 1 pixel per CSS pixel.
   const unitToCss = kind === "pdf" ? 96 / 72 : 1;
 
@@ -51,12 +58,30 @@ export function openViewer({ name, kind, source, tools, decorate, paint }: Viewe
   const sheet = h("div", { class: "viewer-sheet" }, canvas, layer);
   const scroller = h("div", { class: "viewer-scroll", tabindex: "0" }, message, sheet);
 
+  const tabDoc = h("button", { type: "button", class: "btn btn-small viewer-mode", "aria-pressed": "false" }, "Document");
+  const tabScan = h("button", { type: "button", class: "btn btn-small viewer-mode", "aria-pressed": "false" }, "Scan");
+  const modes = text ? h("div", { class: "viewer-modes", role: "group", "aria-label": "View" }, tabDoc, tabScan) : null;
+  const scanControls = h("div", { class: "scan-controls" }, tools ?? null, prev, pageLabel, next, zoomOut, zoomLabel, zoomIn);
+
   const dialog = h(
     "dialog",
     { class: "viewer", "aria-label": `Viewer: ${name}` },
-    h("header", { class: "viewer-bar" }, title, h("div", { class: "viewer-controls" }, tools ?? null, prev, pageLabel, next, zoomOut, zoomLabel, zoomIn), close),
+    h("header", { class: "viewer-bar" }, title, h("div", { class: "viewer-controls" }, modes, scanControls, text?.tools ?? null), close),
     scroller,
+    text?.pane ?? null,
   );
+  let mode: ViewerMode = text?.first ? "document" : "scan";
+  /** Switches between the editable document and the scan; the scan is drawn the first time it shows. */
+  function setMode(m: ViewerMode) {
+    mode = m;
+    dialog.classList.toggle("mode-document", m === "document");
+    tabDoc.setAttribute("aria-pressed", String(m === "document"));
+    tabScan.setAttribute("aria-pressed", String(m === "scan"));
+    if (m === "scan" && doc && scroller.clientWidth !== lastWidth) void draw().catch(showError);
+    dialog.dispatchEvent(new CustomEvent("viewer:mode", { detail: { mode: m } }));
+  }
+  tabDoc.addEventListener("click", () => setMode("document"));
+  tabScan.addEventListener("click", () => setMode("scan"));
 
   let doc: PageSource | null = null;
   let page = 0;
@@ -191,7 +216,8 @@ export function openViewer({ name, kind, source, tools, decorate, paint }: Viewe
   scroller.addEventListener("gesturestart", (e) => e.preventDefault());
   // On the document, not the dialog, so shortcuts work wherever focus is while the viewer is open.
   const onKey = (e: KeyboardEvent) => {
-    if (!dialog.open || e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!dialog.open || mode !== "scan" || e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target instanceof HTMLElement && e.target.isContentEditable) return;
     // Zoomed in wider than the view: arrows pan (native scrolling); PageUp/PageDown still turn pages.
     const pans = scroller.scrollWidth > scroller.clientWidth;
     if (e.key === "PageDown" || (e.key === "ArrowRight" && !pans)) (e.preventDefault(), go(page + 1));
@@ -205,7 +231,7 @@ export function openViewer({ name, kind, source, tools, decorate, paint }: Viewe
   document.addEventListener("keydown", onKey);
   // Only a new width changes "fit"; a height change (e.g. a phone keyboard opening) must not redraw and close the fix box.
   const onResize = () => {
-    if (scroller.clientWidth === lastWidth) return;
+    if (mode !== "scan" || scroller.clientWidth === lastWidth) return;
     lastWidth = scroller.clientWidth;
     if (zoom === "fit") void draw();
   };
@@ -221,13 +247,14 @@ export function openViewer({ name, kind, source, tools, decorate, paint }: Viewe
   setDisabled();
   document.body.append(dialog);
   dialog.showModal();
-  scroller.focus();
+  setMode(mode);
+  if (mode === "scan") scroller.focus();
 
   source.then(
     (d) => {
       doc = d;
       if (!dialog.open) return d.close();
-      void draw().catch(showError);
+      if (mode === "scan") void draw().catch(showError);
     },
     showError,
   );

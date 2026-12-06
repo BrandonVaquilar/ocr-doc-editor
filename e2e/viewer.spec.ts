@@ -10,6 +10,15 @@ const inkShare = (page: Page) =>
     return dark / (d.length / 4);
   });
 
+/** Opens a document on its scan: once OCR has read it, it opens as text with the scan a tab away. */
+async function openScan(page: Page, name: string) {
+  await page.getByRole("button", { name, exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: `Viewer: ${name}` });
+  await expect(dialog).toBeVisible();
+  const scan = dialog.getByRole("button", { name: "Scan", exact: true });
+  if (await scan.count()) await scan.click();
+}
+
 async function importDocs(page: Page) {
   const folder = makeFolder("Docs", {
     "scan-2-pages.pdf": "fixture:scan-2-pages.pdf",
@@ -27,7 +36,7 @@ test.describe("viewer", () => {
     await page.goto("/");
     await importDocs(page);
 
-    await page.getByRole("button", { name: "scan-2-pages.pdf", exact: true }).click();
+    await openScan(page, "scan-2-pages.pdf");
     const dialog = page.getByRole("dialog", { name: "Viewer: scan-2-pages.pdf" });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText("Page 1 of 2")).toBeVisible();
@@ -59,7 +68,7 @@ test.describe("viewer", () => {
     const problems = await watchProblems(page);
     await page.goto("/");
     await importDocs(page);
-    await page.getByRole("button", { name: "text-letter.pdf", exact: true }).click();
+    await openScan(page, "text-letter.pdf");
     await expect(page.getByText("Page 1 of 1")).toBeVisible();
     expect(await inkShare(page)).toBeGreaterThan(0.002);
     expect(problems).toEqual([]);
@@ -68,7 +77,7 @@ test.describe("viewer", () => {
   test("shows an image as a single page", async ({ page }) => {
     await page.goto("/");
     await importDocs(page);
-    await page.getByRole("button", { name: "photo.png", exact: true }).click();
+    await openScan(page, "photo.png");
     await expect(page.getByText("Page 1 of 1")).toBeVisible();
     expect(await inkShare(page)).toBeGreaterThan(0.005);
     await page.getByRole("button", { name: "Close viewer" }).click();
@@ -78,7 +87,7 @@ test.describe("viewer", () => {
   test("explains when a file can't be displayed", async ({ page }) => {
     await page.goto("/");
     await importDocs(page);
-    await page.getByRole("button", { name: "broken.pdf", exact: true }).click();
+    await openScan(page, "broken.pdf");
     await expect(page.getByText("This document couldn't be displayed")).toBeVisible();
   });
 });
