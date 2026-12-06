@@ -20,6 +20,8 @@ Runs entirely in the browser: no server, no account, no API keys. Your documents
 7. **Edit** the text: turn on "Edit text" and click any word. The new word is drawn in the page's own font, on the line, in the scan's ink colour; the rest of the line shifts over if needed, still as the original scan pixels. "Show original" compares, and Undo/Redo (Ctrl+Z) step back.
 8. **Export** with "Download PDF": pages you didn't edit stay the original PDF pages; edited pages carry your edits; every page can be searched and copied; and a change-log page plus an attached `provenance.json` record each change and the original file's SHA-256.
 
+It works on phones too: the viewer goes full screen, pinch zooms the page, and fixes open in a sheet above the keyboard.
+
 ## Stack
 
 TypeScript · Vite · Tesseract.js · pdf.js · pdf-lib · Vitest. Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
