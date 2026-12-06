@@ -77,3 +77,5 @@ Don't use it to misrepresent an edited document as an unaltered original.
 ## License
 
 [MIT](LICENSE)
+
+Bundled at build time: the English word list from [SCOWL](http://wordlist.aspell.net/) (via `wordlist-english`), with its copyright notice in `public/dict/COPYRIGHT-SCOWL.txt`.
