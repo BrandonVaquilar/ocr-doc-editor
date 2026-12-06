@@ -117,13 +117,15 @@ export function fixWordsFrom(page: PageOcr, line: Line, handwriting: string, dic
 /**
  * Background read as text (grain, shadows, the edge of a table): a short
  * "line" OCR was very unsure of, which the handwriting model sees no words
- * in (it babbles), or of non-words only and the model reads nothing that fits. Such lines are dropped, as "Not text" would;
+ * in (it babbles), or reads as something else that is no better. Such lines are dropped, as "Not text" would;
  * the page's pixels don't change.
  */
 export function isNoise(ocrWords: readonly Word[], handwriting: string, dict: Dictionary): boolean {
   if (!ocrWords.length || ocrWords.length > NOISE_WORDS || ocrWords.some((w) => w.scores.ocr >= NOISE_CONFIDENCE)) return false;
   if (isBabble(handwriting)) return true;
-  return ocrWords.every((w) => !["dictionary", "number"].includes(checkToken(w.ocrText, dict))) && !preferHandwriting(ocrWords, handwriting, dict);
+  // Junk can spell short words ("in the"): what tells it apart is that the two readers disagree.
+  const hw = handwriting.trim().split(/\s+/).filter(Boolean);
+  return !preferHandwriting(ocrWords, handwriting, dict) && agreement(ocrWords.map((w) => w.ocrText), hw) < 0.5;
 }
 const NOISE_CONFIDENCE = 0.3, NOISE_WORDS = 3;
 

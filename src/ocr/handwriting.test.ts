@@ -129,10 +129,13 @@ describe("isNoise", () => {
     expect(isNoise([word("a", "re", 0, 0)], "0 0", dict)).toBe(true);
     expect(isNoise([word("a", "See", 0.22, 0)], "0 0", dict)).toBe(true);
     expect(isNoise([word("a", "RRS", 0, 0), word("b", "Ea", 0.05, 50)], "acceptableness.", dict)).toBe(true);
+    // Junk that spells words: the readers disagree.
+    expect(isNoise([word("a", "in", 0.2, 0), word("b", "the", 0.1, 50)], "11", dict)).toBe(true);
   });
   it("keeps lines with a confident or real word, and long lines", () => {
     expect(isNoise([word("a", "Ese", 0.6, 0)], "0 0", dict)).toBe(false);
     expect(isNoise([word("a", "park", 0.1, 0)], "park", dict)).toBe(false);
+    expect(isNoise([word("a", "at", 0.2, 0), word("b", "the", 0.1, 50)], "at the", dict)).toBe(false);
     expect(isNoise("ab cd ef gh".split(" ").map((t, i) => word(`w${i}`, t, 0.1, i * 50)), "0 0", dict)).toBe(false);
   });
 });
