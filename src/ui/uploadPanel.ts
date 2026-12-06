@@ -27,7 +27,7 @@ export function uploadPanel(onCollected: (c: Promise<Collected>) => void): HTMLE
     "section",
     { class: "dropzone", "aria-label": "Upload documents" },
     h("p", { class: "dropzone-title" }, "Drop files or folders here"),
-    h("p", { class: "muted" }, "Nested folders keep their structure. PDF, PNG, JPEG, WebP. Everything stays in your browser."),
+    h("p", { class: "muted" }, "Nested folders keep their structure. PDF, PNG, JPEG, WebP, or a .zip of them (including a backup). Everything stays in your browser."),
     h("div", { class: "row" }, addFolder, addFiles),
     filesInput,
     folderInput,

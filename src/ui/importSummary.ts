@@ -7,12 +7,18 @@ export interface ImportReport {
   duplicates: number;
   skipped: { path: string; reason: SkipReason }[];
   truncated: boolean;
+  /** How many of the uploaded zips were library backups. */
+  restoredBackups?: number;
+  /** The browser's storage is now over 80% full. */
+  nearlyFull?: boolean;
 }
 
 /** One-line result of an import, with the skipped files listed on demand. */
 export function importSummary(r: ImportReport): HTMLElement {
   const parts = [`Imported ${plural(r.added, "document")}${r.folders ? ` from ${plural(r.folders, "folder")}` : ""}.`];
+  if (r.restoredBackups) parts.unshift(`Restored ${plural(r.restoredBackups, "backup")}; every file matched its saved hash.`);
   if (r.duplicates) parts.push(`${plural(r.duplicates, "file")} already in the library.`);
+  if (r.nearlyFull) parts.push("Browser storage is now over 80% full.");
   if (r.truncated) parts.push("Stopped at the per-upload limit; drop the rest separately.");
 
   const byReason = new Map<SkipReason, string[]>();

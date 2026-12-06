@@ -3,6 +3,7 @@ import {
   addDocuments,
   createFolder,
   emptyLibrary,
+  ensureFolders,
   moveNode,
   removeNode,
   renameNode,
@@ -78,6 +79,14 @@ export function createStore(persistence: LibraryPersistence) {
     move: (path: string, toFolder: string) => serial(() => applyEdit(moveNode(state.library, path, toFolder))),
     remove: (path: string) => serial(() => applyEdit(removeNode(state.library, path))),
     newFolder: (parent: string, name: string) => serial(() => applyEdit(createFolder(state.library, parent, name))),
+    /** Creates folders that don't exist yet (e.g. empty folders from a backup). */
+    ensureFolders: (paths: readonly string[]) =>
+      serial(async () => {
+        const library = ensureFolders(state.library, paths);
+        if (library === state.library) return;
+        await persistence.save(library);
+        set({ ...state, library });
+      }),
   };
 }
 
