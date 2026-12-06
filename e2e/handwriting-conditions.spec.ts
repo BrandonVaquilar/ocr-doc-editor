@@ -36,9 +36,11 @@ test("handwriting is read in bad light, messy, widely spaced, and from arm's len
     const lines = await viewer.locator("[aria-label^='Edit line']").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")!.slice("Edit line “".length, -1)));
     const written = lines.filter((l) => l.toLowerCase() !== "visitor notes"); // the printed heading
     const a = wordAccuracy(CASES[name].lines, written.join(" "));
+    // On failure, what OCR was unsure of (underlined words, with confidence), to see why.
+    const doubts = await viewer.locator(".mark[data-word]").evaluateAll((els) => els.map((e) => `${e.getAttribute("data-line")}: ${e.getAttribute("title")}`).join("; "));
     results.push(`${name}: ${Math.round(a.recall * 100)}% of words read, ${Math.round(a.precision * 100)}% of what was read right | ${written.join(" / ")}`);
-    expect.soft(a.recall, `${name} recall: ${written.join(" / ")}`).toBeGreaterThanOrEqual(BARS[name].recall);
-    expect.soft(a.precision, `${name} precision: ${written.join(" / ")}`).toBeGreaterThanOrEqual(BARS[name].precision);
+    expect.soft(a.recall, `${name} recall: ${written.join(" / ")} | unsure: ${doubts}`).toBeGreaterThanOrEqual(BARS[name].recall);
+    expect.soft(a.precision, `${name} precision: ${written.join(" / ")} | unsure: ${doubts}`).toBeGreaterThanOrEqual(BARS[name].precision);
     await viewer.getByRole("button", { name: "Close" }).click();
   }
   console.log(results.join("\n"));
