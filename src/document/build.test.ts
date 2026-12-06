@@ -114,5 +114,15 @@ describe("buildTextDocument", () => {
     p.words = p.words.map((w) => (w.ocrText === "WA" ? { ...w, correctedText: "WiFi", review: "corrected" as const } : w));
     expect(plainText(buildTextDocument(docOf(p)))).toContain("WiFi");
   });
+
+  it("doesn't let bars OCR read surely in a scribble keep its salad, and keeps a half-read real line", () => {
+    const p = pageOf(0, [
+      ["| | y. ve ERT Nake dvd soc |", 250, 150, BODY, FULL],
+      ["(8) Unwshmas caps -", 250, 300, BODY, 600],
+      ["(@) Other caps |", 250, 400, BODY, 600],
+    ], { confidence: { "|": 0.9, "y.": 0.51, ve: 0.59, ERT: 0.06, Nake: 0.6, dvd: 0.58, soc: 0.62, "(8)": 0.84, Unwshmas: 0.02, caps: 0.75, "-": 0.6, "(@)": 0.84, Other: 0.85 } });
+    p.words = p.words.map((w) => ({ ...w, scores: { ...w.scores, final: w.scores.ocr } }));
+    expect(plainText(buildTextDocument(docOf(p)))).toBe("(8) Unwshmas caps - (@) Other caps |"); // printed lines join into a paragraph
+  });
 });
 
