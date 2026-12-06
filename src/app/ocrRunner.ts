@@ -2,6 +2,8 @@ import { ENGINE_ID, createOcrEngine, type OcrEngine } from "../ocr/engine";
 import { PREPROCESS_ID } from "../ocr/preprocess";
 import { preprocessForOcr, stopPreprocessWorker, type Preprocessed } from "../ocr/preprocessClient";
 import { LAYOUT_ID, dropWordsInPreserved, findPreservedRegions } from "../layout/preserved";
+import { loadDictionary } from "../verify/dictionary";
+import { LEXICAL_ID, scorePage, type Dictionary } from "../verify/lexical";
 import { createJobQueue, type JobContext } from "../ocr/queue";
 import type { DocumentOcr, PageOcr } from "../core/types";
 import { findDocument, walkDocuments } from "../library/tree";
@@ -11,12 +13,15 @@ import type { Store } from "./store";
 /**
  * Background OCR: every document that isn't done is queued automatically,
  * including after a reload. Per page: render at 300 DPI, despeckle in a
- * worker, recognize with Tesseract, then drop "words" read inside logos,
- * seals and signatures. Results are saved with the document.
+ * worker, recognize with Tesseract, drop "words" read inside logos, seals and
+ * signatures, then adjust scores with spelling and pattern checks. Results
+ * are saved with the document.
  */
 export interface OcrRunnerDeps {
   createEngine: () => Promise<OcrEngine>;
   preprocess: (image: ImageData) => Promise<Preprocessed>;
+  /** Word list for the spelling and pattern checks; null runs OCR without them. */
+  dictionary: () => Promise<Dictionary | null>;
   concurrency: number;
   /** Engines are stopped after this long with nothing to do, to free memory. */
   idleMs: number;
@@ -28,6 +33,11 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
   const d: OcrRunnerDeps = {
     createEngine: () => createOcrEngine(),
     preprocess: preprocessForOcr,
+    dictionary: () =>
+      loadDictionary().catch((err: unknown) => {
+        console.warn("Word list unavailable; scores use OCR confidence only", err);
+        return null;
+      }),
     concurrency: defaultConcurrency(),
     idleMs: 30_000,
     ...deps,
@@ -74,6 +84,7 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
     if (!source) return;
     try {
       engine = await acquire();
+      const dict = await d.dictionary();
       const pages: PageOcr[] = [];
       ctx.progress(0, source.pageCount);
       for (let i = 0; i < source.pageCount; i++) {
@@ -86,12 +97,15 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
         const { png, ink } = await d.preprocess(image);
         const raw = await engine.recognize(png, `p${i}-`);
         const preserved = findPreservedRegions(ink, raw.words, { width, height });
-        const { lines, words } = dropWordsInPreserved(raw.lines, raw.words, preserved);
+        const kept = dropWordsInPreserved(raw.lines, raw.words, preserved);
+        const { lines } = kept;
+        const words = dict ? scorePage(kept.lines, kept.words, dict) : kept.words;
         pages.push({ index: i, widthPx: width, heightPx: height, dpi: doc.docKind === "pdf" ? OCR_DPI : null, lines, words, preserved });
         ctx.progress(i + 1, source.pageCount);
       }
       if (ctx.signal.aborted) return;
       const result: DocumentOcr = { docId: id, engine: ENGINE_ID, preprocess: PREPROCESS_ID, layout: LAYOUT_ID, createdAt: new Date().toISOString(), pages };
+      if (dict) result.verify = LEXICAL_ID;
       await store.saveOcr(result);
     } catch (err) {
       console.error(err);
