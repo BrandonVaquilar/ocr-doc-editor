@@ -253,3 +253,6 @@ body.dragging .drop-overlay { display: grid; }
 .dict-list li { display: flex; justify-content: space-between; align-items: center; padding: 0.25rem 0; border-bottom: 1px solid var(--line); }
 .dict-learned { margin: 0; }
 .dict-share { display: flex; gap: 0.4rem; }
+/* "Edit text": every word is a target, shown only on hover/focus. */
+.mark-edit::after { display: none; }
+.mark-edit:hover, .mark-edit:focus-visible { background: rgb(31 111 209 / 0.15); outline: 1px dashed #1f6fd1; }

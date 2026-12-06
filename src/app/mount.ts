@@ -16,6 +16,7 @@ import { openViewer } from "../ui/viewer";
 import { openDictionaryDialog } from "../ui/dictionaryDialog";
 import { rescoreDocument, reviewStamp } from "../verify/lexical";
 import { rescoreInWorker } from "./verifyClient";
+import { createPainter } from "../editor/painter";
 import { createUnderlines } from "../review/underlines";
 import { loadDictionary, loadSubjectTerms } from "../verify/dictionary";
 import { openPageSource } from "../render/pages";
@@ -196,6 +197,9 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
     }
   };
 
+  /** Draws edited words over the page in the viewer; created on first use. */
+  let painter: ReturnType<typeof createPainter> | null = null;
+
   /** Opens the viewer; once a document has been read, uncertain words are underlined there. */
   async function openDocument(doc: LibraryDocument) {
     const blob = store.get().files.get(doc.id);
@@ -227,6 +231,10 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
       source: openPageSource(blob, doc.docKind),
       tools: underlines?.tools,
       decorate: underlines?.decorate,
+      paint: async (index, canvas) => {
+        const page = underlines?.showingEdits() ? underlines.current().pages.find((p) => p.index === index) : undefined;
+        if (page) await (painter ??= createPainter()).paint(page, canvas);
+      },
     });
     underlines?.attach(dialog);
   }
