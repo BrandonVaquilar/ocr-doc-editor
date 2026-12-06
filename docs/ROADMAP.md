@@ -37,9 +37,10 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 2. ~~Render PDF pages and a page viewer.~~ ✅ Done.
 3. ~~Background OCR queue.~~ ✅ Done: every imported document is read in the background (despeckle in a worker, then Tesseract), with live status, retry, and results saved in IndexedDB.
 4. ~~Layout: drop OCR "text" found inside logos, seals and signatures.~~ ✅ Done: all 12 regions in the 4 fixtures found, zero leaks, zero real words lost.
-5. **Review stage MVP:** step through the words to review, page image beside each one, preserved regions outlined.
+5. ~~Review stage MVP.~~ ✅ Done: click "N to review" in the library, answer one word at a time with the scan crop beside it; answers are saved as you go.
 6. **Render pages in a worker and cache them** (#25), so OCR and the viewer don't both render the same page.
 7. **Line alignment** (baseline, x-height, skew per line), the rest of Phase 3.
+8. **Calibrate confidence** (Phase 6): on the fax, correctly read words like "signature" come in at 29%, so users are asked about too many right words.
 
 ### Phase 0: Foundation ✅
 - Public repo, MIT license, `.gitignore` that blocks env files and keys.
@@ -83,13 +84,14 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - Alignment: per line, fit the baseline, x-height, cap height and skew. Snap edited text to these so new text sits exactly where old text sat.
 - Save the alignment data in the project so later edits and exports line up the same way.
 
-### Phase 4: Review stage (MVP) ⏳
+### Phase 4: Review stage (MVP) ✅ (core done)
 - Sort every word into a bucket (thresholds will be calibrated in Phase 6):
   - **High**: accepted automatically, can still be edited.
   - **Medium-high**, **Medium**, **Low**: prompted to the user, lowest first.
-- Review card: crop of the original scan beside the OCR text and its alternatives. Keyboard flow: Enter accepts, Tab skips, typing corrects.
-- Extra checks that lower confidence: not in the dictionary, or a broken pattern (dates, amounts, IDs).
-- Progress counter showing words left in each bucket.
+- ✅ Review card (`src/review/`): the word's line cropped from the original scan (rendered at the OCR's pixel grid, word outlined) beside the OCR text, confidence bucket and alternatives. Keyboard flow: Enter accepts, Tab skips (the word comes back at the end), Shift+Tab goes back, typing corrects, Alt+1–3 uses an alternative.
+- ✅ Answers are saved before the next word appears. The OCR reading is never overwritten; corrections go in `correctedText` and the word is marked `accepted` or `corrected`.
+- ✅ Progress counter showing words left in each bucket; the library chip counts down and opens the review.
+- To do: extra checks that lower confidence (not in the dictionary, broken pattern for dates, amounts, IDs); show alternatives once the engine returns them (Tesseract's `choices` are usually empty, so the verify and font stages will supply them); a "review all documents in this folder" flow.
 
 ### Phase 5: Font detection ⏳
 - Bundled fonts with open licenses (OFL/Apache), chosen for metric compatibility with common office fonts:
@@ -176,6 +178,9 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 | 31 | **Show preserved regions** as outlines in the viewer (toggle), so users can see what will never be edited. | ⏳ Phase 4 |
 | 32 | **More layout fixtures:** a table grid, a stamp across text, a light-coloured logo, a rotated page. The four current ones are all clean layouts. | ⏳ Phase 3 |
 | 33 | **Re-run layout without OCR** when only the layout method changes (`layout` id on each result), since it's ~100× cheaper than OCR. | ⏳ Phase 3 |
+| 34 | **Remember open folders** across reloads, so the library looks the same after a refresh. | ⏳ Phase 1 |
+| 35 | **Show the corrected page:** in the viewer, a toggle that overlays corrections on the scan, so users see the result of their review. | ⏳ Phase 4 |
+| 36 | **Review a whole folder** in one go, document after document. | ⏳ Phase 4 |
 
 ## Out of scope for v1
 - Accounts, cloud sync, collaboration.
