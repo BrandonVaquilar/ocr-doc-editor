@@ -5,7 +5,8 @@ import type { DocumentKind } from "./classify";
  * organization (clients/2026/lease.pdf) is kept. Pure data: no DOM.
  */
 
-export type DocumentStatus = "queued" | "processing" | "ready" | "failed";
+/** "imported" until the OCR queue (Phase 2) picks the document up. */
+export type DocumentStatus = "imported" | "queued" | "processing" | "ready" | "failed";
 
 export interface LibraryDocument {
   kind: "document";
@@ -101,7 +102,7 @@ export function addDocuments(library: LibraryFolder, docs: readonly NewDocument[
       kind: "document",
       name,
       path: folder.path ? `${folder.path}/${name}` : name,
-      status: "queued",
+      status: "imported",
     };
     folder.children.push(node);
     added.push(node);
