@@ -47,6 +47,8 @@ export function openViewer({ name, kind, source }: ViewerOptions): HTMLDialogEle
     prev.disabled = !doc || page === 0;
     next.disabled = !doc || page >= doc.pageCount - 1;
     zoomOut.disabled = zoomIn.disabled = zoomLabel.disabled = !doc;
+    // A focused button that becomes disabled drops focus out of the dialog; keep it on the page.
+    if (document.activeElement instanceof HTMLButtonElement && document.activeElement.disabled) scroller.focus();
   };
 
   async function draw() {
@@ -100,20 +102,25 @@ export function openViewer({ name, kind, source }: ViewerOptions): HTMLDialogEle
     void draw();
   });
   close.addEventListener("click", () => dialog.close());
-  dialog.addEventListener("keydown", (e) => {
-    if (e.target instanceof HTMLInputElement) return;
-    if (e.key === "ArrowRight" || e.key === "PageDown") (e.preventDefault(), go(page + 1));
-    else if (e.key === "ArrowLeft" || e.key === "PageUp") (e.preventDefault(), go(page - 1));
+  // On the document, not the dialog, so shortcuts work wherever focus is while the viewer is open.
+  const onKey = (e: KeyboardEvent) => {
+    if (!dialog.open || e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
+    // Zoomed in wider than the view: arrows pan (native scrolling); PageUp/PageDown still turn pages.
+    const pans = scroller.scrollWidth > scroller.clientWidth;
+    if (e.key === "PageDown" || (e.key === "ArrowRight" && !pans)) (e.preventDefault(), go(page + 1));
+    else if (e.key === "PageUp" || (e.key === "ArrowLeft" && !pans)) (e.preventDefault(), go(page - 1));
     else if (e.key === "Home") (e.preventDefault(), go(0));
     else if (e.key === "End") (e.preventDefault(), go((doc?.pageCount ?? 1) - 1));
     else if (e.key === "+" || e.key === "=") (e.preventDefault(), void step(1));
     else if (e.key === "-") (e.preventDefault(), void step(-1));
     else if (e.key === "0") (e.preventDefault(), (zoom = "fit"), void draw());
-  });
+  };
+  document.addEventListener("keydown", onKey);
   const onResize = () => zoom === "fit" && void draw();
   window.addEventListener("resize", onResize);
   dialog.addEventListener("close", () => {
     window.removeEventListener("resize", onResize);
+    document.removeEventListener("keydown", onKey);
     renderId++;
     doc?.close();
     dialog.remove();
