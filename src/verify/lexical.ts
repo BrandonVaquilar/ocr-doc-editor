@@ -10,7 +10,7 @@ import type { Line, Word } from "../core/types";
  *
  * Measured on the fixtures with `pnpm eval` (see docs/ROADMAP.md, Phase 6).
  */
-export const LEXICAL_ID = "dict-scowl50+patterns-v1";
+export const LEXICAL_ID = "dict-scowl50+terms+patterns-v2";
 
 export type Verdict =
   | "dictionary" // common word
