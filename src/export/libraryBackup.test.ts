@@ -33,6 +33,7 @@ describe("buildBackup", () => {
     const manifest = parseManifest(strFromU8(entries[MANIFEST_NAME]!))!;
     expect(manifest.folders).toEqual(["Clients", "Clients/Acme", "Clients/Empty"]);
     expect(manifest.documents.map((d) => d.path).sort()).toEqual(["Clients/Acme/lease.pdf", "loose.pdf"]);
+    expect(manifest.userWords).toEqual([]);
   });
 });
 
@@ -90,5 +91,13 @@ describe("expandZips", () => {
     const prepared = await prepareImport(ex.picked);
     expect(prepared.docs).toEqual([]);
     expect(prepared.skipped[0]?.reason).toBe("unsafe-path");
+  });
+
+  it("carries the user's dictionary words, and reads backups made before it existed", () => {
+    const zip = buildBackup(emptyLibrary(), new Map(), new Date(0), ["zeta", "acme"]);
+    expect(parseManifest(strFromU8(unzipSync(zip)[MANIFEST_NAME]!))!.userWords).toEqual(["acme", "zeta"]);
+    const old = { format: "ocr-doc-editor-backup", version: 1, exportedAt: "", folders: [], documents: [] };
+    expect(parseManifest(JSON.stringify(old))).not.toBeNull();
+    expect(parseManifest(JSON.stringify({ ...old, userWords: [1] }))).toBeNull();
   });
 });

@@ -27,13 +27,15 @@ export interface State {
   files: Map<string, Blob>;
   /** OCR progress of running documents (pages done / total). Not saved. */
   progress: Map<string, { done: number; total: number }>;
+  /** Words the user added to the dictionary; they are never underlined. */
+  userWords: ReadonlySet<string>;
 }
 
 type Listener = (s: State) => void;
 export type EditOutcome = { ok: true } | { ok: false; error: EditError };
 
 export function createStore(persistence: LibraryPersistence) {
-  let state: State = { library: emptyLibrary(), files: new Map(), progress: new Map() };
+  let state: State = { library: emptyLibrary(), files: new Map(), progress: new Map(), userWords: new Set() };
   const listeners = new Set<Listener>();
   let queue: Promise<unknown> = Promise.resolve();
 
@@ -57,7 +59,7 @@ export function createStore(persistence: LibraryPersistence) {
     const files = new Map(state.files);
     const progress = new Map(state.progress);
     for (const id of removed) (files.delete(id), progress.delete(id));
-    set({ library: result.library, files, progress });
+    set({ ...state, library: result.library, files, progress });
     return { ok: true };
   }
 
@@ -71,7 +73,8 @@ export function createStore(persistence: LibraryPersistence) {
     init: () =>
       serial(async () => {
         const loaded = await persistence.load();
-        set({ library: loaded.library, files: loaded.files, progress: new Map() });
+        const userWords = new Set(await persistence.loadUserWords());
+        set({ library: loaded.library, files: loaded.files, progress: new Map(), userWords });
         return loaded;
       }),
     addPrepared: (p: Prepared) =>
@@ -115,6 +118,35 @@ export function createStore(persistence: LibraryPersistence) {
         return true;
       }),
     loadOcr: (id: string) => persistence.loadOcr(id),
+    /**
+     * Reads a document's OCR result, changes it and saves it, in one step of
+     * the queue, so a background re-check can't overwrite a fix made meanwhile.
+     * `change` returns null to leave it as it is.
+     */
+    updateOcr: (id: string, change: (r: DocumentOcr) => DocumentOcr | null) =>
+      serial(async () => {
+        const current = await persistence.loadOcr(id);
+        const next = current && change(current);
+        if (!next) return false;
+        const library = updateDocument(state.library, id, { status: "ready", ocr: summarizeOcr(next), error: undefined });
+        if (!library) return false;
+        await persistence.save(library, undefined, undefined, new Map([[id, next]]));
+        set({ ...state, library });
+        return true;
+      }),
+    /** Adds words to the user's dictionary (stored lowercase). True if any were new. */
+    addUserWords: (words: readonly string[]) =>
+      serial(async () => {
+        const userWords = new Set(state.userWords);
+        for (const word of words) {
+          const w = word.trim().toLowerCase();
+          if (w) userWords.add(w);
+        }
+        if (userWords.size === state.userWords.size) return false;
+        await persistence.saveUserWords([...userWords].sort());
+        set({ ...state, userWords });
+        return true;
+      }),
     /** Creates folders that don't exist yet (e.g. empty folders from a backup). */
     ensureFolders: (paths: readonly string[]) =>
       serial(async () => {

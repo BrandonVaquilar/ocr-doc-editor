@@ -3,7 +3,7 @@ import { PREPROCESS_ID } from "../ocr/preprocess";
 import { preprocessForOcr, stopPreprocessWorker, type Preprocessed } from "../ocr/preprocessClient";
 import { LAYOUT_ID, dropWordsInPreserved, findPreservedRegions } from "../layout/preserved";
 import { loadDictionary } from "../verify/dictionary";
-import { LEXICAL_ID, scorePage, type Dictionary } from "../verify/lexical";
+import { checkerKey, scorePage, withUserWords, type Dictionary } from "../verify/lexical";
 import { createJobQueue, type JobContext } from "../ocr/queue";
 import type { DocumentOcr, PageOcr } from "../core/types";
 import { findDocument, walkDocuments } from "../library/tree";
@@ -84,7 +84,9 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
     if (!source) return;
     try {
       engine = await acquire();
-      const dict = await d.dictionary();
+      const base = await d.dictionary();
+      const userWords = store.get().userWords;
+      const dict = base && withUserWords(base, userWords);
       const pages: PageOcr[] = [];
       ctx.progress(0, source.pageCount);
       for (let i = 0; i < source.pageCount; i++) {
@@ -105,7 +107,7 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
       }
       if (ctx.signal.aborted) return;
       const result: DocumentOcr = { docId: id, engine: ENGINE_ID, preprocess: PREPROCESS_ID, layout: LAYOUT_ID, createdAt: new Date().toISOString(), pages };
-      if (dict) result.verify = LEXICAL_ID;
+      if (dict) result.verify = checkerKey(userWords);
       await store.saveOcr(result);
     } catch (err) {
       console.error(err);

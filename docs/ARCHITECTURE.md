@@ -33,7 +33,7 @@ the project state.
 | `export/` | PDF export (pdf-lib), project save/load, change log | `core` |
 | `workers/` | Web Worker entry points for heavy work (OCR, font matching) | pipeline modules |
 | `ui/` | DOM components (upload panel, library tree, review cards) and styles. Names from users are set as text only, never HTML. | `core`, `library`, `ingest` |
-| `app/` | Bootstrap, the library store, and the background OCR runner (renders each page, preprocesses it, recognizes it, saves the result) | everything |
+| `app/` | Bootstrap, the library store, the background OCR runner (renders each page, preprocesses it, recognizes it, saves the result) and the background re-check (re-scores stored results when the checks or the user's words change) | everything |
 
 **Rules** (enforced in CI by `pnpm lint:deps`, config in `.dependency-cruiser.cjs`)
 
@@ -46,6 +46,7 @@ the project state.
 | Path | Contents |
 | --- | --- |
 | `docs/` | Roadmap, architecture, decision notes |
+| `data/terms/` | Subject term lists (legal, finance, medical, ...) merged into the word list by `pnpm assets` |
 | `public/fonts/` | Bundled OFL/Apache fonts **with their license files** |
 | `tests/fixtures/` | Synthetic documents + ground truth. Never real people's documents. |
 | `scripts/` | Repo tooling (secret check) |

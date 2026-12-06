@@ -17,9 +17,11 @@ export interface BackupManifest {
   /** Every folder, including empty ones (zip files only list files). */
   folders: string[];
   documents: { path: string; sha256: string; size: number; mimeType: string; lastModified: number }[];
+  /** Words the user added to the dictionary. Optional: older backups don't have it. */
+  userWords?: string[];
 }
 
-export function buildManifest(library: LibraryFolder, now: Date = new Date()): BackupManifest {
+export function buildManifest(library: LibraryFolder, now: Date = new Date(), userWords: readonly string[] = []): BackupManifest {
   const folders: string[] = [];
   const walk = (f: LibraryFolder) => {
     for (const c of f.children) if (c.kind === "folder") (folders.push(c.path), walk(c));
@@ -37,6 +39,7 @@ export function buildManifest(library: LibraryFolder, now: Date = new Date()): B
       mimeType: d.mimeType,
       lastModified: d.lastModified,
     })),
+    userWords: [...userWords].sort(),
   };
 }
 
@@ -44,7 +47,12 @@ export function buildManifest(library: LibraryFolder, now: Date = new Date()): B
  * Builds the backup zip. Documents are stored uncompressed: PDFs and images
  * are already compressed, so this is much faster at no real size cost.
  */
-export function buildBackup(library: LibraryFolder, fileBytes: ReadonlyMap<string, Uint8Array>, now: Date = new Date()): Uint8Array {
+export function buildBackup(
+  library: LibraryFolder,
+  fileBytes: ReadonlyMap<string, Uint8Array>,
+  now: Date = new Date(),
+  userWords: readonly string[] = [],
+): Uint8Array {
   const entries: Zippable = {};
   for (const d of walkDocuments(library)) {
     const bytes = fileBytes.get(d.id);
@@ -53,7 +61,7 @@ export function buildBackup(library: LibraryFolder, fileBytes: ReadonlyMap<strin
     const mtime = new Date(Math.max(d.lastModified, Date.UTC(1980, 0, 2)));
     entries[d.path] = [bytes, { level: 0, mtime }];
   }
-  entries[MANIFEST_NAME] = [strToU8(JSON.stringify(buildManifest(library, now), null, 2)), { level: 6 }];
+  entries[MANIFEST_NAME] = [strToU8(JSON.stringify(buildManifest(library, now, userWords), null, 2)), { level: 6 }];
   return zipSync(entries);
 }
 
@@ -61,6 +69,7 @@ export function parseManifest(text: string): BackupManifest | null {
   try {
     const m = JSON.parse(text) as Partial<BackupManifest>;
     if (m.format !== "ocr-doc-editor-backup" || m.version !== 1 || !Array.isArray(m.documents) || !Array.isArray(m.folders)) return null;
+    if (m.userWords !== undefined && !(Array.isArray(m.userWords) && m.userWords.every((w) => typeof w === "string"))) return null;
     return m as BackupManifest;
   } catch {
     return null;

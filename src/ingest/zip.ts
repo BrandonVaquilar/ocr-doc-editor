@@ -20,6 +20,8 @@ export interface Expanded {
   expectedHashes: Map<string, string>;
   /** Folders to recreate, including empty ones, from backup manifests. */
   folders: string[];
+  /** Dictionary words from restored backups. */
+  userWords: string[];
   backups: number;
 }
 
@@ -28,7 +30,7 @@ const dirOf = (path: string) => (path.includes("/") ? path.slice(0, path.lastInd
 const join = (a: string, b: string) => (a ? `${a}/${b}` : b);
 
 export async function expandZips(input: readonly PickedFile[]): Promise<Expanded> {
-  const out: Expanded = { picked: [], skipped: [], expectedHashes: new Map(), folders: [], backups: 0 };
+  const out: Expanded = { picked: [], skipped: [], expectedHashes: new Map(), folders: [], userWords: [], backups: 0 };
   for (const p of input) {
     if (!isZip(p)) {
       out.picked.push(p);
@@ -65,6 +67,7 @@ export async function expandZips(input: readonly PickedFile[]): Promise<Expanded
       out.backups++;
       for (const d of manifest.documents) out.expectedHashes.set(join(base, d.path), d.sha256);
       for (const f of manifest.folders) out.folders.push(join(base, f));
+      out.userWords.push(...(manifest.userWords ?? []));
     }
     const meta = new Map(manifest?.documents.map((d) => [d.path, d]) ?? []);
 

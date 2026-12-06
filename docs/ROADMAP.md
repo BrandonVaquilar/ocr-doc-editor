@@ -92,7 +92,8 @@ Decision (2026-12-06): **no word-by-word review stage.** Users shouldn't have to
   - **Medium-high**, **Medium**, **Low**: prompted to the user, lowest first.
 - ✅ **Wavy underlines** on the page in the viewer (`src/review/underlines.ts`): red for low, orange for medium, blue for fairly high confidence. Corrected words get a thin green line; hover shows "old → new". A toolbar switch hides the underlines.
 - ✅ **Click to fix:** a small box under the word shows what OCR read and its confidence, with the text ready to edit (and suggestions when there are any). Enter keeps what's typed (unchanged = confirmed), Esc cancels. Underlines are buttons, so Tab reaches them and Enter opens them.
-- ✅ Optional **Next** button and F7 key (as in word processors) jump to the next underlined word in reading order, across pages.
+- ✅ Optional **Prev/Next** buttons and keys jump between underlined words in reading order, across pages: → / Tab / F7 for next, ← / Shift+Tab / Shift+F7 for previous. While typing in the fix box, arrows move the cursor; in the toolbar, Tab works as usual. With nothing left to check, arrows turn pages again.
+- ✅ **Add to dictionary** in the fix box for words the word list doesn't know (names, company terms). Saved per library, included in backups, and every document is re-checked in the background so the word stops being underlined everywhere.
 - ✅ Every fix is saved right away. The OCR reading is never overwritten; corrections go in `correctedText` and the word is marked `accepted` or `corrected`.
 - ✅ The library chip says "N to check", counts down, and opens the document.
 - To do: extra checks that lower confidence (not in the dictionary, broken pattern for dates, amounts, IDs); show alternatives once the engine returns them (Tesseract's `choices` are usually empty, so the verify and font stages will supply them); "next underlined word" shortcut (like F7 in Word) for people who want it, optional.
@@ -105,7 +106,7 @@ Decision (2026-12-06): **no word-by-word review stage.** Users shouldn't have to
 
 ### Phase 6: Render-and-compare verification ⏳
 - For each word, render the OCR text **and** its alternatives in the matched font at the aligned position, then compare each with the original crop.
-- ✅ **Word checks** (`src/verify/lexical.ts`) adjust each word's score: common dictionary words (SCOWL size 50, ~63k words, served by this site) and valid numbers, dates and amounts keep only a third of the engine's doubt; unknown words can't score "high" (underlined like a spelling mistake); letters inside numbers ("251a7"), impossible dates ("2026-09-82") and malformed amounts are capped at "medium"; a lowercase word after a sentence end is capped below "high". Measured on the fax: correct words underlined 12 → 5, errors caught unchanged (7 of 8). The eval now fails if more correct words get underlined.
+- ✅ **Word checks** (`src/verify/lexical.ts`) adjust each word's score: common dictionary words (SCOWL size 50, ~63k words, plus ~290 subject terms from `data/terms/` that it lacks, such as "hereinafter", "EBITDA", "HIPAA"; served by this site) and valid numbers, dates and amounts keep only a third of the engine's doubt; unknown words can't score "high" (underlined like a spelling mistake); letters inside numbers ("251a7"), impossible dates ("2026-09-82") and malformed amounts are capped at "medium"; a lowercase word after a sentence end is capped below "high". Measured on the fax: correct words underlined 12 → 5, errors caught unchanged (7 of 8). The eval now fails if more correct words get underlined.
 - ✅ After a fix, the page is re-checked (a word changed to end a sentence makes a lowercase next word suspicious), and the fix can apply to every other word OCR read the same way.
 - Combine render similarity into the final score. Where an alternative clearly beats the OCR text, suggest it.
 - Not caught by word checks (need render-and-compare): wrong punctuation ("due," for "due.") and wrong case on a real word.
@@ -188,9 +189,12 @@ Decision (2026-12-06): **no word-by-word review stage.** Users shouldn't have to
 | 34 | **Remember open folders** across reloads, so the library looks the same after a refresh. | ⏳ Phase 1 |
 | 35 | **Show the corrected page:** in the viewer, a toggle that draws corrections over the scan in the matched font, so users see the finished result. | ⏳ Phase 5 |
 | 36 | **Re-check neighbours after a fix** and offer to fix every word read the same way. | ✅ `src/review/session.ts` |
-| 37 | **"Add to dictionary"** in the fix box, per library, so names and terms the user confirms stop being underlined in every document. | ⏳ Phase 4 |
-| 38 | **Language-aware checks:** pick the word list from the OCR language (Phase 2 language picker), and a legal-terms list ("hereinafter", "indemnify") on top of the general one. | ⏳ Phase 6 |
-| 39 | **Re-score old results** when the check method changes (`verify` id on each result), without re-running OCR. | ⏳ Phase 6 |
+| 37 | **"Add to dictionary"** in the fix box, per library, so names and terms the user confirms stop being underlined in every document. | ✅ `src/review/underlines.ts`, `src/app/store.ts` |
+| 38 | **Subject vocabulary:** legal, finance, business, medical, insurance, real estate, technology, science, education and government term lists (`data/terms/`) on top of the general word list. Language-aware lists follow the OCR language picker. | ✅ terms · ⏳ languages (Phase 2) |
+| 39 | **Re-score old results** when the checks or the user's words change (`verify` key on each result), without re-running OCR. | ✅ `src/app/recheck.ts` |
+| 40 | **Manage the dictionary:** a small list of added words with Remove, for words added by mistake. | ⏳ Phase 4 |
+| 41 | **Suggest corrections** from the word list (closest words by edit distance, weighted by common OCR confusions like rn/m, l/1, O/0), shown as one-click buttons in the fix box. | ⏳ Phase 6 |
+| 42 | **Subject detection:** guess a document's field from its words and weigh that field's terms more, e.g. "discharge" in a medical record vs. a contract. | ⏳ Phase 6 |
 
 ## Out of scope for v1
 - Accounts, cloud sync, collaboration.

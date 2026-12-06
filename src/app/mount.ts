@@ -16,6 +16,7 @@ import { createUnderlines } from "../review/underlines";
 import { loadDictionary } from "../verify/dictionary";
 import { openPageSource } from "../render/pages";
 import { startOcrRunner, type OcrRunnerDeps } from "./ocrRunner";
+import { startRecheck } from "./recheck";
 import { createStore, type EditOutcome } from "./store";
 
 export interface MountOptions {
@@ -44,6 +45,7 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
 
   const store = createStore(persistence);
   const ocr = opts.ocr === false ? null : startOcrRunner(store, opts.ocr);
+  const recheck = startRecheck(store, () => loadDictionary());
   const openPaths = new Set<string>();
 
   const status = h("div", { class: "status-area", "aria-live": "polite" });
@@ -86,6 +88,7 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
     for (const p of newFolders) if (p.split("/").length <= 2) openPaths.add(p);
     const result = await store.addPrepared(prepared);
     if (expanded.folders.length) await store.ensureFolders(expanded.folders);
+    if (expanded.userWords.length && (await store.addUserWords(expanded.userWords))) void recheck.run();
     ocr?.queuePending();
     if (result.added.length) void requestPersistentStorage();
     void refreshStorage();
@@ -116,13 +119,13 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
   const backupButton = h("button", { type: "button", class: "btn btn-small" }, "Download backup");
   backupButton.addEventListener("click", () =>
     void safely(async () => {
-      const { library, files } = store.get();
+      const { library, files, userWords } = store.get();
       if (countDocuments(library) === 0 && countFolders(library) === 0) return showError("The library is empty, so there is nothing to back up.");
       backupButton.disabled = true;
       status.replaceChildren(h("p", { class: "muted" }, "Preparing backup…"));
       const bytes = new Map<string, Uint8Array>();
       for (const [id, blob] of files) bytes.set(id, new Uint8Array(await blob.arrayBuffer()));
-      const zip = buildBackup(library, bytes);
+      const zip = buildBackup(library, bytes, undefined, [...userWords]);
       const url = URL.createObjectURL(new Blob([zip as BlobPart], { type: "application/zip" }));
       const a = h("a", { href: url, download: backupFileName() });
       document.body.append(a);
@@ -163,8 +166,19 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
     const blob = store.get().files.get(doc.id);
     if (!blob) return showError(`The file for "${doc.name}" is missing from browser storage.`);
     const result = doc.status === "ready" ? await store.loadOcr(doc.id).catch((err: unknown) => (console.error(err), undefined)) : undefined;
-    const dictionary = result ? await loadDictionary().catch(() => null) : null;
-    const underlines = result && createUnderlines({ result, save: store.saveOcr, dictionary });
+    if (result) await recheck.ready().catch(() => null);
+    const underlines =
+      result &&
+      createUnderlines({
+        result,
+        save: store.saveOcr,
+        checker: recheck.checker,
+        addWord: async (word) => {
+          const added = await store.addUserWords([word]);
+          if (added) void recheck.run(); // other documents use the word too
+          return added;
+        },
+      });
     const dialog = openViewer({
       name: doc.name,
       kind: doc.docKind,
@@ -270,6 +284,7 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
     void refreshStorage();
     if (result.removedOrphans) console.info(`Removed ${result.removedOrphans} orphaned stored files`);
     ocr?.queuePending(); // resumes OCR left unfinished by a reload
+    if (ocr) void recheck.run(); // re-scores results made with older checks
   } catch (err) {
     console.error(err);
     loaded = true;

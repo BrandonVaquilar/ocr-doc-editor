@@ -41,7 +41,20 @@ for (const variant of ["english", "american", "british"]) {
     for (const w of JSON.parse(readFileSync(join(words, `${variant}-words-${size}.json`), "utf8"))) all.add(w.toLowerCase());
   }
 }
+// Subject vocabulary (legal, finance, medical, ...) written for this project: data/terms/.
+const base = all.size;
+const perList = [];
+for (const f of readdirSync("data/terms").filter((f) => f.endsWith(".txt")).sort()) {
+  const before = all.size;
+  const text = readFileSync(join("data/terms", f), "utf8").replace(/#.*$/gm, "");
+  for (const term of text.split(/\s+/).filter(Boolean)) {
+    const w = term.toLowerCase();
+    all.add(w);
+    for (const part of w.split(/[-/]/)) if (part) all.add(part);
+  }
+  perList.push(`${f.replace(".txt", "")} +${all.size - before}`);
+}
 writeFileSync(join(dict, "en.txt"), [...all].sort().join("\n") + "\n");
 copyFileSync(join(words, "Copyright"), join(dict, "COPYRIGHT-SCOWL.txt"));
 
-console.log(`Assets copied to ${ocr}/, ${pdf}/ and ${dict}/ (${all.size} words)`);
+console.log(`Assets copied to ${ocr}/, ${pdf}/ and ${dict}/ (${base} words + subject terms: ${perList.join(", ")})`);

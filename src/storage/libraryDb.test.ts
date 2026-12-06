@@ -6,6 +6,16 @@ import { indexedDbPersistence, memoryPersistence } from "./libraryDb";
 const doc = (path: string): NewDocument => ({ id: `id-${path}`, path, sha256: path, docKind: "pdf", size: 3, mimeType: "application/pdf", lastModified: 0 });
 
 describe("indexedDbPersistence", () => {
+  it("keeps the user's dictionary words across reopening, and clears them", async () => {
+    const factory = new IDBFactory();
+    const db = await indexedDbPersistence(factory);
+    expect(await db.loadUserWords()).toEqual([]);
+    await db.saveUserWords(["acme", "hereinafter"]);
+    expect(await (await indexedDbPersistence(factory)).loadUserWords()).toEqual(["acme", "hereinafter"]);
+    await db.clear();
+    expect(await db.loadUserWords()).toEqual([]);
+  });
+
   it("starts empty", async () => {
     const db = await indexedDbPersistence(new IDBFactory());
     const { library, files } = await db.load();
