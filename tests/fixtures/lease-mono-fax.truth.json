@@ -1,0 +1,2949 @@
+{
+ "name": "lease-mono-fax",
+ "synthetic": true,
+ "dpi": 200,
+ "page": {
+  "width": 1700,
+  "height": 2200
+ },
+ "lines": [
+  {
+   "baselineY": 224,
+   "words": [
+    0,
+    1,
+    2
+   ]
+  },
+  {
+   "baselineY": 314,
+   "words": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "baselineY": 370,
+   "words": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21
+   ]
+  },
+  {
+   "baselineY": 408,
+   "words": [
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37
+   ]
+  },
+  {
+   "baselineY": 446,
+   "words": [
+    38,
+    39,
+    40,
+    41,
+    42
+   ]
+  },
+  {
+   "baselineY": 501,
+   "words": [
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55
+   ]
+  },
+  {
+   "baselineY": 539,
+   "words": [
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68
+   ]
+  },
+  {
+   "baselineY": 577,
+   "words": [
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80
+   ]
+  },
+  {
+   "baselineY": 615,
+   "words": [
+    81
+   ]
+  },
+  {
+   "baselineY": 670,
+   "words": [
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96
+   ]
+  },
+  {
+   "baselineY": 708,
+   "words": [
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108
+   ]
+  },
+  {
+   "baselineY": 746,
+   "words": [
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119
+   ]
+  },
+  {
+   "baselineY": 801,
+   "words": [
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132
+   ]
+  },
+  {
+   "baselineY": 839,
+   "words": [
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144
+   ]
+  },
+  {
+   "baselineY": 877,
+   "words": [
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    153
+   ]
+  },
+  {
+   "baselineY": 932,
+   "words": [
+    154,
+    155,
+    156,
+    157,
+    158,
+    159,
+    160,
+    161,
+    162,
+    163
+   ]
+  },
+  {
+   "baselineY": 1206,
+   "words": [
+    164,
+    165
+   ]
+  }
+ ],
+ "words": [
+  {
+   "text": "Sample",
+   "line": 0,
+   "bbox": {
+    "x": 180,
+    "y": 192,
+    "width": 157,
+    "height": 41
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 700,
+    "italic": false,
+    "sizePx": 44
+   }
+  },
+  {
+   "text": "Lease",
+   "line": 0,
+   "bbox": {
+    "x": 369,
+    "y": 195,
+    "width": 127,
+    "height": 29
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 700,
+    "italic": false,
+    "sizePx": 44
+   }
+  },
+  {
+   "text": "Agreement",
+   "line": 0,
+   "bbox": {
+    "x": 523,
+    "y": 195,
+    "width": 234,
+    "height": 38
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 700,
+    "italic": false,
+    "sizePx": 44
+   }
+  },
+  {
+   "text": "Date:",
+   "line": 1,
+   "bbox": {
+    "x": 182,
+    "y": 296,
+    "width": 75,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "2026-09-02",
+   "line": 1,
+   "bbox": {
+    "x": 282,
+    "y": 296,
+    "width": 165,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "Amount:",
+   "line": 1,
+   "bbox": {
+    "x": 466,
+    "y": 296,
+    "width": 111,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "$5,074.41",
+   "line": 1,
+   "bbox": {
+    "x": 600,
+    "y": 294,
+    "width": 150,
+    "height": 25
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "REF-25107",
+   "line": 1,
+   "bbox": {
+    "x": 770,
+    "y": 296,
+    "width": 147,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "Receipt",
+   "line": 2,
+   "bbox": {
+    "x": 182,
+    "y": 350,
+    "width": 113,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "the",
+   "line": 2,
+   "bbox": {
+    "x": 316,
+    "y": 350,
+    "width": 47,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "be",
+   "line": 2,
+   "bbox": {
+    "x": 384,
+    "y": 350,
+    "width": 30,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "repair",
+   "line": 2,
+   "bbox": {
+    "x": 435,
+    "y": 350,
+    "width": 96,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "storage",
+   "line": 2,
+   "bbox": {
+    "x": 552,
+    "y": 352,
+    "width": 114,
+    "height": 24
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "in",
+   "line": 2,
+   "bbox": {
+    "x": 685,
+    "y": 350,
+    "width": 31,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "sixty",
+   "line": 2,
+   "bbox": {
+    "x": 736,
+    "y": 350,
+    "width": 81,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "late",
+   "line": 2,
+   "bbox": {
+    "x": 838,
+    "y": 350,
+    "width": 62,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "days",
+   "line": 2,
+   "bbox": {
+    "x": 920,
+    "y": 350,
+    "width": 64,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "tenant",
+   "line": 2,
+   "bbox": {
+    "x": 1005,
+    "y": 352,
+    "width": 96,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "the.",
+   "line": 2,
+   "bbox": {
+    "x": 1123,
+    "y": 350,
+    "width": 58,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "Price",
+   "line": 2,
+   "bbox": {
+    "x": 1207,
+    "y": 350,
+    "width": 80,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "total",
+   "line": 2,
+   "bbox": {
+    "x": 1308,
+    "y": 350,
+    "width": 81,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "in",
+   "line": 2,
+   "bbox": {
+    "x": 1408,
+    "y": 350,
+    "width": 31,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "respond",
+   "line": 3,
+   "bbox": {
+    "x": 183,
+    "y": 388,
+    "width": 113,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "each",
+   "line": 3,
+   "bbox": {
+    "x": 315,
+    "y": 388,
+    "width": 64,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "transfer",
+   "line": 3,
+   "bbox": {
+    "x": 400,
+    "y": 388,
+    "width": 131,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "to",
+   "line": 3,
+   "bbox": {
+    "x": 552,
+    "y": 390,
+    "width": 30,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "the",
+   "line": 3,
+   "bbox": {
+    "x": 602,
+    "y": 388,
+    "width": 47,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "the",
+   "line": 3,
+   "bbox": {
+    "x": 669,
+    "y": 388,
+    "width": 47,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "end.",
+   "line": 3,
+   "bbox": {
+    "x": 735,
+    "y": 388,
+    "width": 59,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "The",
+   "line": 3,
+   "bbox": {
+    "x": 820,
+    "y": 388,
+    "width": 48,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "good",
+   "line": 3,
+   "bbox": {
+    "x": 887,
+    "y": 388,
+    "width": 64,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "upon",
+   "line": 3,
+   "bbox": {
+    "x": 972,
+    "y": 393,
+    "width": 63,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "the",
+   "line": 3,
+   "bbox": {
+    "x": 1056,
+    "y": 388,
+    "width": 47,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "the",
+   "line": 3,
+   "bbox": {
+    "x": 1123,
+    "y": 388,
+    "width": 47,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "rent",
+   "line": 3,
+   "bbox": {
+    "x": 1191,
+    "y": 390,
+    "width": 61,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "to",
+   "line": 3,
+   "bbox": {
+    "x": 1274,
+    "y": 390,
+    "width": 30,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "sixty",
+   "line": 3,
+   "bbox": {
+    "x": 1325,
+    "y": 388,
+    "width": 81,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "fees",
+   "line": 3,
+   "bbox": {
+    "x": 1424,
+    "y": 388,
+    "width": 64,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "listed",
+   "line": 4,
+   "bbox": {
+    "x": 183,
+    "y": 426,
+    "width": 96,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "party",
+   "line": 4,
+   "bbox": {
+    "x": 300,
+    "y": 428,
+    "width": 81,
+    "height": 24
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "the",
+   "line": 4,
+   "bbox": {
+    "x": 400,
+    "y": 426,
+    "width": 47,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "to",
+   "line": 4,
+   "bbox": {
+    "x": 468,
+    "y": 428,
+    "width": 30,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "due.",
+   "line": 4,
+   "bbox": {
+    "x": 517,
+    "y": 426,
+    "width": 59,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "In",
+   "line": 5,
+   "bbox": {
+    "x": 182,
+    "y": 483,
+    "width": 30,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "to",
+   "line": 5,
+   "bbox": {
+    "x": 232,
+    "y": 483,
+    "width": 30,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "repair",
+   "line": 5,
+   "bbox": {
+    "x": 284,
+    "y": 481,
+    "width": 96,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "and",
+   "line": 5,
+   "bbox": {
+    "x": 399,
+    "y": 481,
+    "width": 48,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "party",
+   "line": 5,
+   "bbox": {
+    "x": 468,
+    "y": 483,
+    "width": 81,
+    "height": 24
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "handling",
+   "line": 5,
+   "bbox": {
+    "x": 568,
+    "y": 481,
+    "width": 131,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "due",
+   "line": 5,
+   "bbox": {
+    "x": 719,
+    "y": 481,
+    "width": 48,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "respond",
+   "line": 5,
+   "bbox": {
+    "x": 788,
+    "y": 481,
+    "width": 113,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "good",
+   "line": 5,
+   "bbox": {
+    "x": 920,
+    "y": 481,
+    "width": 64,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "amount",
+   "line": 5,
+   "bbox": {
+    "x": 1004,
+    "y": 483,
+    "width": 97,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "total",
+   "line": 5,
+   "bbox": {
+    "x": 1123,
+    "y": 481,
+    "width": 81,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "monthly",
+   "line": 5,
+   "bbox": {
+    "x": 1223,
+    "y": 481,
+    "width": 116,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "rent",
+   "line": 5,
+   "bbox": {
+    "x": 1359,
+    "y": 483,
+    "width": 61,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "days.",
+   "line": 6,
+   "bbox": {
+    "x": 181,
+    "y": 519,
+    "width": 76,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "By",
+   "line": 6,
+   "bbox": {
+    "x": 283,
+    "y": 521,
+    "width": 31,
+    "height": 24
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "days",
+   "line": 6,
+   "bbox": {
+    "x": 332,
+    "y": 519,
+    "width": 64,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "storage",
+   "line": 6,
+   "bbox": {
+    "x": 417,
+    "y": 521,
+    "width": 114,
+    "height": 24
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "party",
+   "line": 6,
+   "bbox": {
+    "x": 552,
+    "y": 521,
+    "width": 81,
+    "height": 24
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "written",
+   "line": 6,
+   "bbox": {
+    "x": 650,
+    "y": 519,
+    "width": 116,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "the",
+   "line": 6,
+   "bbox": {
+    "x": 787,
+    "y": 519,
+    "width": 47,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "the",
+   "line": 6,
+   "bbox": {
+    "x": 854,
+    "y": 519,
+    "width": 47,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "invoice",
+   "line": 6,
+   "bbox": {
+    "x": 920,
+    "y": 519,
+    "width": 115,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "month",
+   "line": 6,
+   "bbox": {
+    "x": 1055,
+    "y": 519,
+    "width": 81,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "amount",
+   "line": 6,
+   "bbox": {
+    "x": 1156,
+    "y": 521,
+    "width": 97,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "the",
+   "line": 6,
+   "bbox": {
+    "x": 1274,
+    "y": 519,
+    "width": 47,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "invoice",
+   "line": 6,
+   "bbox": {
+    "x": 1340,
+    "y": 519,
+    "width": 115,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "total",
+   "line": 7,
+   "bbox": {
+    "x": 182,
+    "y": 557,
+    "width": 81,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "monthly.",
+   "line": 7,
+   "bbox": {
+    "x": 282,
+    "y": 557,
+    "width": 127,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "Each",
+   "line": 7,
+   "bbox": {
+    "x": 434,
+    "y": 557,
+    "width": 63,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "repair",
+   "line": 7,
+   "bbox": {
+    "x": 519,
+    "y": 557,
+    "width": 96,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "due",
+   "line": 7,
+   "bbox": {
+    "x": 635,
+    "y": 557,
+    "width": 48,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "will",
+   "line": 7,
+   "bbox": {
+    "x": 701,
+    "y": 557,
+    "width": 66,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "handling",
+   "line": 7,
+   "bbox": {
+    "x": 787,
+    "y": 557,
+    "width": 131,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "reference",
+   "line": 7,
+   "bbox": {
+    "x": 939,
+    "y": 557,
+    "width": 146,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "handling",
+   "line": 7,
+   "bbox": {
+    "x": 1106,
+    "y": 557,
+    "width": 131,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "the",
+   "line": 7,
+   "bbox": {
+    "x": 1257,
+    "y": 557,
+    "width": 47,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "due",
+   "line": 7,
+   "bbox": {
+    "x": 1324,
+    "y": 557,
+    "width": 48,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "amount",
+   "line": 7,
+   "bbox": {
+    "x": 1391,
+    "y": 559,
+    "width": 97,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "net.",
+   "line": 8,
+   "bbox": {
+    "x": 182,
+    "y": 597,
+    "width": 58,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "Will",
+   "line": 9,
+   "bbox": {
+    "x": 180,
+    "y": 650,
+    "width": 66,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "price",
+   "line": 9,
+   "bbox": {
+    "x": 266,
+    "y": 650,
+    "width": 80,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "the",
+   "line": 9,
+   "bbox": {
+    "x": 367,
+    "y": 650,
+    "width": 47,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "the",
+   "line": 9,
+   "bbox": {
+    "x": 434,
+    "y": 650,
+    "width": 47,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "day",
+   "line": 9,
+   "bbox": {
+    "x": 500,
+    "y": 650,
+    "width": 49,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "keep",
+   "line": 9,
+   "bbox": {
+    "x": 569,
+    "y": 650,
+    "width": 62,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "written",
+   "line": 9,
+   "bbox": {
+    "x": 650,
+    "y": 650,
+    "width": 116,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "including",
+   "line": 9,
+   "bbox": {
+    "x": 786,
+    "y": 650,
+    "width": 148,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "due",
+   "line": 9,
+   "bbox": {
+    "x": 954,
+    "y": 650,
+    "width": 48,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "pay.",
+   "line": 9,
+   "bbox": {
+    "x": 1022,
+    "y": 655,
+    "width": 58,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "Or",
+   "line": 9,
+   "bbox": {
+    "x": 1105,
+    "y": 652,
+    "width": 31,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "section",
+   "line": 9,
+   "bbox": {
+    "x": 1157,
+    "y": 650,
+    "width": 114,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "due",
+   "line": 9,
+   "bbox": {
+    "x": 1290,
+    "y": 650,
+    "width": 48,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "agrees",
+   "line": 9,
+   "bbox": {
+    "x": 1357,
+    "y": 655,
+    "width": 98,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "in",
+   "line": 9,
+   "bbox": {
+    "x": 1475,
+    "y": 650,
+    "width": 31,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "before",
+   "line": 10,
+   "bbox": {
+    "x": 182,
+    "y": 688,
+    "width": 97,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "storage",
+   "line": 10,
+   "bbox": {
+    "x": 300,
+    "y": 690,
+    "width": 114,
+    "height": 24
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "reference",
+   "line": 10,
+   "bbox": {
+    "x": 435,
+    "y": 688,
+    "width": 146,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "sixty",
+   "line": 10,
+   "bbox": {
+    "x": 602,
+    "y": 688,
+    "width": 81,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "this",
+   "line": 10,
+   "bbox": {
+    "x": 703,
+    "y": 688,
+    "width": 63,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "the",
+   "line": 10,
+   "bbox": {
+    "x": 787,
+    "y": 688,
+    "width": 47,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "each",
+   "line": 10,
+   "bbox": {
+    "x": 853,
+    "y": 688,
+    "width": 64,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "the",
+   "line": 10,
+   "bbox": {
+    "x": 938,
+    "y": 688,
+    "width": 47,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "will.",
+   "line": 10,
+   "bbox": {
+    "x": 1003,
+    "y": 688,
+    "width": 77,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "Repair",
+   "line": 10,
+   "bbox": {
+    "x": 1106,
+    "y": 688,
+    "width": 97,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "net",
+   "line": 10,
+   "bbox": {
+    "x": 1224,
+    "y": 690,
+    "width": 46,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "first",
+   "line": 10,
+   "bbox": {
+    "x": 1290,
+    "y": 688,
+    "width": 80,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "agreement",
+   "line": 11,
+   "bbox": {
+    "x": 181,
+    "y": 728,
+    "width": 147,
+    "height": 24
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "first",
+   "line": 11,
+   "bbox": {
+    "x": 349,
+    "y": 726,
+    "width": 80,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "landlord",
+   "line": 11,
+   "bbox": {
+    "x": 452,
+    "y": 726,
+    "width": 130,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "good",
+   "line": 11,
+   "bbox": {
+    "x": 601,
+    "y": 726,
+    "width": 64,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "the",
+   "line": 11,
+   "bbox": {
+    "x": 686,
+    "y": 726,
+    "width": 47,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "to",
+   "line": 11,
+   "bbox": {
+    "x": 753,
+    "y": 728,
+    "width": 30,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "be",
+   "line": 11,
+   "bbox": {
+    "x": 804,
+    "y": 726,
+    "width": 30,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "amount",
+   "line": 11,
+   "bbox": {
+    "x": 853,
+    "y": 728,
+    "width": 97,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "or",
+   "line": 11,
+   "bbox": {
+    "x": 971,
+    "y": 731,
+    "width": 31,
+    "height": 15
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "subtotal",
+   "line": 11,
+   "bbox": {
+    "x": 1022,
+    "y": 726,
+    "width": 132,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "agreement.",
+   "line": 11,
+   "bbox": {
+    "x": 1172,
+    "y": 728,
+    "width": 160,
+    "height": 24
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "The",
+   "line": 12,
+   "bbox": {
+    "x": 181,
+    "y": 781,
+    "width": 48,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "four",
+   "line": 12,
+   "bbox": {
+    "x": 248,
+    "y": 781,
+    "width": 64,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "written",
+   "line": 12,
+   "bbox": {
+    "x": 331,
+    "y": 781,
+    "width": 116,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "and",
+   "line": 12,
+   "bbox": {
+    "x": 467,
+    "y": 781,
+    "width": 48,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "in",
+   "line": 12,
+   "bbox": {
+    "x": 534,
+    "y": 781,
+    "width": 31,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "tenant",
+   "line": 12,
+   "bbox": {
+    "x": 585,
+    "y": 783,
+    "width": 96,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "party",
+   "line": 12,
+   "bbox": {
+    "x": 703,
+    "y": 783,
+    "width": 81,
+    "height": 24
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "due",
+   "line": 12,
+   "bbox": {
+    "x": 803,
+    "y": 781,
+    "width": 48,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "made",
+   "line": 12,
+   "bbox": {
+    "x": 870,
+    "y": 781,
+    "width": 64,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "either",
+   "line": 12,
+   "bbox": {
+    "x": 954,
+    "y": 781,
+    "width": 98,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "transfer.",
+   "line": 12,
+   "bbox": {
+    "x": 1073,
+    "y": 781,
+    "width": 142,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "On",
+   "line": 12,
+   "bbox": {
+    "x": 1240,
+    "y": 783,
+    "width": 31,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "before",
+   "line": 12,
+   "bbox": {
+    "x": 1291,
+    "y": 781,
+    "width": 97,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "agreement",
+   "line": 13,
+   "bbox": {
+    "x": 181,
+    "y": 821,
+    "width": 147,
+    "height": 24
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "first",
+   "line": 13,
+   "bbox": {
+    "x": 349,
+    "y": 819,
+    "width": 80,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "after",
+   "line": 13,
+   "bbox": {
+    "x": 450,
+    "y": 819,
+    "width": 81,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "total",
+   "line": 13,
+   "bbox": {
+    "x": 552,
+    "y": 819,
+    "width": 81,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "fees",
+   "line": 13,
+   "bbox": {
+    "x": 651,
+    "y": 819,
+    "width": 64,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "the",
+   "line": 13,
+   "bbox": {
+    "x": 736,
+    "y": 819,
+    "width": 47,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "monthly",
+   "line": 13,
+   "bbox": {
+    "x": 803,
+    "y": 819,
+    "width": 116,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "made",
+   "line": 13,
+   "bbox": {
+    "x": 937,
+    "y": 819,
+    "width": 64,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "including",
+   "line": 13,
+   "bbox": {
+    "x": 1021,
+    "y": 819,
+    "width": 148,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "day",
+   "line": 13,
+   "bbox": {
+    "x": 1189,
+    "y": 819,
+    "width": 49,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "first",
+   "line": 13,
+   "bbox": {
+    "x": 1256,
+    "y": 819,
+    "width": 80,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "listed",
+   "line": 13,
+   "bbox": {
+    "x": 1359,
+    "y": 819,
+    "width": 96,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "described.",
+   "line": 14,
+   "bbox": {
+    "x": 181,
+    "y": 857,
+    "width": 160,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "Written",
+   "line": 14,
+   "bbox": {
+    "x": 365,
+    "y": 857,
+    "width": 116,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "party",
+   "line": 14,
+   "bbox": {
+    "x": 501,
+    "y": 859,
+    "width": 81,
+    "height": 24
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "the",
+   "line": 14,
+   "bbox": {
+    "x": 602,
+    "y": 857,
+    "width": 47,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "subtotal",
+   "line": 14,
+   "bbox": {
+    "x": 669,
+    "y": 857,
+    "width": 132,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "date",
+   "line": 14,
+   "bbox": {
+    "x": 820,
+    "y": 857,
+    "width": 64,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "quantity",
+   "line": 14,
+   "bbox": {
+    "x": 904,
+    "y": 857,
+    "width": 133,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "storage",
+   "line": 14,
+   "bbox": {
+    "x": 1056,
+    "y": 859,
+    "width": 114,
+    "height": 24
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "be.",
+   "line": 14,
+   "bbox": {
+    "x": 1190,
+    "y": 857,
+    "width": 42,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "And",
+   "line": 15,
+   "bbox": {
+    "x": 178,
+    "y": 912,
+    "width": 53,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": true,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "covers",
+   "line": 15,
+   "bbox": {
+    "x": 248,
+    "y": 917,
+    "width": 98,
+    "height": 15
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": true,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "total",
+   "line": 15,
+   "bbox": {
+    "x": 368,
+    "y": 912,
+    "width": 79,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": true,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "tenant",
+   "line": 15,
+   "bbox": {
+    "x": 469,
+    "y": 914,
+    "width": 96,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": true,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "agreement",
+   "line": 15,
+   "bbox": {
+    "x": 584,
+    "y": 914,
+    "width": 148,
+    "height": 24
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": true,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "to",
+   "line": 15,
+   "bbox": {
+    "x": 754,
+    "y": 914,
+    "width": 30,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": true,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "handling",
+   "line": 15,
+   "bbox": {
+    "x": 803,
+    "y": 912,
+    "width": 133,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": true,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "shall",
+   "line": 15,
+   "bbox": {
+    "x": 954,
+    "y": 912,
+    "width": 81,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": true,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "to",
+   "line": 15,
+   "bbox": {
+    "x": 1057,
+    "y": 914,
+    "width": 30,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": true,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "month.",
+   "line": 15,
+   "bbox": {
+    "x": 1104,
+    "y": 912,
+    "width": 94,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": true,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "Authorized",
+   "line": 16,
+   "bbox": {
+    "x": 180,
+    "y": 1186,
+    "width": 166,
+    "height": 20
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  },
+  {
+   "text": "signature",
+   "line": 16,
+   "bbox": {
+    "x": 367,
+    "y": 1186,
+    "width": 147,
+    "height": 26
+   },
+   "font": {
+    "family": "Liberation Mono",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 28
+   }
+  }
+ ],
+ "preserved": [
+  {
+   "kind": "rule",
+   "bbox": {
+    "x": 180,
+    "y": 264,
+    "width": 1340,
+    "height": 3
+   }
+  },
+  {
+   "kind": "signature",
+   "bbox": {
+    "x": 180,
+    "y": 1053,
+    "width": 444,
+    "height": 111
+   }
+  },
+  {
+   "kind": "seal",
+   "bbox": {
+    "x": 1253,
+    "y": 1008,
+    "width": 256,
+    "height": 256
+   }
+  }
+ ]
+}

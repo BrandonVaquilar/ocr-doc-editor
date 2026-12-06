@@ -29,7 +29,7 @@ the project state.
 | `ui/` | Shared DOM components and styles | `core` |
 | `app/` | Bootstrap, stage routing, project store | everything |
 
-**Rules**
+**Rules** (enforced in CI by `pnpm lint:deps`, config in `.dependency-cruiser.cjs`)
 
 - Pipeline modules (`ingest` … `verify`, `export`) never import `review`, `editor`, `ui` or `app`. This keeps them testable in Node.
 - Image operations take and return plain `ImageData`-like buffers, not DOM elements.

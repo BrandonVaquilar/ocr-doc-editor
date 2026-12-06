@@ -14,11 +14,26 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "prepare": "git config core.hooksPath .githooks || true",
-    "secrets:check": "bash scripts/check-secrets.sh --all"
+    "secrets:check": "bash scripts/check-secrets.sh --all",
+    "ocr:assets": "node scripts/copy-ocr-assets.mjs",
+    "predev": "pnpm ocr:assets",
+    "prebuild": "pnpm ocr:assets",
+    "lint:deps": "depcruise src --config .dependency-cruiser.cjs",
+    "eval": "vitest run --config vitest.eval.config.ts",
+    "fixtures": "node scripts/fixtures/generate.mjs"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "@swc/core": "^1.16.30",
+    "@types/node": "^26.6.11",
+    "dependency-cruiser": "^18.9.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
+    "tesseract.js": "^7.0.0",
+    "tesseract.js-core": "^7.0.0"
   }
 }

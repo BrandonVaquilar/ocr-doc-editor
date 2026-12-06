@@ -1,0 +1,71 @@
+/**
+ * OCR evaluation on the synthetic fixtures (pnpm eval). Fails when a metric
+ * is worse than tests/eval/baseline.json allows. EVAL_UPDATE=1 rewrites the
+ * baseline from this run, with a small allowance for engine noise.
+ */
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+import { createWorker, type Worker } from "tesseract.js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { fromTesseract, type TesseractPage } from "../../src/ocr/fromTesseract";
+import { cer, confidenceReport, truthText, wer, type TruthDoc } from "./metrics";
+
+const FIXTURES = "tests/fixtures";
+const BASELINE = "tests/eval/baseline.json";
+const SLACK = { rate: 0.02, share: 0.05 };
+
+interface Limits { maxCer: number; maxWer: number; minHighPrecision: number; minErrorRecall: number }
+type Baseline = Record<string, Limits>;
+
+const require = createRequire(import.meta.url);
+const langPath = join(dirname(require.resolve("@tesseract.js-data/eng/package.json")), "4.0.0_best_int");
+const names = readdirSync(FIXTURES).filter((f) => f.endsWith(".truth.json")).map((f) => f.replace(".truth.json", ""));
+const baseline: Baseline = JSON.parse(readFileSync(BASELINE, "utf8"));
+const update = process.env.EVAL_UPDATE === "1";
+const nextBaseline: Baseline = {};
+
+let worker: Worker;
+beforeAll(async () => {
+  worker = await createWorker("eng", 1, { langPath, cacheMethod: "none", gzip: true });
+});
+afterAll(async () => {
+  await worker.terminate();
+  if (update) writeFileSync(BASELINE, JSON.stringify(nextBaseline, null, 2) + "\n");
+});
+
+describe.each(names)("%s", (name) => {
+  it("meets the baseline", async () => {
+    const truth: TruthDoc = JSON.parse(readFileSync(`${FIXTURES}/${name}.truth.json`, "utf8"));
+    const { data } = await worker.recognize(`${FIXTURES}/${name}.png`, {}, { blocks: true });
+    const { lines, words } = fromTesseract(data as unknown as TesseractPage);
+    const ocrText = lines.map((l) => l.wordIds.map((id) => words.find((w) => w.id === id)!.ocrText).join(" ")).join("\n");
+    const ref = truthText(truth);
+
+    const m = {
+      cer: cer(ref, ocrText),
+      wer: wer(ref, ocrText),
+      ...confidenceReport(truth, words),
+    };
+    console.log(
+      `${name.padEnd(22)} CER ${(m.cer * 100).toFixed(1)}%  WER ${(m.wer * 100).toFixed(1)}%  ` +
+        `auto-accepted ${(m.autoAccepted * 100).toFixed(0)}% (correct ${(m.highPrecision * 100).toFixed(0)}%)  errors flagged ${(m.errorRecall * 100).toFixed(0)}% ` +
+        `(${m.wrongWords} wrong)  logo/seal leaks ${m.preservedLeaks}`,
+    );
+
+    nextBaseline[name] = {
+      maxCer: +Math.min(1, m.cer + SLACK.rate).toFixed(3),
+      maxWer: +Math.min(1, m.wer + SLACK.rate).toFixed(3),
+      minHighPrecision: +Math.max(0, m.highPrecision - SLACK.share).toFixed(3),
+      minErrorRecall: +Math.max(0, m.errorRecall - SLACK.share).toFixed(3),
+    };
+    if (update) return;
+
+    const limits = baseline[name];
+    expect(limits, `no baseline for ${name}; run EVAL_UPDATE=1 pnpm eval`).toBeDefined();
+    expect(m.cer).toBeLessThanOrEqual(limits!.maxCer);
+    expect(m.wer).toBeLessThanOrEqual(limits!.maxWer);
+    expect(m.highPrecision).toBeGreaterThanOrEqual(limits!.minHighPrecision);
+    expect(m.errorRecall).toBeGreaterThanOrEqual(limits!.minErrorRecall);
+  });
+});
