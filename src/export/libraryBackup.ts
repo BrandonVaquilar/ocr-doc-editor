@@ -88,5 +88,5 @@ export function backupFileName(now: Date = new Date()): string {
 
 const isCounts = (v: unknown): v is Record<string, number> =>
   !!v && typeof v === "object" && !Array.isArray(v) && Object.values(v).every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0);
-const isLearned = (v: unknown): v is Learned =>
+export const isLearned = (v: unknown): v is Learned =>
   !!v && typeof v === "object" && isCounts((v as Learned).confusions) && isCounts((v as Learned).bigrams) && isCounts((v as Learned).fixes);

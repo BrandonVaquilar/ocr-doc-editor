@@ -50,4 +50,35 @@ describe("background re-check", () => {
     await startRecheck(store, async () => ({ lexicon: parseWordList(""), terms: null })).run();
     expect((await persistence.loadOcr("d1"))!.pages[0]!.words[0]!.scores.final).toBe(0.99);
   });
+
+  it("re-scores off the main thread when it can, and never overwrites a fix made meanwhile", async () => {
+    const { store, persistence } = await setup();
+    await store.setStatus("d1", { status: "ready" });
+    let calls = 0;
+    const offThread = async (r: DocumentOcr, words: ReadonlySet<string>) => {
+      calls++;
+      if (calls === 1) {
+        // The user fixes the word while the worker is busy.
+        await store.updateOcr("d1", (cur) => ({ ...cur, pages: cur.pages.map((p) => ({ ...p, words: p.words.map((w) => ({ ...w, review: "corrected" as const, correctedText: "Acne" })) })) }));
+      }
+      return { ...r, verify: checkerKey(words), pages: r.pages.map((p) => ({ ...p, words: p.words.map((w) => ({ ...w, scores: { ...w.scores, final: 0.5 } })) })) };
+    };
+    await startRecheck(store, async () => ({ lexicon: parseWordList("the"), terms: null }), offThread).run();
+    const r = (await persistence.loadOcr("d1"))!;
+    expect(calls).toBe(2); // went round again with the fix in
+    expect(r.pages[0]!.words[0]).toMatchObject({ correctedText: "Acne", review: "corrected", scores: { final: 0.5 } });
+  });
+
+  it("falls back to the main thread when the worker fails", async () => {
+    const { store, persistence } = await setup();
+    await store.setStatus("d1", { status: "ready" });
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+      await startRecheck(store, async () => ({ lexicon: parseWordList("the"), terms: null }), async () => { throw new Error("no worker"); }).run();
+    } finally {
+      console.warn = warn;
+    }
+    expect((await persistence.loadOcr("d1"))!.pages[0]!.words[0]!.scores.final).toBe(0.85);
+  });
 });

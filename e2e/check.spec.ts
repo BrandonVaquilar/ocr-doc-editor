@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { makeFolder, watchProblems } from "./helpers";
 
@@ -128,6 +129,8 @@ test.describe("suggestions", () => {
   test("suggests fixes, learns from them, and the dictionary can be managed", async ({ page }) => {
     const problems = await watchProblems(page);
     page.on("dialog", (d) => d.accept());
+    const fallbacks: string[] = [];
+    page.on("console", (m) => /Re-scoring in the background failed|Render-and-compare skipped/.test(m.text()) && fallbacks.push(m.text()));
     await page.goto("/");
     await page.locator("input[webkitdirectory]").setInputFiles(makeFolder("Scans", { "fax.png": "fixture:lease-mono-fax.png" }));
     await expect(chip(page)).toHaveText(/^\d+ to check$/, { timeout: 90_000 });
@@ -167,12 +170,23 @@ test.describe("suggestions", () => {
     const dict = page.getByRole("dialog", { name: "My dictionary" });
     await expect(dict.getByText("Zentrovia")).toBeVisible();
     await expect(dict.getByText(/Suggestions use \d+ things? learned/)).toBeVisible();
+    // Save to a file, then load it back after forgetting: words and learning return.
+    const [download] = await Promise.all([page.waitForEvent("download"), dict.getByRole("button", { name: "Save to a file" }).click()]);
+    expect(download.suggestedFilename()).toMatch(/^ocr-doc-editor-learning-\d{4}-\d{2}-\d{2}\.json$/);
+    const saved = readFileSync((await download.path())!);
     await dict.getByRole("button", { name: "Remove Zentrovia" }).click();
     await expect(dict.getByText(/No words yet/)).toBeVisible();
     await dict.getByRole("button", { name: "Forget what was learned" }).click();
     await expect(dict.getByText(/Nothing learned yet/)).toBeVisible();
+    await dict.getByLabel("Learning file").setInputFiles({ name: "learning.json", mimeType: "application/json", buffer: saved });
+    await expect(dict.getByRole("status")).toHaveText("Added 1 word and what was learned.");
+    await expect(dict.getByText("zentrovia")).toBeVisible();
+    await expect(dict.getByText(/Suggestions use \d+ things? learned/)).toBeVisible();
+    await dict.getByLabel("Learning file").setInputFiles({ name: "other.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+    await expect(dict.getByRole("status")).toHaveText("That isn't a learning file saved by this app.");
     await dict.getByRole("button", { name: "Close dictionary" }).click();
     await expect(dict).toHaveCount(0);
+    expect(fallbacks, "re-scoring and render-and-compare run in their workers").toEqual([]);
     expect(problems).toEqual([]);
   });
 });

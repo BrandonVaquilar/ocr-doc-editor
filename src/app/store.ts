@@ -16,7 +16,7 @@ import {
   type LibraryFolder,
 } from "../library/tree";
 import type { LibraryPersistence } from "../storage/libraryDb";
-import { emptyLearned, learnFix, type Learned } from "../verify/context";
+import { emptyLearned, learnFix, mergeLearned as mergeLearnedModels, type Learned } from "../verify/context";
 
 /**
  * App state. Every change is saved first and shown second, so what the user
@@ -149,13 +149,7 @@ export function createStore(persistence: LibraryPersistence) {
     /** Merges a learned model from a backup (counts add up). */
     mergeLearned: (other: Learned) =>
       serial(async () => {
-        const add = (a: Record<string, number>, b: Record<string, number>) => {
-          const out = { ...a };
-          for (const [k, v] of Object.entries(b)) out[k] = (out[k] ?? 0) + v;
-          return out;
-        };
-        const l = state.learned;
-        const learned = { confusions: add(l.confusions, other.confusions), bigrams: add(l.bigrams, other.bigrams), fixes: add(l.fixes, other.fixes) };
+        const learned = mergeLearnedModels(state.learned, other);
         await persistence.saveLearned(learned);
         set({ ...state, learned });
       }),

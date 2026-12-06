@@ -11,6 +11,28 @@ to manage and documents never leave the user's machine.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for module boundaries and data flow.
 
+## v1 finish line (scope frozen 2026-12-06)
+
+v1 is done when someone can do all of this in the deployed app with a scanned PDF:
+
+| # | Step | Done when | Status |
+| --- | --- | --- | --- |
+| 1 | **Upload** files, folders, nested folders | Library mirrors the folders and survives a reload | ✅ |
+| 2 | **Read** every document in the background | OCR result saved per document | ✅ |
+| 3 | **Keep graphics** as original pixels | Eval: 0 logo/seal leaks, 0 real words lost | ✅ |
+| 4 | **Check** uncertain words in place, with suggestions | Eval: fax ≥ 7 of 8 errors flagged, ≤ 5 right words underlined | ✅ |
+| 5 | **Match fonts** per line | Eval: right family for ≥ 90% of fixture words | ✅ 100% on the 4 fixtures (`src/fonts/shape.ts`) |
+| 6 | **Edit** a word | Only that word's pixels change; new text in the matched font on the line's baseline | ⏳ |
+| 7 | **Export** a PDF | Original pages + edited patches + invisible text layer + change log | ⏳ |
+| 8 | **Ship** | Deployed on GitHub Pages; README shows upload → check → edit → export | ⏳ |
+
+**Rules that keep the scope fixed:**
+- Only work that moves a step above to ✅ is v1 work. Bugs and security fixes always count.
+- New ideas go to [After v1](#after-v1) and are not started before v1 ships. The recommendation tables below are closed: no new rows until v1 ships.
+- At most **3 open v1 recommendations** at a time (now: #25 render in a worker, Phase 3 line alignment, Phase 7 editor). Finish one before adding another.
+- Progress reports name the next step on this list instead of new ideas.
+- Eval bars only go up: a change that makes a metric worse doesn't merge.
+
 ---
 
 ## Tech stack (kept simple)
@@ -43,7 +65,8 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 8. ~~Calibrate confidence with word checks.~~ ✅ Done: dictionary, date, amount and sentence-case checks. Correct words underlined on the fax: 12 → 5, same 7 of 8 errors caught.
 9. **Per-quality thresholds** (#17) and render-and-compare (Phase 6) to clear the last right-but-blurry words.
 10. ~~Suggestions that learn from context.~~ ✅ Done: "Did you mean" in the fix box (Alt+1–3), a local context model that learns from the document and from the user's fixes, subject detection, and a "My dictionary" list. On the fax, 6 of 8 OCR errors get the right word as the first suggestion.
-11. **Suggestions in a worker** (#43) and an **optional in-browser language model** (#44).
+11. ~~Suggestions in a worker (#43), sharing what was learned (#46), render-and-compare (#45).~~ ✅ Done, with page font matching (v1 step 5). #44 parked (see After v1).
+12. **Next: v1 steps 6–8** (edit, export, ship), with line alignment (Phase 3) first, since edits sit on the baseline.
 
 ### Phase 0: Foundation ✅
 - Public repo, MIT license, `.gitignore` that blocks env files and keys.
@@ -109,18 +132,20 @@ Everything runs in the browser; no document text leaves it. Code: `src/verify/{c
 - **Real-word errors.** If a known word fits much worse than a neighbour-supported alternative ("form" where the document says "rent from the tenant" everywhere else), it is underlined too, with the alternative suggested.
 - **Learning from fixes.** Each fix teaches three things, saved per library and included in backups: which letters this user's scans mix up (those edits get cheaper), which word pairs go together, and "X was fixed to Y" (offered first next time). "My dictionary → Forget what was learned" resets it.
 
-### Phase 5: Font detection ⏳
+### Phase 5: Font detection ✅ (core done)
 - Bundled fonts with open licenses (OFL/Apache), chosen for metric compatibility with common office fonts:
   Liberation Serif/Sans/Mono (Times New Roman/Arial/Courier New), Carlito (Calibri), Caladea (Cambria), plus a few common families.
-- Matcher: for each line, render the OCR text in each candidate font at the size estimated from the line's x-height. Binarize both images and score them (pixel overlap plus edge distance). Pick the best family, weight and style.
-- Smooth the result per block, since a paragraph rarely changes font.
+- ✅ **Matcher** (`src/fonts/shape.ts`, in the preprocess worker after OCR): ~24 confident words per page are drawn in each of the 10 upright faces, sized to their width; the face whose height and ink also match best is the page's family. Each line then gets its own weight (regular/bold) and size. Stored as `line.font`. Measured: right family for 100% of words on all 4 fixtures (eval fails below 95%); about 1 s per page in the worker.
+- Comparison: both images are blurred and compared as soft ink overlap, with the scan's darkness scaled to its own strokes (faint fax print) and drawn glyphs made solid black-and-white, because Chromium and Node anti-alias differently (Chromium draws ~20% more ink).
+- To do: italic faces; a fixture that mixes fonts on one page; real (not synthetic) scans, where fonts won't be the exact bundled ones.
 
 ### Phase 6: Render-and-compare verification ⏳
 - For each word, render the OCR text **and** its alternatives in the matched font at the aligned position, then compare each with the original crop.
 - ✅ **Word checks** (`src/verify/lexical.ts`) adjust each word's score: common dictionary words (SCOWL size 50, ~63k words, plus ~290 subject terms from `data/terms/` that it lacks, such as "hereinafter", "EBITDA", "HIPAA"; served by this site) and valid numbers, dates and amounts keep only a third of the engine's doubt; unknown words can't score "high" (underlined like a spelling mistake); letters inside numbers ("251a7"), impossible dates ("2026-09-82") and malformed amounts are capped at "medium"; a lowercase word after a sentence end is capped below "high". Measured on the fax: correct words underlined 12 → 5, errors caught unchanged (7 of 8). The eval now fails if more correct words get underlined.
 - ✅ After a fix, the page is re-checked (a word changed to end a sentence makes a lowercase next word suspicious), and the fix can apply to every other word OCR read the same way.
 - Combine render similarity into the final score. Where an alternative clearly beats the OCR text, suggest it.
-- Not caught by word checks (need render-and-compare): wrong punctuation ("due," for "due.") and wrong case on a real word.
+- ✅ **Render-and-compare for readings** (`src/verify/readings.ts`): each uncertain word's reading and suggestions are drawn in the line's font and compared with the scan (`word.shapes`, `scores.render`). A reading that looks clearly better (by ≥ 0.02) goes first and keeps the word underlined. Readings that differ only in their first letters are compared on just those letters.
+- **Measured limits (fax, ~114 DPI effective):** end punctuation ("due," vs "due.") can't be told apart: a drawn comma matches a scanned period as well as a drawn period does. First-letter case was tried and removed: it found "Will" but also turned the correct "handling" into "Handling", and Chromium and Node disagreed. Both stay questions for the user. The fax still has 6 of 8 errors with the right first suggestion.
 - Calibrate bucket thresholds on the fixture set (see evaluation below).
 - **Calibrate per scan quality.** The fax fixture auto-accepts 27% of words and the clean letter 99%. Measure image quality per page (resolution, noise, contrast) and pick thresholds for that quality band instead of one global set.
 
@@ -151,7 +176,7 @@ Everything runs in the browser; no document text leaves it. Code: `src/verify/{c
 - Browser tests: `pnpm e2e` (Playwright against the production build) cover upload, drop and the CSP, and run in CI as the `Browser tests` job.
 - Layout: each fixture's logos, seals, signatures, rules and frames must all be found (`regions found`), no OCR words may be left inside graphics (`logo/seal leaks` = 0), and no real words may be dropped (`words lost` = 0). The `notice-boxed-scan` fixture checks that text inside a drawn box is kept.
 - Browser tests also cover background OCR end to end (PDF and image read, damaged file reported, results kept after reload).
-- To add: font-match accuracy (Phase 5).
+- ✅ Font match: `font right` = words whose line got the right family (truth knows each word's font).
 
 ---
 
@@ -210,10 +235,19 @@ Everything runs in the browser; no document text leaves it. Code: `src/verify/{c
 ### Added with suggestions
 | # | Recommendation | Status |
 | --- | --- | --- |
-| 43 | **Suggestions in a worker.** Each takes 3–14 ms; a 50-page document re-scores in a few seconds on the main thread. Move `rescore` into the preprocess worker so the page never stutters. | ⏳ Phase 6 |
-| 44 | **Optional in-browser language model** (transformers.js / WebLLM, WebGPU) to re-rank the top suggestions with whole-sentence context. Off by default and downloaded only on request (100 MB+), still fully local. Worth it only if the eval shows wrong top suggestions the context model can't fix. | ⏳ later |
-| 45 | **Use render-and-compare to choose between suggestions** ("due," vs "due.", "will" vs "Will"): draw each in the matched font and keep the one that looks like the scan. The two fax errors suggestions can't fix need this. | ⏳ Phase 6 |
-| 46 | **Learn across libraries** with an export/import of what was learned, for teams scanning on the same machines. | ⏳ later |
+| 43 | **Suggestions in a worker.** Each takes 3–14 ms; a 50-page document re-scores in a few seconds on the main thread. | ✅ `src/workers/verify.worker.ts`: whole-document re-scoring runs there (falls back to the main thread), and never overwrites a fix made meanwhile |
+| 44 | **Optional in-browser language model** (transformers.js / WebLLM, WebGPU) to re-rank the top suggestions with whole-sentence context. | ⏸ After v1 (see below) |
+| 45 | **Use render-and-compare to choose between suggestions:** draw each in the matched font and keep the one that looks like the scan. | ✅ `src/fonts/shape.ts`, `src/verify/readings.ts`. Punctuation and case turned out not to be decidable at fax resolution (Phase 6 notes) |
+| 46 | **Learn across libraries** with an export/import of what was learned, for teams scanning on the same machines. | ✅ "My dictionary → Save to a file / Load from a file" (`src/export/learningFile.ts`) |
+
+## After v1
+
+Parked until v1 ships. Each line says why it waits.
+
+- **#44 Optional in-browser language model** (transformers.js / WebLLM). A 100 MB+ download that would have to be self-hosted under the CSP. Its own condition isn't met: the eval has no errors where the context model picks the wrong word; the two left are punctuation and case, which only the scan's pixels can settle (#45).
+- Sharing what was learned automatically between people (beyond the file in "My dictionary").
+- Using shape evidence to *raise* confidence (a reading that clearly looks best could skip the underline: 4 of the fax's 5 false underlines would clear), once more fixtures show the margin is not noise. Belongs with #17.
+- #10 later ideas (tables, DOCX export, comparing versions), #22 password-protected backups, #23 streamed backups, #24 backup reminder, #26 PDF passwords, #28 pause OCR, #30/#18 library search, #31 region outlines, #33 layout-only re-run, #34 remember open folders, #38 more languages.
 
 ## Out of scope for v1
 - Accounts, cloud sync, collaboration.

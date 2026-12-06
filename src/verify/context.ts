@@ -39,6 +39,16 @@ export function learnFix(learned: Learned, fix: { seen: string; fixed: string; p
   return { confusions: trim(out.confusions), bigrams: trim(out.bigrams), fixes: trim(out.fixes) };
 }
 
+/** Adds two learned models (e.g. from a backup or a shared file), kept to the same size limit. */
+export function mergeLearned(a: Learned, b: Learned): Learned {
+  const add = (x: Record<string, number>, y: Record<string, number>) => {
+    const out = { ...x };
+    for (const [k, v] of Object.entries(y)) out[k] = (out[k] ?? 0) + v;
+    return trim(out);
+  };
+  return { confusions: add(a.confusions, b.confusions), bigrams: add(a.bigrams, b.bigrams), fixes: add(a.fixes, b.fixes) };
+}
+
 function trim(table: Record<string, number>): Record<string, number> {
   const entries = Object.entries(table);
   if (entries.length <= MAX_ENTRIES) return table;
