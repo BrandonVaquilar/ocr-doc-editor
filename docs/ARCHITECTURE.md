@@ -27,13 +27,13 @@ the project state.
 | `ocr/` | Preprocessing (grayscale + median despeckle), Tesseract wrapper → words, lines, confidences; a cancellable job queue | `core`, `workers` |
 | `layout/` | Ink components; preserved regions (logos, seals, signatures, rules, frames) and dropping OCR words inside graphics; later line baselines and alignment | `core` |
 | `fonts/` | Font catalogue and render-and-compare font matcher | `core` |
-| `verify/` | Word checks (dictionary, dates, amounts, sentence case) that adjust scores; later re-render OCR text in the matched font | `core`, `fonts` |
+| `verify/` | Word checks (dictionary, dates, amounts, sentence case) that adjust scores; suggestions from a local context model: OCR-confusion edit costs (`channel`), word and word-pair counts from the document plus what the user's fixes taught (`context`), subject detection (`subjects`), ranking (`suggest`); later re-render OCR text in the matched font | `core`, `fonts` |
 | `review/` | Inline checking like a spell checker: uncertain words underlined in the viewer and fixed in place; `session.ts` (no DOM) decides which words and stores fixes | `core`, `ui` |
 | `editor/` | Editable overlay, masking, redraw, undo/redo | `core`, `fonts`, `ui` |
 | `export/` | PDF export (pdf-lib), project save/load, change log | `core` |
 | `workers/` | Web Worker entry points for heavy work (OCR, font matching) | pipeline modules |
 | `ui/` | DOM components (upload panel, library tree, review cards) and styles. Names from users are set as text only, never HTML. | `core`, `library`, `ingest` |
-| `app/` | Bootstrap, the library store, the background OCR runner (renders each page, preprocesses it, recognizes it, saves the result) and the background re-check (re-scores stored results when the checks or the user's words change) | everything |
+| `app/` | Bootstrap, the library store (including user words and what suggestions learned), the background OCR runner (renders each page, preprocesses it, recognizes it, then scores the whole document with context and saves it) and the background re-check (re-scores stored results when the checks, the user's words or what was learned change) | everything |
 
 **Rules** (enforced in CI by `pnpm lint:deps`, config in `.dependency-cruiser.cjs`)
 
@@ -46,7 +46,7 @@ the project state.
 | Path | Contents |
 | --- | --- |
 | `docs/` | Roadmap, architecture, decision notes |
-| `data/terms/` | Subject term lists (legal, finance, medical, ...) merged into the word list by `pnpm assets` |
+| `data/terms/` | Subject term lists (legal, finance, medical, ...) merged into the word list by `pnpm assets`, which also writes `public/dict/terms.json` for subject detection |
 | `public/fonts/` | Bundled OFL/Apache fonts **with their license files** |
 | `tests/fixtures/` | Synthetic documents + ground truth. Never real people's documents. |
 | `scripts/` | Repo tooling (secret check) |

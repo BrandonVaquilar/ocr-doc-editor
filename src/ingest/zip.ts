@@ -1,3 +1,4 @@
+import type { Learned } from "../verify/context";
 import { strFromU8, unzipSync } from "fflate";
 import { MANIFEST_NAME, parseManifest, type BackupManifest } from "../export/libraryBackup";
 import type { PickedFile } from "./collect";
@@ -22,6 +23,8 @@ export interface Expanded {
   folders: string[];
   /** Dictionary words from restored backups. */
   userWords: string[];
+  /** Learned suggestion data from restored backups. */
+  learned: Learned[];
   backups: number;
 }
 
@@ -30,7 +33,7 @@ const dirOf = (path: string) => (path.includes("/") ? path.slice(0, path.lastInd
 const join = (a: string, b: string) => (a ? `${a}/${b}` : b);
 
 export async function expandZips(input: readonly PickedFile[]): Promise<Expanded> {
-  const out: Expanded = { picked: [], skipped: [], expectedHashes: new Map(), folders: [], userWords: [], backups: 0 };
+  const out: Expanded = { picked: [], skipped: [], expectedHashes: new Map(), folders: [], userWords: [], learned: [], backups: 0 };
   for (const p of input) {
     if (!isZip(p)) {
       out.picked.push(p);
@@ -68,6 +71,7 @@ export async function expandZips(input: readonly PickedFile[]): Promise<Expanded
       for (const d of manifest.documents) out.expectedHashes.set(join(base, d.path), d.sha256);
       for (const f of manifest.folders) out.folders.push(join(base, f));
       out.userWords.push(...(manifest.userWords ?? []));
+      if (manifest.learned) out.learned.push(manifest.learned);
     }
     const meta = new Map(manifest?.documents.map((d) => [d.path, d]) ?? []);
 

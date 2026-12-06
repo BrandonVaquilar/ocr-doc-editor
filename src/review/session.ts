@@ -1,5 +1,6 @@
 import { bucketFor, reviewQueue } from "../core/confidence";
-import { readingOrder, scorePage, type Dictionary } from "../verify/lexical";
+import { readingOrder, scorePage, type Checker } from "../verify/lexical";
+import { suggest } from "../verify/suggest";
 import type { DocumentOcr, Line, PageOcr, Word } from "../core/types";
 
 /**
@@ -84,10 +85,36 @@ export function sameReading(result: DocumentOcr, item: ReviewItem): ReviewItem[]
  * re-checks the pages it touched, so neighbours whose check depends on it
  * (e.g. a capital after a sentence end) are underlined or cleared.
  */
-export function applyFix(result: DocumentOcr, items: readonly ReviewItem[], text: string, dict?: Dictionary | null): DocumentOcr {
+export function applyFix(result: DocumentOcr, items: readonly ReviewItem[], text: string, checker?: Checker | null): DocumentOcr {
   let next = result;
   for (const item of items) next = decide(next, item, text);
-  if (!dict) return next;
+  if (!checker) return next;
+  const ctx = checker.smart?.(next);
   const touched = new Set(items.map((i) => i.page));
-  return { ...next, pages: next.pages.map((p) => (touched.has(p.index) ? { ...p, words: scorePage(p.lines, p.words, dict) } : p)) };
+  return { ...next, pages: next.pages.map((p) => (touched.has(p.index) ? { ...p, words: scorePage(p.lines, p.words, checker.dict, ctx) } : p)) };
+}
+
+/** The words just before and after a word, in reading order (as currently written). */
+export function neighbours(result: DocumentOcr, item: ReviewItem): { prev?: string; next?: string } {
+  const page = result.pages.find((p) => p.index === item.page);
+  if (!page) return {};
+  const ordered = readingOrder(page.lines, page.words);
+  const i = ordered.findIndex((w) => w.id === item.wordId);
+  const text = (w?: Word) => w && currentText(w);
+  return { prev: text(ordered[i - 1]), next: text(ordered[i + 1]) };
+}
+
+/**
+ * Suggestions for one word, computed now with everything learned so far
+ * (the stored ones may predate the user's latest fixes).
+ */
+export function suggestionsFor(result: DocumentOcr, item: ReviewItem, checker?: Checker | null): string[] {
+  const found = findItem(result, item);
+  if (!found) return [];
+  const { word } = found;
+  const stored = [...(word.suggestions ?? []), ...word.alternatives];
+  const ctx = checker?.smart?.(result);
+  const { prev, next } = neighbours(result, item);
+  const fresh = ctx ? suggest(word.ocrText, prev, next, ctx).suggestions.map((s) => s.text) : [];
+  return [...new Set([...fresh, ...stored])].filter((s) => s !== currentText(word)).slice(0, 3);
 }

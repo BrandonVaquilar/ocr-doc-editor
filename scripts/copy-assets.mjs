@@ -29,32 +29,47 @@ for (const dir of ["cmaps", "standard_fonts", "iccs", "wasm"]) cpSync(join(pdfjs
 copyFileSync(join(pdfjs, "LICENSE"), join(pdf, "LICENSE"));
 
 // --- Spelling: English word list (SCOWL via wordlist-english), for the checks
-// that tell real words from misreadings. Sizes 10-50 are the common words;
-// higher sizes add rare words that OCR misreadings would too often match.
+// that tell real words from misreadings and for suggestions. Sizes 10-50 are
+// the common words; higher sizes add rare words that misreadings would too
+// often match. Each line is "word<TAB>rank" (how common it is).
 const dict = "public/dict";
 const words = pkgDir("wordlist-english");
 rmSync(dict, { recursive: true, force: true });
 mkdirSync(dict, { recursive: true });
-const all = new Set();
+// word -> commonness rank: 1 = SCOWL size 10 (most common) ... 5 = size 50, 6 = subject term only.
+const all = new Map();
+const SIZES = [10, 20, 35, 40, 50];
 for (const variant of ["english", "american", "british"]) {
-  for (const size of [10, 20, 35, 40, 50]) {
-    for (const w of JSON.parse(readFileSync(join(words, `${variant}-words-${size}.json`), "utf8"))) all.add(w.toLowerCase());
-  }
+  SIZES.forEach((size, i) => {
+    for (const w of JSON.parse(readFileSync(join(words, `${variant}-words-${size}.json`), "utf8"))) {
+      const k = w.toLowerCase();
+      if (!all.has(k) || all.get(k) > i + 1) all.set(k, i + 1);
+    }
+  });
 }
 // Subject vocabulary (legal, finance, medical, ...) written for this project: data/terms/.
+// Also written per subject to terms.json, for detecting what a document is about.
 const base = all.size;
 const perList = [];
+const subjects = {};
 for (const f of readdirSync("data/terms").filter((f) => f.endsWith(".txt")).sort()) {
   const before = all.size;
+  const name = f.replace(".txt", "");
+  const terms = new Set();
   const text = readFileSync(join("data/terms", f), "utf8").replace(/#.*$/gm, "");
   for (const term of text.split(/\s+/).filter(Boolean)) {
     const w = term.toLowerCase();
-    all.add(w);
-    for (const part of w.split(/[-/]/)) if (part) all.add(part);
+    for (const t of [w, ...w.split(/[-/]/)]) {
+      if (!t) continue;
+      terms.add(t);
+      if (!all.has(t)) all.set(t, 6);
+    }
   }
-  perList.push(`${f.replace(".txt", "")} +${all.size - before}`);
+  subjects[name] = [...terms].sort();
+  perList.push(`${name} +${all.size - before}`);
 }
-writeFileSync(join(dict, "en.txt"), [...all].sort().join("\n") + "\n");
+writeFileSync(join(dict, "en.txt"), [...all].sort(([a], [b]) => (a < b ? -1 : 1)).map(([w, r]) => `${w}\t${r}`).join("\n") + "\n");
+writeFileSync(join(dict, "terms.json"), JSON.stringify(subjects));
 copyFileSync(join(words, "Copyright"), join(dict, "COPYRIGHT-SCOWL.txt"));
 
 console.log(`Assets copied to ${ocr}/, ${pdf}/ and ${dict}/ (${base} words + subject terms: ${perList.join(", ")})`);

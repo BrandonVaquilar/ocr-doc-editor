@@ -2,7 +2,8 @@ import { bucketFor } from "../core/confidence";
 import type { DocumentOcr, Word } from "../core/types";
 import { h, plural } from "../ui/dom";
 import { checkToken, rescore, type Checker } from "../verify/lexical";
-import { applyFix, currentText, reviewItems, sameReading, uncertainInOrder, type ReviewItem } from "./session";
+import { SUBJECT_LABELS } from "../verify/subjects";
+import { applyFix, currentText, neighbours, reviewItems, sameReading, suggestionsFor, uncertainInOrder, type ReviewItem } from "./session";
 
 /**
  * Inline review, like a spell checker: uncertain words get a wavy underline
@@ -20,11 +21,13 @@ export interface UnderlineOptions {
   checker?: () => Checker | null;
   /** Adds a word to the user's dictionary; offered for unknown words. */
   addWord?: (word: string) => Promise<boolean>;
+  /** Learns from fixes, so suggestions improve (see verify/context.ts). */
+  learn?: (fixes: { seen: string; fixed: string; prev?: string; next?: string }[]) => Promise<void>;
 }
 
 const LABEL = { low: "Low", medium: "Medium", "medium-high": "Fairly high", high: "High" } as const;
 
-export function createUnderlines({ result: initial, save, checker, addWord }: UnderlineOptions) {
+export function createUnderlines({ result: initial, save, checker, addWord, learn }: UnderlineOptions) {
   let result = initial;
   let visible = true;
   let host: HTMLDialogElement | null = null;
@@ -37,7 +40,14 @@ export function createUnderlines({ result: initial, save, checker, addWord }: Un
   const toggle = h("button", { type: "button", class: "btn btn-small", "aria-pressed": "true" }, "Underlines on");
   const prevBtn = h("button", { type: "button", class: "btn btn-small", title: "Previous word to check (← or Shift+Tab)", "aria-label": "Previous word to check" }, "‹ Prev");
   const nextBtn = h("button", { type: "button", class: "btn btn-small", title: "Next word to check (→, Tab or F7)", "aria-label": "Next word to check" }, "Next ›");
-  const tools = h("div", { class: "check-tools" }, count, prevBtn, nextBtn, toggle);
+  const subject = h("span", { class: "check-subject" });
+  const tools = h("div", { class: "check-tools" }, subject, count, prevBtn, nextBtn, toggle);
+  const showSubject = () => {
+    const names = (result.subjects ?? []).map((s) => SUBJECT_LABELS[s] ?? s);
+    subject.textContent = names.length ? names.join(" · ") : "";
+    subject.title = names.length ? `Looks like a ${names.join(" / ").toLowerCase()} document: suggestions favour its terms` : "";
+  };
+  showSubject();
 
   const refreshCount = () => {
     const n = reviewItems(result).length;
@@ -92,8 +102,9 @@ export function createUnderlines({ result: initial, save, checker, addWord }: Un
       const uncertain = w.review === "pending" && bucket !== "high";
       const corrected = w.review === "corrected";
       if (!uncertain && !corrected) continue;
+      const hint = uncertain && w.suggestions?.[0] ? `. Did you mean “${w.suggestions[0]}”?` : "";
       const label = uncertain
-        ? `Check “${w.ocrText}” (${LABEL[bucket].toLowerCase()} confidence, ${Math.round(w.scores.final * 100)}%)`
+        ? `Check “${w.ocrText}” (${LABEL[bucket].toLowerCase()} confidence, ${Math.round(w.scores.final * 100)}%)${hint}`
         : `Corrected: “${w.ocrText}” → “${currentText(w)}”`;
       const mark = h("button", {
         type: "button",
@@ -136,28 +147,39 @@ export function createUnderlines({ result: initial, save, checker, addWord }: Un
     const ok = h("button", { type: "submit", class: "btn btn-small btn-primary" }, "OK");
     const cancel = h("button", { type: "button", class: "btn btn-small" }, "Cancel");
     // For names and terms the word list doesn't know: never underline them again.
-    const learn = h("button", { type: "button", class: "btn btn-small fix-learn" }, "Add to dictionary");
+    const addBtn = h("button", { type: "button", class: "btn btn-small fix-learn" }, "Add to dictionary");
     const showLearn = () => {
       const c = checker?.();
-      learn.hidden = !addWord || !c || checkToken(input.value, c.dict) !== "unknown";
-      learn.textContent = `Add “${input.value.trim()}” to dictionary`;
+      addBtn.hidden = !addWord || !c || checkToken(input.value, c.dict) !== "unknown";
+      addBtn.textContent = `Add “${input.value.trim()}” to dictionary`;
     };
     input.addEventListener("input", showLearn);
-    const suggestions = word.alternatives.slice(0, 3).map((a) => {
-      const b = h("button", { type: "button", class: "btn btn-small" }, a);
-      b.addEventListener("click", () => ((input.value = a), input.focus()));
+    // Suggestions from the dictionary and context; Alt+1–3 or a click puts one in the box.
+    const suggestions = suggestionsFor(result, last, checker?.()).map((a, i) => {
+      const b = h("button", { type: "button", class: "btn btn-small fix-suggestion", title: `Alt+${i + 1}` }, a);
+      b.addEventListener("click", () => {
+        input.value = a;
+        showLearn();
+        input.focus();
+      });
       return b;
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.altKey && /^[1-3]$/.test(e.key)) {
+        e.preventDefault();
+        suggestions[Number(e.key) - 1]?.click();
+      }
     });
     const box = h(
       "form",
       { class: "fix-box", "aria-label": `Fix “${word.ocrText}”` },
       h("p", { class: "fix-read" }, `Read as “${word.ocrText}”`, h("span", { class: `bucket bucket-${bucket}` }, `${LABEL[bucket]} ${Math.round(word.scores.final * 100)}%`)),
       input,
-      suggestions.length ? h("div", { class: "fix-suggestions" }, ...suggestions) : null,
+      suggestions.length ? h("div", { class: "fix-suggestions", "aria-label": "Suggestions" }, h("span", { class: "fix-did" }, "Did you mean"), ...suggestions) : null,
       also,
       error,
-      h("div", { class: "fix-actions" }, learn, cancel, ok),
-      h("p", { class: "fix-hint" }, "Enter keeps what's typed · Esc cancels · Tab next · Shift+Tab previous"),
+      h("div", { class: "fix-actions" }, addBtn, cancel, ok),
+      h("p", { class: "fix-hint" }, "Enter keeps what's typed · Alt+1–3 picks a suggestion · Esc cancels · Tab next"),
     );
     // Under the word, kept inside the page.
     const top = mark.offsetTop + mark.offsetHeight + 6;
@@ -182,13 +204,17 @@ export function createUnderlines({ result: initial, save, checker, addWord }: Un
       try {
         if (learnWord && addWord) await addWord(text);
         const items = [{ page: pageIndex, wordId: word.id }, ...(also && alsoBox.checked ? same : [])];
+        // Learn from the fix first, so the re-check below already uses it.
+        const changed = items.map((it) => ({ it, seen: result.pages.find((p) => p.index === it.page)!.words.find((x) => x.id === it.wordId)!.ocrText }));
+        if (learn) await learn(changed.filter((c) => c.seen !== text).map((c) => ({ seen: c.seen, fixed: text, ...neighbours(result, c.it) })));
         const c = checker?.() ?? null;
-        let updated = applyFix(result, items, text, c?.dict);
+        let updated = applyFix(result, items, text, c);
         // A new dictionary word may appear anywhere: re-check the whole document.
-        if (learnWord && c) updated = rescore(updated, c.dict, c.key);
+        if (learnWord && c) updated = rescore(updated, c.dict, c.key, c.smart);
         if (!(await save(updated))) return void (error.textContent = "This document was deleted.");
         result = updated;
         refreshCount();
+        showSubject();
         const scroller = layer.closest<HTMLElement>(".viewer-scroll");
         redecorate();
         scroller?.focus();
@@ -209,7 +235,7 @@ export function createUnderlines({ result: initial, save, checker, addWord }: Un
       const text = read();
       if (text) void commit(text, false);
     });
-    learn.addEventListener("click", () => {
+    addBtn.addEventListener("click", () => {
       const text = read();
       if (text) void commit(text, true);
     });

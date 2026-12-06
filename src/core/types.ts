@@ -53,6 +53,8 @@ export interface Word {
   /** Other readings from the OCR engine or the verifier, best first. */
   alternatives: string[];
   correctedText?: string;
+  /** Likely corrections from the word checks (dictionary + context), best first. */
+  suggestions?: string[];
   scores: WordScores;
   review: ReviewStatus;
 }
@@ -133,6 +135,8 @@ export interface DocumentOcr {
   layout: string;
   /** Word checks (dictionary, patterns) that adjusted the scores; missing if none ran. */
   verify?: string;
+  /** Detected subjects, most likely first (e.g. ["legal"]). */
+  subjects?: string[];
   createdAt: string;
   pages: PageOcr[];
 }
@@ -147,4 +151,6 @@ export interface OcrSummary {
   meanConfidence: number;
   /** Logos, seals and signatures kept as original pixels (missing in results saved before layout existed). */
   graphics?: number;
+  /** Detected subjects, e.g. ["legal"]. */
+  subjects?: string[];
 }

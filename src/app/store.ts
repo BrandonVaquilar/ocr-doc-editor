@@ -16,6 +16,7 @@ import {
   type LibraryFolder,
 } from "../library/tree";
 import type { LibraryPersistence } from "../storage/libraryDb";
+import { emptyLearned, learnFix, type Learned } from "../verify/context";
 
 /**
  * App state. Every change is saved first and shown second, so what the user
@@ -29,13 +30,15 @@ export interface State {
   progress: Map<string, { done: number; total: number }>;
   /** Words the user added to the dictionary; they are never underlined. */
   userWords: ReadonlySet<string>;
+  /** What suggestions learned from the user's fixes. */
+  learned: Learned;
 }
 
 type Listener = (s: State) => void;
 export type EditOutcome = { ok: true } | { ok: false; error: EditError };
 
 export function createStore(persistence: LibraryPersistence) {
-  let state: State = { library: emptyLibrary(), files: new Map(), progress: new Map(), userWords: new Set() };
+  let state: State = { library: emptyLibrary(), files: new Map(), progress: new Map(), userWords: new Set(), learned: emptyLearned() };
   const listeners = new Set<Listener>();
   let queue: Promise<unknown> = Promise.resolve();
 
@@ -74,7 +77,8 @@ export function createStore(persistence: LibraryPersistence) {
       serial(async () => {
         const loaded = await persistence.load();
         const userWords = new Set(await persistence.loadUserWords());
-        set({ library: loaded.library, files: loaded.files, progress: new Map(), userWords });
+        const learned = (await persistence.loadLearned()) ?? emptyLearned();
+        set({ library: loaded.library, files: loaded.files, progress: new Map(), userWords, learned });
         return loaded;
       }),
     addPrepared: (p: Prepared) =>
@@ -132,6 +136,44 @@ export function createStore(persistence: LibraryPersistence) {
         if (!library) return false;
         await persistence.save(library, undefined, undefined, new Map([[id, next]]));
         set({ ...state, library });
+        return true;
+      }),
+    /** Learns from fixes the user made (see verify/context.ts). */
+    learnFixes: (fixes: readonly { seen: string; fixed: string; prev?: string; next?: string }[]) =>
+      serial(async () => {
+        const learned = fixes.reduce(learnFix, state.learned);
+        if (learned === state.learned) return;
+        await persistence.saveLearned(learned);
+        set({ ...state, learned });
+      }),
+    /** Merges a learned model from a backup (counts add up). */
+    mergeLearned: (other: Learned) =>
+      serial(async () => {
+        const add = (a: Record<string, number>, b: Record<string, number>) => {
+          const out = { ...a };
+          for (const [k, v] of Object.entries(b)) out[k] = (out[k] ?? 0) + v;
+          return out;
+        };
+        const l = state.learned;
+        const learned = { confusions: add(l.confusions, other.confusions), bigrams: add(l.bigrams, other.bigrams), fixes: add(l.fixes, other.fixes) };
+        await persistence.saveLearned(learned);
+        set({ ...state, learned });
+      }),
+    /** Forgets everything learned from fixes. */
+    resetLearned: () =>
+      serial(async () => {
+        const learned = emptyLearned();
+        await persistence.saveLearned(learned);
+        set({ ...state, learned });
+      }),
+    /** Removes words from the user's dictionary. True if any were there. */
+    removeUserWords: (words: readonly string[]) =>
+      serial(async () => {
+        const userWords = new Set(state.userWords);
+        for (const w of words) userWords.delete(w.trim().toLowerCase());
+        if (userWords.size === state.userWords.size) return false;
+        await persistence.saveUserWords([...userWords].sort());
+        set({ ...state, userWords });
         return true;
       }),
     /** Adds words to the user's dictionary (stored lowercase). True if any were new. */
