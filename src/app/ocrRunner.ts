@@ -1,10 +1,10 @@
 import { ENGINE_ID, createOcrEngine, type OcrEngine } from "../ocr/engine";
 import { PREPROCESS_ID } from "../ocr/preprocess";
-import { preprocessForOcr, stopPreprocessWorker, type Preprocessed } from "../ocr/preprocessClient";
+import { compareShapes, preprocessForOcr, releasePage, stopPreprocessWorker, type Preprocessed } from "../ocr/preprocessClient";
 import { LAYOUT_ID, dropWordsInPreserved, findPreservedRegions } from "../layout/preserved";
 import { rescoreDocument, scorePage, type Checker } from "../verify/lexical";
 import { createJobQueue, type JobContext } from "../ocr/queue";
-import type { DocumentOcr, PageOcr } from "../core/types";
+import type { DocumentOcr, Line, PageOcr, Word } from "../core/types";
 import { findDocument, walkDocuments } from "../library/tree";
 import { OCR_DPI, openPageSource, scaleForDpi } from "../render/pages";
 import type { Store } from "./store";
@@ -13,12 +13,18 @@ import type { Store } from "./store";
  * Background OCR: every document that isn't done is queued automatically,
  * including after a reload. Per page: render at 300 DPI, despeckle in a
  * worker, recognize with Tesseract, drop "words" read inside logos, seals and
- * signatures, then adjust scores with spelling and pattern checks. Results
+ * signatures, adjust scores with spelling and pattern checks, and draw the
+ * uncertain words' possible readings in the page's matched font to compare
+ * them with the scan. Then the whole document is scored with context. Results
  * are saved with the document.
  */
 export interface OcrRunnerDeps {
   createEngine: () => Promise<OcrEngine>;
-  preprocess: (image: ImageData) => Promise<Preprocessed>;
+  /** `keep` leaves the cleaned page in the worker for `shapes`. */
+  preprocess: (image: ImageData, keep: boolean) => Promise<Preprocessed>;
+  /** Render-and-compare on a kept page (fonts + readings of uncertain words); null skips it. */
+  shapes: ((page: number, lines: Line[], words: Word[]) => Promise<{ lines: Line[]; words: Word[] }>) | null;
+  release: (page: number) => void;
   /** Word checks (spelling, patterns, context); null runs OCR without them. */
   checks: () => Promise<Checker | null>;
   concurrency: number;
@@ -32,6 +38,8 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
   const d: OcrRunnerDeps = {
     createEngine: () => createOcrEngine(),
     preprocess: preprocessForOcr,
+    shapes: compareShapes,
+    release: releasePage,
     checks: async () => null,
     concurrency: defaultConcurrency(),
     idleMs: 30_000,
@@ -90,13 +98,29 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
         const image = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
         const { width, height } = canvas;
         canvas.width = canvas.height = 0; // free the canvas memory now
-        const { png, ink } = await d.preprocess(image);
-        const raw = await engine.recognize(png, `p${i}-`);
-        const preserved = findPreservedRegions(ink, raw.words, { width, height });
-        const kept = dropWordsInPreserved(raw.lines, raw.words, preserved);
-        const { lines } = kept;
-        const words = dict ? scorePage(kept.lines, kept.words, dict) : kept.words;
-        pages.push({ index: i, widthPx: width, heightPx: height, dpi: doc.docKind === "pdf" ? OCR_DPI : null, lines, words, preserved });
+        const shapes = checks && d.shapes;
+        const { png, ink, page } = await d.preprocess(image, !!shapes);
+        try {
+          const raw = await engine.recognize(png, `p${i}-`);
+          const preserved = findPreservedRegions(ink, raw.words, { width, height });
+          const kept = dropWordsInPreserved(raw.lines, raw.words, preserved);
+          let lines: Line[] = kept.lines;
+          let words: Word[] = dict ? scorePage(kept.lines, kept.words, dict) : kept.words;
+          if (shapes && checks) {
+            // Suggestions from the pages so far, then draw them in the page's font and compare with the scan.
+            const sofar = { docId: id, engine: ENGINE_ID, preprocess: PREPROCESS_ID, layout: LAYOUT_ID, createdAt: "", pages: [...pages, { index: i, widthPx: width, heightPx: height, dpi: null, lines, words, preserved }] };
+            const suggested = scorePage(lines, words, checks.dict, checks.smart?.(sofar));
+            const ev = await shapes(page, lines, suggested).catch((err: unknown) => (console.warn("Render-and-compare skipped for a page", err), null));
+            if (ev) {
+              const found = new Map(ev.words.map((w) => [w.id, w.shapes]));
+              lines = ev.lines;
+              words = words.map((w) => (found.get(w.id) ? { ...w, shapes: found.get(w.id) } : w));
+            }
+          }
+          pages.push({ index: i, widthPx: width, heightPx: height, dpi: doc.docKind === "pdf" ? OCR_DPI : null, lines, words, preserved });
+        } finally {
+          if (shapes) d.release(page);
+        }
         ctx.progress(i + 1, source.pageCount);
       }
       if (ctx.signal.aborted) return;

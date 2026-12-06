@@ -2,7 +2,7 @@ import { bucketFor } from "../../src/core/confidence";
 import { area, coveredBy, inflate, intersection } from "../../src/core/geometry";
 import type { BBox, PreservedRegion, Word } from "../../src/core/types";
 
-export interface TruthWord { text: string; line: number; bbox: BBox }
+export interface TruthWord { text: string; line: number; bbox: BBox; font?: { family: string; weight: number; italic: boolean; sizePx: number } }
 export interface TruthDoc {
   name: string;
   synthetic: true;

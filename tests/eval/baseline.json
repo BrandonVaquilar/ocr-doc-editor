@@ -6,6 +6,7 @@
     "minErrorRecall": 0.95,
     "maxFalseAlarms": 2,
     "minRightSuggestions": 0,
+    "minFontRight": 0.95,
     "minRegionRecall": 1,
     "maxWordsLost": 0
   },
@@ -16,6 +17,7 @@
     "minErrorRecall": 0.825,
     "maxFalseAlarms": 7,
     "minRightSuggestions": 6,
+    "minFontRight": 0.95,
     "minRegionRecall": 1,
     "maxWordsLost": 0
   },
@@ -26,6 +28,7 @@
     "minErrorRecall": 0.95,
     "maxFalseAlarms": 2,
     "minRightSuggestions": 0,
+    "minFontRight": 0.95,
     "minRegionRecall": 1,
     "maxWordsLost": 0
   },
@@ -36,6 +39,7 @@
     "minErrorRecall": 0.95,
     "maxFalseAlarms": 2,
     "minRightSuggestions": 0,
+    "minFontRight": 0.95,
     "minRegionRecall": 1,
     "maxWordsLost": 0
   }

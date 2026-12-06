@@ -162,12 +162,26 @@ export function scorePage<W extends Word>(lines: readonly Line[], words: readonl
       }
       if (final < 0.9) suggestions = r.suggestions.map((s) => s.text);
     }
-    const out: W = { ...w, scores: { ...w.scores, lexical, final } };
+    // The scan's pixels: a reading that matches the drawn page clearly better than OCR's goes first.
+    let render = w.scores.render;
+    if (w.shapes && w.review === "pending") {
+      const own = w.shapes[w.ocrText];
+      if (own !== undefined) render = own;
+      const alt = Object.entries(w.shapes).filter(([t]) => t !== w.ocrText).sort((a, b) => b[1] - a[1])[0];
+      if (own !== undefined && alt && alt[1] - own >= SHAPE_MARGIN) {
+        final = Math.min(final, 0.6);
+        suggestions = [alt[0], ...suggestions.filter((s) => s !== alt[0])].slice(0, 3);
+      }
+    }
+    const out: W = { ...w, scores: { ...w.scores, lexical, final, ...(render !== undefined ? { render } : {}) } };
     if (suggestions.length) out.suggestions = suggestions;
     else delete out.suggestions;
     return out;
   });
 }
+
+/** How much better (0–1 pixel match) another reading must look before it is suggested first. */
+export const SHAPE_MARGIN = 0.02;
 
 /** How much better (log scale) another word must fit before a real word is underlined. */
 const REAL_WORD_MARGIN = 2;

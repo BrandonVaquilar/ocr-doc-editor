@@ -130,7 +130,7 @@ test.describe("suggestions", () => {
     const problems = await watchProblems(page);
     page.on("dialog", (d) => d.accept());
     const fallbacks: string[] = [];
-    page.on("console", (m) => m.text().includes("Re-scoring in the background failed") && fallbacks.push(m.text()));
+    page.on("console", (m) => /Re-scoring in the background failed|Render-and-compare skipped/.test(m.text()) && fallbacks.push(m.text()));
     await page.goto("/");
     await page.locator("input[webkitdirectory]").setInputFiles(makeFolder("Scans", { "fax.png": "fixture:lease-mono-fax.png" }));
     await expect(chip(page)).toHaveText(/^\d+ to check$/, { timeout: 90_000 });
@@ -186,7 +186,7 @@ test.describe("suggestions", () => {
     await expect(dict.getByRole("status")).toHaveText("That isn't a learning file saved by this app.");
     await dict.getByRole("button", { name: "Close dictionary" }).click();
     await expect(dict).toHaveCount(0);
-    expect(fallbacks, "re-scoring runs in the verify worker").toEqual([]);
+    expect(fallbacks, "re-scoring and render-and-compare run in their workers").toEqual([]);
     expect(problems).toEqual([]);
   });
 });

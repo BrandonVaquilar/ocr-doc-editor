@@ -55,6 +55,11 @@ export interface Word {
   correctedText?: string;
   /** Likely corrections from the word checks (dictionary + context), best first. */
   suggestions?: string[];
+  /**
+   * How well each candidate reading, drawn in the line's font, matches the
+   * scan (0–1), e.g. { "due,": 0.81, "due.": 0.93 }. Only for uncertain words.
+   */
+  shapes?: Record<string, number>;
   scores: WordScores;
   review: ReviewStatus;
 }
