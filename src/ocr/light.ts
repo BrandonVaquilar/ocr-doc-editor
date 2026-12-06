@@ -8,6 +8,18 @@
 
 /** Paper brightness at every pixel: the light end of each block, smoothed and interpolated. */
 export function paperOf(lum: Float32Array, W: number, H: number, B: number): Float32Array {
+  const { grid, gw, gh } = paperGrid(lum, W, H, B);
+  return spread(grid, gw, gh, B, W, H);
+}
+
+interface Grid {
+  grid: Float32Array;
+  gw: number;
+  gh: number;
+}
+
+/** Paper brightness per block of B×B px: the light end of each block, smoothed. */
+function paperGrid(lum: Float32Array, W: number, H: number, B: number): Grid {
   const gw = Math.ceil(W / B), gh = Math.ceil(H / B);
   const grid = new Float32Array(gw * gh);
   const hist = new Uint32Array(64);
@@ -37,7 +49,12 @@ export function paperOf(lum: Float32Array, W: number, H: number, B: number): Flo
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) s += lifted[clamp(gy + dy, gh) * gw + clamp(gx + dx, gw)]!;
       smooth[gy * gw + gx] = Math.max(64, s / 9);
     }
-  // Bilinear between block centres.
+  return { grid: smooth, gw, gh };
+}
+
+/** Per-block values to every pixel, bilinear between block centres. */
+function spread(grid: Float32Array, gw: number, gh: number, B: number, W: number, H: number): Float32Array {
+  const smooth = grid;
   const out = new Float32Array(W * H);
   for (let y = 0; y < H; y++) {
     const fy = Math.max(0, Math.min(gh - 1, (y + 0.5) / B - 0.5));
@@ -67,27 +84,65 @@ const BRIGHT = 200, EVEN = 30;
 export function flattenLight(gray: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
   if (!width || !height) return gray;
   const lum = Float32Array.from(gray);
-  const paper = paperOf(lum, width, height, Math.max(32, Math.round(Math.min(width, height) / 40)));
-  const samples: number[] = [];
-  for (let p = 0; p < paper.length; p += 97) samples.push(paper[p]!);
-  samples.sort((a, b) => a - b);
-  const lo = samples[0]!, hi = samples[samples.length - 1]!;
+  const B = Math.max(32, Math.round(Math.min(width, height) / 40));
+  const g = paperGrid(lum, width, height, B);
+  const sorted = Float32Array.from(g.grid).sort();
+  const lo = sorted[0]!, hi = sorted[sorted.length - 1]!;
   if (lo >= BRIGHT && hi - lo <= EVEN) return gray;
-  // Areas far darker than the page's paper aren't paper (the table around a
-  // photographed page): they are left as they are, or their grain becomes "text".
-  const page = samples[Math.floor(samples.length * 0.95)]!;
+  const paper = spread(g.grid, g.gw, g.gh, B, width, height);
+  // Only the page itself is evened out: what isn't paper (the table around a
+  // photographed page) is left as it is, or its grain becomes "text".
+  const keep = spread(pageArea(g, sorted[Math.floor(sorted.length * 0.95)]!), g.gw, g.gh, B, width, height);
   const span = (HI - LO) * 255;
   for (let p = 0; p < gray.length; p++) {
-    const keep = Math.max(0, Math.min(1, (paper[p]! / page - NOT_PAPER) / BLEND));
-    if (!keep) continue;
+    const k = keep[p]!;
+    if (k <= 0) continue;
     const v = Math.min(255, (lum[p]! * 255) / paper[p]!);
     const flat = Math.max(0, Math.min(255, ((v - LO * 255) / span) * 255));
-    gray[p] = keep * flat + (1 - keep) * lum[p]!;
+    gray[p] = k * flat + (1 - k) * lum[p]!;
   }
   return gray;
 }
 
-/** Paper darker than this share of the page's paper isn't paper; between it and + BLEND, a mix. */
-const NOT_PAPER = 0.5, BLEND = 0.2;
+/** Blocks this close to the brightest paper start the page area… */
+const SEED = 0.9;
+/** …which grows into neighbours no darker than this share of the block before. */
+const STEP = 0.88;
+
+/**
+ * Which blocks are the page (1) and which aren't (0). The page grows out from
+ * its brightest paper through gradual changes only: a shadow fades smoothly
+ * across the paper and stays in; a table starts at a sharp edge and stays out.
+ */
+function pageArea({ grid, gw, gh }: Grid, page: number): Float32Array {
+  const mask = new Float32Array(grid.length);
+  const queue: number[] = [];
+  for (let i = 0; i < grid.length; i++)
+    if (grid[i]! >= SEED * page) {
+      mask[i] = 1;
+      queue.push(i);
+    }
+  while (queue.length) {
+    const i = queue.pop()!;
+    const x = i % gw, y = (i - x) / gw;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+      const n = ny * gw + nx;
+      if (!mask[n] && grid[n]! >= STEP * grid[i]!) {
+        mask[n] = 1;
+        queue.push(n);
+      }
+    }
+  }
+  // One block in from the edge: blocks straddling the page edge would brighten the table's grain beside it.
+  const inner = new Float32Array(mask.length);
+  for (let y = 0; y < gh; y++)
+    for (let x = 0; x < gw; x++) {
+      const i = y * gw + x;
+      inner[i] = mask[i] && mask[clamp(y - 1, gh) * gw + x] && mask[clamp(y + 1, gh) * gw + x] && mask[y * gw + clamp(x - 1, gw)] && mask[y * gw + clamp(x + 1, gw)] ? 1 : 0;
+    }
+  return inner;
+}
 
 const clamp = (v: number, n: number) => Math.max(0, Math.min(n - 1, v));
