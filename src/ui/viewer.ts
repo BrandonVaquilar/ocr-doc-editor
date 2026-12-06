@@ -1,0 +1,151 @@
+import type { DocumentKind } from "../library/classify";
+import type { PageSource } from "../render/pages";
+import { h } from "./dom";
+
+/**
+ * Page viewer in a native modal <dialog>: focus stays inside, Esc closes, and
+ * focus returns to the library afterwards. Pages are drawn at the screen's
+ * pixel density so text is sharp; zooming in scrolls, which also pans.
+ */
+export interface ViewerOptions {
+  name: string;
+  kind: DocumentKind;
+  source: Promise<PageSource>;
+}
+
+const ZOOM_STEPS = [25, 50, 75, 100, 125, 150, 200, 300, 400];
+
+export function openViewer({ name, kind, source }: ViewerOptions): HTMLDialogElement {
+  // 100% means real size: PDF points are 1/72 inch, CSS pixels 1/96 inch. Images show 1 pixel per CSS pixel.
+  const unitToCss = kind === "pdf" ? 96 / 72 : 1;
+
+  const title = h("h2", { class: "viewer-title" }, name);
+  const prev = h("button", { type: "button", class: "btn btn-small", "aria-label": "Previous page" }, "‹");
+  const next = h("button", { type: "button", class: "btn btn-small", "aria-label": "Next page" }, "›");
+  const pageLabel = h("span", { class: "viewer-page", "aria-live": "polite" }, "Loading…");
+  const zoomOut = h("button", { type: "button", class: "btn btn-small", "aria-label": "Zoom out" }, "−");
+  const zoomLabel = h("button", { type: "button", class: "btn btn-small viewer-zoom", title: "Fit to width" }, "Fit");
+  const zoomIn = h("button", { type: "button", class: "btn btn-small", "aria-label": "Zoom in" }, "+");
+  const close = h("button", { type: "button", class: "btn btn-small", "aria-label": "Close viewer" }, "Close");
+  const canvas = h("canvas", { class: "viewer-canvas", role: "img" });
+  const message = h("p", { class: "muted viewer-message" }, "Loading…");
+  const scroller = h("div", { class: "viewer-scroll", tabindex: "0" }, message, canvas);
+
+  const dialog = h(
+    "dialog",
+    { class: "viewer", "aria-label": `Viewer: ${name}` },
+    h("header", { class: "viewer-bar" }, title, h("div", { class: "viewer-controls" }, prev, pageLabel, next, zoomOut, zoomLabel, zoomIn, close)),
+    scroller,
+  );
+
+  let doc: PageSource | null = null;
+  let page = 0;
+  let zoom: number | "fit" = "fit";
+  let renderId = 0;
+
+  const setDisabled = () => {
+    prev.disabled = !doc || page === 0;
+    next.disabled = !doc || page >= doc.pageCount - 1;
+    zoomOut.disabled = zoomIn.disabled = zoomLabel.disabled = !doc;
+    // A focused button that becomes disabled drops focus out of the dialog; keep it on the page.
+    if (document.activeElement instanceof HTMLButtonElement && document.activeElement.disabled) scroller.focus();
+  };
+
+  async function draw() {
+    if (!doc) return;
+    const id = ++renderId;
+    const size = await doc.pageSize(page);
+    const fitPct = ((scroller.clientWidth - 32) / (size.width * unitToCss)) * 100;
+    const pct = zoom === "fit" ? Math.max(10, fitPct) : zoom;
+    const cssScale = (pct / 100) * unitToCss;
+    const off = document.createElement("canvas");
+    await doc.render(page, off, cssScale * (window.devicePixelRatio || 1));
+    if (id !== renderId) return; // a newer page or zoom was requested meanwhile
+    canvas.width = off.width;
+    canvas.height = off.height;
+    canvas.getContext("2d")!.drawImage(off, 0, 0);
+    canvas.style.width = `${Math.round(size.width * cssScale)}px`;
+    canvas.style.height = `${Math.round(size.height * cssScale)}px`;
+    canvas.setAttribute("aria-label", `Page ${page + 1} of ${doc.pageCount}`);
+    pageLabel.textContent = `Page ${page + 1} of ${doc.pageCount}`;
+    zoomLabel.textContent = zoom === "fit" ? "Fit" : `${Math.round(pct)}%`;
+    message.hidden = true;
+    setDisabled();
+  }
+
+  const go = (to: number) => {
+    if (!doc) return;
+    const target = Math.max(0, Math.min(doc.pageCount - 1, to));
+    if (target === page) return;
+    page = target;
+    scroller.scrollTop = 0;
+    void draw();
+  };
+  const currentPct = async () => {
+    if (zoom !== "fit" || !doc) return zoom === "fit" ? 100 : zoom;
+    const size = await doc.pageSize(page);
+    return ((scroller.clientWidth - 32) / (size.width * unitToCss)) * 100;
+  };
+  const step = async (dir: 1 | -1) => {
+    const pct = await currentPct();
+    const nextStep = dir > 0 ? ZOOM_STEPS.find((z) => z > pct + 1) : [...ZOOM_STEPS].reverse().find((z) => z < pct - 1);
+    zoom = nextStep ?? (dir > 0 ? ZOOM_STEPS.at(-1)! : ZOOM_STEPS[0]!);
+    void draw();
+  };
+
+  prev.addEventListener("click", () => go(page - 1));
+  next.addEventListener("click", () => go(page + 1));
+  zoomIn.addEventListener("click", () => void step(1));
+  zoomOut.addEventListener("click", () => void step(-1));
+  zoomLabel.addEventListener("click", () => {
+    zoom = "fit";
+    void draw();
+  });
+  close.addEventListener("click", () => dialog.close());
+  // On the document, not the dialog, so shortcuts work wherever focus is while the viewer is open.
+  const onKey = (e: KeyboardEvent) => {
+    if (!dialog.open || e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
+    // Zoomed in wider than the view: arrows pan (native scrolling); PageUp/PageDown still turn pages.
+    const pans = scroller.scrollWidth > scroller.clientWidth;
+    if (e.key === "PageDown" || (e.key === "ArrowRight" && !pans)) (e.preventDefault(), go(page + 1));
+    else if (e.key === "PageUp" || (e.key === "ArrowLeft" && !pans)) (e.preventDefault(), go(page - 1));
+    else if (e.key === "Home") (e.preventDefault(), go(0));
+    else if (e.key === "End") (e.preventDefault(), go((doc?.pageCount ?? 1) - 1));
+    else if (e.key === "+" || e.key === "=") (e.preventDefault(), void step(1));
+    else if (e.key === "-") (e.preventDefault(), void step(-1));
+    else if (e.key === "0") (e.preventDefault(), (zoom = "fit"), void draw());
+  };
+  document.addEventListener("keydown", onKey);
+  const onResize = () => zoom === "fit" && void draw();
+  window.addEventListener("resize", onResize);
+  dialog.addEventListener("close", () => {
+    window.removeEventListener("resize", onResize);
+    document.removeEventListener("keydown", onKey);
+    renderId++;
+    doc?.close();
+    dialog.remove();
+  });
+
+  setDisabled();
+  document.body.append(dialog);
+  dialog.showModal();
+  scroller.focus();
+
+  source.then(
+    (d) => {
+      doc = d;
+      if (!dialog.open) return d.close();
+      void draw().catch(showError);
+    },
+    showError,
+  );
+  function showError(err: unknown) {
+    console.error(err);
+    message.hidden = false;
+    message.textContent = "This document couldn't be displayed. The file may be damaged or password-protected.";
+    pageLabel.textContent = "";
+    canvas.hidden = true;
+  }
+
+  return dialog;
+}

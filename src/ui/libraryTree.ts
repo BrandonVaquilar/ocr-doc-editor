@@ -7,6 +7,7 @@ export interface TreeActions {
   move(path: string, toFolder: string): Promise<string | null>;
   remove(node: LibraryNode): Promise<void>;
   newFolder(parentPath: string): Promise<void>;
+  open(doc: Extract<LibraryNode, { kind: "document" }>): void;
 }
 
 const DRAG_TYPE = "application/x-ocr-library-path";
@@ -54,11 +55,17 @@ export function libraryTree(root: LibraryFolder, openPaths: Set<string>, actions
   function docRow(d: Extract<LibraryNode, { kind: "document" }>) {
     return [
       h("span", { class: `icon icon-${d.docKind}`, "aria-hidden": "true" }),
-      nameSpan(d),
+      openButton(d),
       h("span", { class: "meta" }, formatBytes(d.size)),
       h("span", { class: `status status-${d.status}` }, d.status),
       rowActions(d),
     ];
+  }
+
+  function openButton(d: Extract<LibraryNode, { kind: "document" }>) {
+    const b = h("button", { type: "button", class: "name open-doc", title: `Open ${d.path}` }, d.name);
+    b.addEventListener("click", () => actions.open(d));
+    return b;
   }
 
   function nameSpan(n: LibraryNode) {

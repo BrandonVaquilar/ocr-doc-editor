@@ -34,7 +34,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 
 ### Next up (in order)
 1. ~~Save the library in IndexedDB; rename, move and delete.~~ ✅ Done.
-2. **Render PDF pages** with pdf.js (300 DPI) and read EXIF orientation for photos; simple page viewer.
+2. ~~Render PDF pages and a page viewer.~~ ✅ Done.
 3. **Background OCR queue.** Uploading a folder starts OCR on every document in it, in a Web Worker pool, with live status in the tree and a resume after reload.
 4. **Upscale low-resolution scans before OCR,** checked against the fax fixture.
 5. **Layout: drop OCR "text" found inside logos, seals and signatures,** then the review stage MVP.
@@ -57,9 +57,11 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - ✅ Storage use is shown under the library ("Using 120 MB of about 10 GB"). It warns at 80%, and an import that wouldn't fit is refused up front with the sizes, instead of failing halfway.
 - ✅ **Backup and restore.** "Download backup" saves the whole library as a `.zip`: documents at their library paths (useful outside the app too) plus a manifest with each file's SHA-256 and every folder, including empty ones. To restore, drop the `.zip` back in: every file's hash is checked, and changed files are refused.
 - ✅ Any `.zip` can be uploaded: its documents are imported into a folder named after it. Limits: 5,000 files or 1 GB per zip, and paths inside can't escape the upload.
-- ⏳ Render PDF pages at 300 DPI with pdf.js; read EXIF orientation for photos.
+- ✅ PDFs and images open as pages (`src/render/`): pdf.js for PDFs, the browser's decoder for images, with EXIF orientation applied so phone photos are upright. Canvas sizes are capped to browser limits. `OCR_DPI` = 300 is ready for Phase 2.
+- ✅ All pdf.js files (worker, standard fonts, CMaps, ICC profiles, wasm) are served by the app, so the strict CSP holds. No XFA forms, and embedded PDF JavaScript is never run.
 - ⏳ Normalize: grayscale copy for analysis, deskew estimate. **Keep the original bitmap untouched.**
-- ⏳ Page viewer with zoom and pan.
+- ✅ Page viewer: click a document's name. Native modal dialog with page navigation, zoom (fit width, 25–400%), scrolling to pan, and keys ←/→, PageUp/PageDown, Home/End, +/−, 0 for fit, Esc to close. Sharp on high-DPI screens. Damaged or password-protected files show a clear message.
+- ⏳ Page thumbnails in the viewer, and the page count shown in the library.
 
 ### Phase 2: OCR ⏳
 - Tesseract.js in a Web Worker, with a progress bar and cancel button.
@@ -132,7 +134,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 | 2 | **Never destroy the original.** Edits are layers over the original bitmap; the project keeps the original file and its SHA-256 hash. | ✅ `core/types.ts` (`ocrText` never overwritten, read-only `originalImageKey`), `core/hash.ts` |
 | 3 | **Responsible use and audit trail.** Change log, "edited" marker on exports (on by default), provenance metadata, README statement. | ✅ `core/provenance.ts`; drawn into the PDF in Phase 8 |
 | 4 | **Font licensing.** Only OFL/Apache fonts, with license files; metric-compatible stand-ins instead of commercial fonts. | ✅ `public/fonts/`, `src/fonts/catalog.ts`, test checks every font has a license |
-| 5 | **Self-host OCR assets + strict CSP.** No CDN; pinned versions; allows an offline PWA later. | ✅ `scripts/copy-ocr-assets.mjs`, `src/ocr/assets.ts`, CSP in `vite.config.ts` |
+| 5 | **Self-host OCR assets + strict CSP.** No CDN; pinned versions; allows an offline PWA later. | ✅ `scripts/copy-assets.mjs`, `src/ocr/assets.ts`, CSP in `vite.config.ts` |
 | 6 | **Measure, then tune.** Set bucket thresholds from fixture metrics, not guesses. | ✅ harness; thresholds recalibrated in Phase 6 |
 | 7 | **Enforce module boundaries.** | ✅ `dependency-cruiser` (`pnpm lint:deps`, in CI) |
 | 8 | **Protect `main`.** PRs only, `check` + `Secret scan` required, no force-push or deletion. | ✅ ruleset "Protect main" |
@@ -157,6 +159,8 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 | 22 | **Optional password-protected backups** (AES-GCM via Web Crypto, key from the password with PBKDF2). Legal documents in a plain zip on a shared drive are a risk. | ⏳ Phase 8 |
 | 23 | **Stream large backups** to disk (File System Access API where available) instead of building the whole zip in memory, so libraries of several GB work. | ⏳ Phase 9 |
 | 24 | **Backup reminder:** after many changes, or if no backup has been made in 30 days, suggest one. Browser storage can be cleared by the user or the browser. | ⏳ Phase 1 |
+| 25 | **Render pages in a Web Worker** (OffscreenCanvas) and cache rendered pages, so big PDFs don't block the page and OCR doesn't render pages twice. | ⏳ Phase 2 |
+| 26 | **Password-protected PDFs:** ask for the password instead of only saying the file can't be shown. | ⏳ Phase 1 |
 
 ## Out of scope for v1
 - Accounts, cloud sync, collaboration.

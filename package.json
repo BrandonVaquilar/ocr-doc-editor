@@ -15,13 +15,13 @@
     "test": "vitest run",
     "prepare": "git config core.hooksPath .githooks || true",
     "secrets:check": "bash scripts/check-secrets.sh --all",
-    "ocr:assets": "node scripts/copy-ocr-assets.mjs",
-    "predev": "pnpm ocr:assets",
-    "prebuild": "pnpm ocr:assets",
+    "predev": "pnpm assets",
+    "prebuild": "pnpm assets",
     "lint:deps": "depcruise src --config .dependency-cruiser.cjs",
     "eval": "vitest run --config vitest.eval.config.ts",
     "fixtures": "node scripts/fixtures/generate.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "assets": "node scripts/copy-assets.mjs"
   },
   "devDependencies": {
     "@napi-rs/canvas": "^1.2.1",
@@ -31,6 +31,7 @@
     "dependency-cruiser": "^18.9.0",
     "fake-indexeddb": "^6.2.9",
     "happy-dom": "^21.0.4",
+    "pdf-lib": "^1.17.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
@@ -38,6 +39,7 @@
   "dependencies": {
     "@tesseract.js-data/eng": "^1.0.0",
     "fflate": "^0.8.3",
+    "pdfjs-dist": "^6.5.438",
     "tesseract.js": "^7.0.0",
     "tesseract.js-core": "^7.0.0"
   }

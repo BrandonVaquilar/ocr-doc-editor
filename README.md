@@ -47,6 +47,7 @@ src/
   core/          domain types, confidence buckets, hashing, audit trail (no DOM)
   library/       folder tree mirroring uploaded folders; rename, move, delete
   storage/       saves the library in IndexedDB
+  render/        PDF and image pages (pdf.js), drawn at any scale
   ingest/        collect files and nested folders; file → page bitmaps
   ocr/           Tesseract wrapper
   layout/        text vs preserved regions, line alignment
