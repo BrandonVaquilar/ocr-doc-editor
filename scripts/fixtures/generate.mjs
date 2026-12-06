@@ -4,7 +4,8 @@
 //   pnpm fixtures      writes tests/fixtures/<name>.png + <name>.truth.json
 //
 // Output is deterministic for a given font set and @napi-rs/canvas version.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
 import { FONT_CATALOG } from "../../src/fonts/catalog.ts";
 
@@ -231,3 +232,50 @@ mkdirSync(OUT, { recursive: true });
 makeDoc({ name: "lease-serif-clean", seed: 1, family: "Liberation Serif", sizePt: 11, preserved: ["logo", "rule", "signature"] });
 makeDoc({ name: "invoice-carlito-scan", seed: 2, family: "Carlito", sizePt: 10, preserved: ["logo", "rule", "seal"], degradeWith: { scale: 0.55, speckle: 0.004 } });
 makeDoc({ name: "lease-mono-fax", seed: 3, family: "Liberation Mono", sizePt: 10, preserved: ["rule", "signature", "seal"], degradeWith: { scale: 0.38, speckle: 0.012 } });
+
+// --- PDFs for the viewer and (later) PDF OCR ----------------------------------
+// Built with pdf-lib. A scanned PDF (page images) and a text PDF (real text in a
+// standard font, which pdf.js only renders if its self-hosted font data loads).
+
+const LETTER = [612, 792];
+// Fixed dates so the PDFs are byte-for-byte reproducible.
+const FIXED_DATE = new Date("2026-01-01T00:00:00Z");
+const stamp = (pdf, title) => {
+  pdf.setTitle(title);
+  pdf.setProducer("ocr-doc-editor fixtures");
+  pdf.setCreator("ocr-doc-editor fixtures");
+  pdf.setCreationDate(FIXED_DATE);
+  pdf.setModificationDate(FIXED_DATE);
+};
+
+async function scannedPdf() {
+  const pdf = await PDFDocument.create();
+  stamp(pdf, "Synthetic scanned document");
+  for (const name of ["lease-serif-clean", "invoice-carlito-scan"]) {
+    const png = await pdf.embedPng(readFileSync(`${OUT}/${name}.png`));
+    pdf.addPage(LETTER).drawImage(png, { x: 0, y: 0, width: LETTER[0], height: LETTER[1] });
+  }
+  writeFileSync(`${OUT}/scan-2-pages.pdf`, await pdf.save({ useObjectStreams: false }));
+  console.log("scan-2-pages.pdf: 2 image pages");
+}
+
+async function textPdf() {
+  const pdf = await PDFDocument.create();
+  stamp(pdf, "Synthetic text document");
+  const font = await pdf.embedFont(StandardFonts.TimesRoman);
+  const bold = await pdf.embedFont(StandardFonts.TimesRomanBold);
+  const page = pdf.addPage(LETTER);
+  page.drawText("Sample Notice", { x: 72, y: 700, size: 22, font: bold });
+  page.drawRectangle({ x: 72, y: 688, width: 468, height: 1.5, color: rgb(0.2, 0.2, 0.2) });
+  const rand = rng(7);
+  let y = 660;
+  for (let i = 0; i < 12; i++) {
+    page.drawText(sentence(rand, 9), { x: 72, y, size: 12, font });
+    y -= 20;
+  }
+  writeFileSync(`${OUT}/text-letter.pdf`, await pdf.save({ useObjectStreams: false }));
+  console.log("text-letter.pdf: 1 text page (Times)");
+}
+
+await scannedPdf();
+await textPdf();
