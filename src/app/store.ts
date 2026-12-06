@@ -1,3 +1,5 @@
+import type { DocumentOcr } from "../core/types";
+import { summarizeOcr } from "../core/ocrSummary";
 import type { Prepared } from "../ingest/importFiles";
 import {
   addDocuments,
@@ -8,7 +10,9 @@ import {
   removeNode,
   renameNode,
   type AddResult,
+  updateDocument,
   type EditError,
+  type LibraryDocument,
   type LibraryFolder,
 } from "../library/tree";
 import type { LibraryPersistence } from "../storage/libraryDb";
@@ -21,13 +25,15 @@ export interface State {
   library: LibraryFolder;
   /** Original file bytes by document id. Never modified. */
   files: Map<string, Blob>;
+  /** OCR progress of running documents (pages done / total). Not saved. */
+  progress: Map<string, { done: number; total: number }>;
 }
 
 type Listener = (s: State) => void;
 export type EditOutcome = { ok: true } | { ok: false; error: EditError };
 
 export function createStore(persistence: LibraryPersistence) {
-  let state: State = { library: emptyLibrary(), files: new Map() };
+  let state: State = { library: emptyLibrary(), files: new Map(), progress: new Map() };
   const listeners = new Set<Listener>();
   let queue: Promise<unknown> = Promise.resolve();
 
@@ -49,8 +55,9 @@ export function createStore(persistence: LibraryPersistence) {
     const removed = result.removedIds ?? [];
     await persistence.save(result.library, undefined, removed);
     const files = new Map(state.files);
-    for (const id of removed) files.delete(id);
-    set({ library: result.library, files });
+    const progress = new Map(state.progress);
+    for (const id of removed) (files.delete(id), progress.delete(id));
+    set({ library: result.library, files, progress });
     return { ok: true };
   }
 
@@ -64,7 +71,7 @@ export function createStore(persistence: LibraryPersistence) {
     init: () =>
       serial(async () => {
         const loaded = await persistence.load();
-        set({ library: loaded.library, files: loaded.files });
+        set({ library: loaded.library, files: loaded.files, progress: new Map() });
         return loaded;
       }),
     addPrepared: (p: Prepared) =>
@@ -72,13 +79,42 @@ export function createStore(persistence: LibraryPersistence) {
         const result = addDocuments(state.library, p.docs);
         const newFiles = new Map(result.added.map((d) => [d.id, p.files.get(d.id)!] as const));
         await persistence.save(result.library, newFiles);
-        set({ library: result.library, files: new Map([...state.files, ...newFiles]) });
+        set({ ...state, library: result.library, files: new Map([...state.files, ...newFiles]) });
         return result;
       }),
     rename: (path: string, name: string) => serial(() => applyEdit(renameNode(state.library, path, name))),
     move: (path: string, toFolder: string) => serial(() => applyEdit(moveNode(state.library, path, toFolder))),
     remove: (path: string) => serial(() => applyEdit(removeNode(state.library, path))),
     newFolder: (parent: string, name: string) => serial(() => applyEdit(createFolder(state.library, parent, name))),
+    /** Sets a document's OCR status. Ignored if the document was deleted meanwhile. */
+    setStatus: (id: string, patch: Partial<Pick<LibraryDocument, "status" | "error">>) =>
+      serial(async () => {
+        const library = updateDocument(state.library, id, patch);
+        if (!library) return false;
+        await persistence.save(library);
+        const progress = new Map(state.progress);
+        if (patch.status !== "processing") progress.delete(id);
+        set({ ...state, library, progress });
+        return true;
+      }),
+    /** Live OCR progress; shown in the tree, not saved. */
+    setProgress(id: string, done: number, total: number) {
+      const progress = new Map(state.progress);
+      progress.set(id, { done, total });
+      set({ ...state, progress });
+    },
+    /** Saves OCR results and marks the document ready, in one transaction. Dropped if the document was deleted. */
+    saveOcr: (result: DocumentOcr) =>
+      serial(async () => {
+        const library = updateDocument(state.library, result.docId, { status: "ready", ocr: summarizeOcr(result), error: undefined });
+        if (!library) return false;
+        await persistence.save(library, undefined, undefined, new Map([[result.docId, result]]));
+        const progress = new Map(state.progress);
+        progress.delete(result.docId);
+        set({ ...state, library, progress });
+        return true;
+      }),
+    loadOcr: (id: string) => persistence.loadOcr(id),
     /** Creates folders that don't exist yet (e.g. empty folders from a backup). */
     ensureFolders: (paths: readonly string[]) =>
       serial(async () => {
