@@ -44,10 +44,11 @@ test("on a phone: nothing runs off the screen, the viewer fits, words can be fix
   expect(b.width).toBe(viewport.width);
   expect(b.y + b.height).toBeLessThanOrEqual(viewport.height + 1);
   const before = await viewer.locator(".mark:not(.mark-corrected)").count();
-  await box.getByLabel("Correct text").fill("fixed");
+  await page.keyboard.type("fixed"); // replaces the word to check, selected in the line
   await box.getByRole("button", { name: "OK" }).tap();
   await expect(box).toHaveCount(0);
-  await expect(viewer.locator(".mark:not(.mark-corrected)")).toHaveCount(before - 1);
+  await expect.poll(() => viewer.locator(".mark:not(.mark-corrected)").count()).toBeLessThan(before);
+  await expect(viewer.locator('.mark-corrected[title*="→ “fixed”"]')).toHaveCount(1);
 
   // Pinch to zoom in: redrawn at a higher zoom, wider than the screen (pans by scrolling).
   const view = (await viewer.locator(".viewer-scroll").boundingBox())!;

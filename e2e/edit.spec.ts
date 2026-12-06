@@ -1,9 +1,10 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { makeFolder, watchProblems } from "./helpers";
 
-/** Sum of the canvas pixels under an element (a word), so changes on the page can be compared. */
-async function inkUnder(page: Page, el: Locator): Promise<number> {
-  const box = (await el.boundingBox())!;
+type Box = { x: number; y: number; width: number; height: number };
+
+/** Sum of the canvas pixels under a box on screen (a word or a line), so changes on the page can be compared. */
+async function inkAt(page: Page, b: Box): Promise<number> {
   return page.evaluate((b) => {
     const c = document.querySelector<HTMLCanvasElement>(".viewer-canvas")!;
     const r = c.getBoundingClientRect();
@@ -12,10 +13,10 @@ async function inkUnder(page: Page, el: Locator): Promise<number> {
     let s = 0;
     for (let i = 0; i < d.length; i += 4) s += d[i]! + d[i + 1]! + d[i + 2]!;
     return s;
-  }, box);
+  }, b);
 }
 
-test("edit any word: it is redrawn on the page, the rest stays the original scan, and edits can be undone", async ({ page }) => {
+test("edit a whole line: the changed word is redrawn, other lines stay the original scan, and edits can be undone", async ({ page }) => {
   test.setTimeout(120_000);
   const problems = await watchProblems(page);
   await page.goto("/");
@@ -26,49 +27,62 @@ test("edit any word: it is redrawn on the page, the rest stays the original scan
   const viewer = page.getByRole("dialog", { name: "Viewer: fax.png" });
   await expect(viewer.locator(".mark").first()).toBeVisible();
 
-  // Any word can be edited, not just underlined ones.
+  // Any line can be edited, not just ones with underlined words.
   await viewer.getByRole("button", { name: "Edit text" }).click();
-  const target = viewer.getByRole("button", { name: "Edit “tenant”" }).first();
-  const other = viewer.getByRole("button", { name: "Edit “landlord”" }).first();
+  const target = viewer.getByRole("button", { name: /^Edit line “.*\btenant\b/ }).first();
+  const other = viewer.getByRole("button", { name: /^Edit line “.*\blandlord\b/ }).first();
   await expect(target).toBeVisible();
-  const before = await inkUnder(page, target);
-  const otherBefore = await inkUnder(page, other);
+  const lineBox = (await target.boundingBox())!;
+  const otherBox = (await other.boundingBox())!;
+  const before = await inkAt(page, lineBox);
+  const otherBefore = await inkAt(page, otherBox);
 
   await target.click();
-  const input = viewer.locator(".fix-box").getByLabel("Correct text");
-  await input.fill("Lessee");
+  const input = viewer.locator(".fix-box").getByLabel("Line text");
+  const text = await input.inputValue();
+  expect(text).toMatch(/\btenant\b/);
+  await input.fill(text.replace(/\btenant\b/, "Lessee"));
   await input.press("Enter");
   const word = viewer.locator('.mark-corrected[title*="→ “Lessee”"]').first();
   await expect(word).toBeVisible();
+  await expect(viewer.locator(".mark-corrected")).toHaveCount(1); // only the changed word, not the whole line
 
-  // The word's pixels changed; another word's didn't.
-  await expect.poll(() => inkUnder(page, word)).not.toBe(before);
-  expect(await inkUnder(page, other)).toBe(otherBefore);
-  const edited = await inkUnder(page, word);
+  // The line's pixels changed; another line's didn't.
+  await expect.poll(() => inkAt(page, lineBox)).not.toBe(before);
+  expect(await inkAt(page, otherBox)).toBe(otherBefore);
+  const edited = await inkAt(page, lineBox);
 
   // "Show original" shows the untouched scan, and back.
   await viewer.getByRole("button", { name: "Show original" }).click();
-  await expect.poll(() => inkUnder(page, word)).toBe(before);
+  await expect.poll(() => inkAt(page, lineBox)).toBe(before);
   await viewer.getByRole("button", { name: "Show original" }).click();
-  await expect.poll(() => inkUnder(page, word)).toBe(edited);
+  await expect.poll(() => inkAt(page, lineBox)).toBe(edited);
 
   // Undo / redo, with buttons and keys.
   await viewer.getByRole("button", { name: "Undo" }).click();
   await expect(viewer.locator('.mark-corrected[title*="→ “Lessee”"]')).toHaveCount(0);
-  await expect.poll(() => inkUnder(page, target)).toBe(before);
+  await expect.poll(() => inkAt(page, lineBox)).toBe(before);
   await viewer.locator(".viewer-scroll").focus();
   await page.keyboard.press("Control+Shift+Z");
   await expect(word).toBeVisible();
-  await expect.poll(() => inkUnder(page, word)).toBe(edited);
+  await expect.poll(() => inkAt(page, lineBox)).toBe(edited);
   await page.keyboard.press("Control+Z");
   await expect(viewer.locator('.mark-corrected[title*="→ “Lessee”"]')).toHaveCount(0);
   await page.keyboard.press("Control+Y");
   await expect(word).toBeVisible();
 
+  // Removing a word closes up the line.
+  await viewer.getByRole("button", { name: /^Edit line “.*\bLessee\b/ }).first().click();
+  await input.fill((await input.inputValue()).replace(/\s*\bLessee\b/, ""));
+  await input.press("Enter");
+  await expect(viewer.locator(".mark-corrected[title*='→ “”']")).toHaveCount(1);
+  await expect(viewer.getByRole("button", { name: /^Edit line “.*\bLessee\b/ })).toHaveCount(0);
+  await page.keyboard.press("Control+Z");
+
   // Saved: still edited after closing and reopening.
   await viewer.getByRole("button", { name: "Close viewer" }).click();
   await chip.click();
   await expect(viewer.locator('.mark-corrected[title*="→ “Lessee”"]')).toHaveCount(1);
-  await expect.poll(() => inkUnder(page, viewer.locator('.mark-corrected[title*="→ “Lessee”"]'))).toBe(edited);
+  await expect.poll(() => inkAt(page, lineBox)).toBe(edited);
   expect(problems).toEqual([]);
 });
