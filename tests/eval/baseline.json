@@ -7,6 +7,8 @@
     "maxFalseAlarms": 2,
     "minRightSuggestions": 0,
     "minFontRight": 0.95,
+    "maxBaselineErrorPx": 2,
+    "maxXHeightErrorPx": 2,
     "minRegionRecall": 1,
     "maxWordsLost": 0
   },
@@ -18,6 +20,8 @@
     "maxFalseAlarms": 7,
     "minRightSuggestions": 6,
     "minFontRight": 0.95,
+    "maxBaselineErrorPx": 2.3,
+    "maxXHeightErrorPx": 2,
     "minRegionRecall": 1,
     "maxWordsLost": 0
   },
@@ -29,6 +33,8 @@
     "maxFalseAlarms": 2,
     "minRightSuggestions": 0,
     "minFontRight": 0.95,
+    "maxBaselineErrorPx": 2,
+    "maxXHeightErrorPx": 2,
     "minRegionRecall": 1,
     "maxWordsLost": 0
   },
@@ -40,6 +46,8 @@
     "maxFalseAlarms": 2,
     "minRightSuggestions": 0,
     "minFontRight": 0.95,
+    "maxBaselineErrorPx": 2,
+    "maxXHeightErrorPx": 2,
     "minRegionRecall": 1,
     "maxWordsLost": 0
   }

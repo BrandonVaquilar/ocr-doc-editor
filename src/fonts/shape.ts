@@ -1,4 +1,5 @@
 import type { BBox, FontMatch, Line, Word } from "../core/types";
+import { hasDescender } from "../core/glyphs";
 import { FONT_CATALOG } from "./catalog";
 
 /**
@@ -144,11 +145,10 @@ export function similarity(scan: Mask, drawn: Mask, shiftY = SHIFT): number {
 // ---------------------------------------------------------------------------
 // Line geometry
 
-const DESCENDS = /[gjpqyQ,;()[\]{}]/;
 
 /** The line's baseline: the bottom of its words that have no descenders (median), else of all words. */
 export function baselineOf(words: readonly Word[]): number {
-  const flat = words.filter((w) => !DESCENDS.test(w.ocrText)).map((w) => w.bbox.y + w.bbox.height);
+  const flat = words.filter((w) => !hasDescender(w.ocrText)).map((w) => w.bbox.y + w.bbox.height);
   const all = flat.length ? flat : words.map((w) => w.bbox.y + w.bbox.height);
   return median(all);
 }
@@ -408,3 +408,13 @@ export function canvasRenderer(newContext: (width: number, height: number) => Co
 
 /** Registered name of a face, e.g. "Liberation Serif 700". */
 export const faceName = (f: FaceId) => `${f.family} ${f.weight}${f.italic ? "i" : ""}`;
+
+/**
+ * x-height and cap height (px above the baseline) of a line's matched font,
+ * measured by drawing "x" and "H".
+ */
+export function fontMetrics(render: TextRenderer, font: FontMatch): { xHeight: number; capHeight: number } | null {
+  const face: FaceId = { family: font.family, weight: font.weight >= 600 ? 700 : 400, italic: font.italic };
+  const x = render("x", face, font.sizePx), H = render("H", face, font.sizePx);
+  return x && H ? { xHeight: x.baseline, capHeight: H.baseline } : null;
+}

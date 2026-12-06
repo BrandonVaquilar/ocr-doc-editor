@@ -10,6 +10,8 @@ import { createCanvas, GlobalFonts, loadImage } from "@napi-rs/canvas";
 import { FONT_CATALOG } from "../../src/fonts/catalog";
 import { canvasRenderer, faceName, type Context2D } from "../../src/fonts/shape";
 import { shapeEvidence } from "../../src/verify/readings";
+import { alignLines, baselineAt } from "../../src/layout/alignment";
+import { fontMetrics } from "../../src/fonts/shape";
 import { createWorker, type Worker } from "tesseract.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fromTesseract, type TesseractPage } from "../../src/ocr/fromTesseract";
@@ -26,7 +28,7 @@ const FIXTURES = "tests/fixtures";
 const BASELINE = "tests/eval/baseline.json";
 const SLACK = { rate: 0.02, share: 0.05 };
 
-interface Limits { maxCer: number; maxWer: number; minHighPrecision: number; minErrorRecall: number; maxFalseAlarms: number; minRightSuggestions: number; minFontRight: number; minRegionRecall: number; maxWordsLost: number }
+interface Limits { maxCer: number; maxWer: number; minHighPrecision: number; minErrorRecall: number; maxFalseAlarms: number; minRightSuggestions: number; minFontRight: number; maxBaselineErrorPx: number; maxXHeightErrorPx: number; minRegionRecall: number; maxWordsLost: number }
 type Baseline = Record<string, Limits>;
 
 const require = createRequire(import.meta.url);
@@ -82,7 +84,7 @@ describe.each(names)("%s", (name) => {
     const t0 = performance.now();
     if (shapesOn) {
       const ev = shapeEvidence({ gray, width: img.width, height: img.height }, lines, smart ? scorePage(lines, plain, dict, smart.ctx) : plain, render);
-      lines = ev.lines;
+      lines = alignLines(ev.lines, ev.words, (l) => (l.font ? fontMetrics(render, l.font) : null));
       plain = ev.words.map((w, i) => ({ ...plain[i]!, ...(w.shapes ? { shapes: w.shapes } : {}) }));
       smart = smartOn ? smartContext([{ lines, words: plain }], inputs) : null;
     }
@@ -98,6 +100,24 @@ describe.each(names)("%s", (name) => {
       if (font && font.family === t.font?.family) fontRight++;
     }
     const fontAccuracy = fontTotal ? fontRight / fontTotal : 0;
+    if (!shapesOn) lines = alignLines(lines, words);
+    // Alignment: baseline error (px) at each matched word, vs the baseline the fixture drew it on.
+    const baseErr: number[] = [], xErr: number[] = [];
+    for (const t of truth.words) {
+      const w = words.find((x) => iou(t.bbox, x.bbox) > 0.3);
+      const line = w && lines.find((l) => l.id === w.lineId);
+      const y = line && baselineAt(line, w!.bbox.x + w!.bbox.width / 2);
+      const truthY = truth.lines?.[t.line]?.baselineY;
+      if (y != null && truthY != null) baseErr.push(Math.abs(y - truthY));
+      // x-height: the true font's "x" at the true size.
+      const tf = t.font;
+      const xTrue = tf && render("x", { family: tf.family, weight: tf.weight >= 600 ? 700 : 400, italic: tf.italic }, tf.sizePx)?.baseline;
+      if (line?.alignment && xTrue) xErr.push(Math.abs(line.alignment.xHeight - xTrue));
+    }
+    xErr.sort((a, b) => a - b);
+    const xHeightP95 = xErr.length ? xErr[Math.floor(xErr.length * 0.95)]! : 0;
+    baseErr.sort((a, b) => a - b);
+    const baselineP95 = baseErr.length ? baseErr[Math.floor(baseErr.length * 0.95)]! : 0;
     const suggested = words.filter((w) => w.suggestions?.length);
     const fixedBySuggestion = suggested.filter((w) => {
       const t = truth.words.find((tw) => iou(tw.bbox, w.bbox) > 0.3);
@@ -121,7 +141,7 @@ describe.each(names)("%s", (name) => {
         `auto-accepted ${(m.autoAccepted * 100).toFixed(0)}% (correct ${(m.highPrecision * 100).toFixed(0)}%)  errors flagged ${(m.errorRecall * 100).toFixed(0)}% ` +
         `(${m.wrongWords} wrong, ${fixedBySuggestion} with the right fix as top suggestion)  right words underlined ${m.falseAlarms}  subjects ${smart?.subjects.join("+") || "-"}  logo/seal leaks ${m.preservedLeaks}  ` +
         `regions found ${m.regionsFound}/${truth.preserved.length} (+${m.extraRegions} extra)  words lost ${m.wordsLost}  ` +
-        `font right ${(fontAccuracy * 100).toFixed(0)}% (${shapeMs.toFixed(0)} ms)`,
+        `font right ${(fontAccuracy * 100).toFixed(0)}% (${shapeMs.toFixed(0)} ms)  baseline error p95 ${baselineP95.toFixed(1)} px  x-height error p95 ${xHeightP95.toFixed(1)} px`,
     );
 
     nextBaseline[name] = {
@@ -132,6 +152,8 @@ describe.each(names)("%s", (name) => {
       maxFalseAlarms: m.falseAlarms + 2,
       minRightSuggestions: fixedBySuggestion,
       minFontRight: shapesOn ? +Math.max(0, fontAccuracy - SLACK.share).toFixed(3) : 0,
+      maxBaselineErrorPx: +Math.max(2, baselineP95 + 0.5).toFixed(1),
+      maxXHeightErrorPx: +Math.max(2, xHeightP95 + 0.5).toFixed(1),
       minRegionRecall: m.regionRecall,
       maxWordsLost: m.wordsLost,
     };
@@ -146,6 +168,8 @@ describe.each(names)("%s", (name) => {
     expect(m.falseAlarms, "correct words underlined for checking").toBeLessThanOrEqual(limits!.maxFalseAlarms);
     if (smartOn) expect(fixedBySuggestion, "errors whose top suggestion is the right word").toBeGreaterThanOrEqual(limits!.minRightSuggestions);
     if (shapesOn) expect(fontAccuracy, "words whose line got the right font family").toBeGreaterThanOrEqual(limits!.minFontRight ?? 0);
+    expect(baselineP95, "95th-percentile baseline error (px)").toBeLessThanOrEqual(limits!.maxBaselineErrorPx ?? Infinity);
+    expect(xHeightP95, "95th-percentile x-height error (px)").toBeLessThanOrEqual(limits!.maxXHeightErrorPx ?? Infinity);
     expect(m.preservedLeaks, "OCR words left inside logos, seals or signatures").toBe(0);
     expect(m.regionRecall).toBeGreaterThanOrEqual(limits!.minRegionRecall);
     expect(m.wordsLost, "real words dropped as if they were graphics").toBeLessThanOrEqual(limits!.maxWordsLost);

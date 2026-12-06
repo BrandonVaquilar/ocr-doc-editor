@@ -2,6 +2,7 @@ import { ENGINE_ID, createOcrEngine, type OcrEngine } from "../ocr/engine";
 import { PREPROCESS_ID } from "../ocr/preprocess";
 import { compareShapes, preprocessForOcr, releasePage, stopPreprocessWorker, type Preprocessed } from "../ocr/preprocessClient";
 import { LAYOUT_ID, dropWordsInPreserved, findPreservedRegions } from "../layout/preserved";
+import { alignLines } from "../layout/alignment";
 import { rescoreDocument, scorePage, type Checker } from "../verify/lexical";
 import { createJobQueue, type JobContext } from "../ocr/queue";
 import type { DocumentOcr, Line, PageOcr, Word } from "../core/types";
@@ -98,18 +99,19 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
         const image = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
         const { width, height } = canvas;
         canvas.width = canvas.height = 0; // free the canvas memory now
-        const shapes = checks && d.shapes;
+        const shapes = d.shapes;
         const { png, ink, page } = await d.preprocess(image, !!shapes);
         try {
           const raw = await engine.recognize(png, `p${i}-`);
           const preserved = findPreservedRegions(ink, raw.words, { width, height });
           const kept = dropWordsInPreserved(raw.lines, raw.words, preserved);
-          let lines: Line[] = kept.lines;
+          let lines: Line[] = alignLines(kept.lines, kept.words); // from the word boxes; refined with the font below
           let words: Word[] = dict ? scorePage(kept.lines, kept.words, dict) : kept.words;
-          if (shapes && checks) {
-            // Suggestions from the pages so far, then draw them in the page's font and compare with the scan.
+          if (shapes) {
+            // Suggestions from the pages so far, then match the page's font, align its lines, and
+            // draw the suggestions in that font to compare them with the scan.
             const sofar = { docId: id, engine: ENGINE_ID, preprocess: PREPROCESS_ID, layout: LAYOUT_ID, createdAt: "", pages: [...pages, { index: i, widthPx: width, heightPx: height, dpi: null, lines, words, preserved }] };
-            const suggested = scorePage(lines, words, checks.dict, checks.smart?.(sofar));
+            const suggested = checks ? scorePage(lines, words, checks.dict, checks.smart?.(sofar)) : words;
             const ev = await shapes(page, lines, suggested).catch((err: unknown) => (console.warn("Render-and-compare skipped for a page", err), null));
             if (ev) {
               const found = new Map(ev.words.map((w) => [w.id, w.shapes]));

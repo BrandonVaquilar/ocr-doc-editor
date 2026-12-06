@@ -1,7 +1,8 @@
 /// <reference lib="webworker" />
 import type { Line, Word } from "../core/types";
 import { FONT_CATALOG } from "../fonts/catalog";
-import { canvasRenderer, faceName, MATCH_FACES, type Context2D, type TextRenderer } from "../fonts/shape";
+import { canvasRenderer, faceName, fontMetrics, MATCH_FACES, type Context2D, type TextRenderer } from "../fonts/shape";
+import { alignLines } from "../layout/alignment";
 import { inkComponents, type InkComponent } from "../layout/components";
 import { cleanGray, grayToRgba } from "../ocr/preprocess";
 import { shapeEvidence } from "../verify/readings";
@@ -13,8 +14,9 @@ import { shapeEvidence } from "../verify/readings";
  * seals and signatures.
  *
  * With `keep`, the cleaned page stays here until a "shape" request (or
- * "release"): once OCR has read the page, its fonts are matched and the
- * uncertain words' readings are drawn and compared with it (render-and-compare).
+ * "release"): once OCR has read the page, its fonts are matched, its lines
+ * aligned, and the uncertain words' readings are drawn and compared with it
+ * (render-and-compare).
  */
 export type PreprocessRequest =
   | { kind: "prepare"; id: number; rgba: ArrayBuffer; width: number; height: number; keep: boolean }
@@ -60,7 +62,9 @@ self.onmessage = async (e: MessageEvent<PreprocessRequest>) => {
       if (!page) throw new Error("page no longer kept");
       const render = await loadFonts(m.baseUrl);
       const out = shapeEvidence(page, m.lines, m.words, render);
-      return post({ id: m.id, lines: out.lines, words: out.words });
+      // Line heights from the matched font (more exact than word boxes on a noisy scan).
+      const lines = alignLines(out.lines, out.words, (l) => (l.font ? fontMetrics(render, l.font) : null));
+      return post({ id: m.id, lines, words: out.words });
     }
     const { id, rgba, width, height, keep } = m;
     const gray = cleanGray(new Uint8ClampedArray(rgba), width, height);
