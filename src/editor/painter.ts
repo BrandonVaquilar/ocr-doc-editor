@@ -1,4 +1,5 @@
-import type { FontMatch, PageOcr } from "../core/types";
+import type { FontMatch, PageLook, PageOcr } from "../core/types";
+import { cleanImage } from "./clean";
 import { faceFile } from "../fonts/catalog";
 import { faceName } from "../fonts/shape";
 import { planEdits, sampleColors, type LinePlan } from "./patch";
@@ -39,8 +40,17 @@ export function createPainter(baseUrl: string = document.baseURI) {
     return m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
   };
 
-  /** Paints the page's edits; `canvas` holds the original page drawn at any scale. */
-  async function paint(page: PageOcr, canvas: HTMLCanvasElement): Promise<void> {
+  /**
+   * Draws the page as the user set it up: edits first (on the page as
+   * scanned), then the look (clean up). `canvas` holds the original page
+   * drawn at any scale.
+   */
+  async function paint(page: PageOcr, canvas: HTMLCanvasElement, look: PageLook & { edits?: boolean } = {}): Promise<void> {
+    if (look.edits !== false) await paintEdits(page, canvas);
+    if (look.clean) cleanCanvas(page, canvas);
+  }
+
+  async function paintEdits(page: PageOcr, canvas: HTMLCanvasElement): Promise<void> {
     if (!page.words.some((w) => w.correctedText !== undefined && w.correctedText !== w.ocrText)) return;
     const fonts = [...new Set(page.lines.map((l) => l.font).filter((f): f is FontMatch => !!f))];
     await Promise.all([...fonts.map(ensureFont), ensureFont({ family: "Liberation Sans", weight: 400, italic: false, sizePx: 10, score: 0 })]);
@@ -58,6 +68,20 @@ export function createPainter(baseUrl: string = document.baseURI) {
   }
 
   return { paint, ensureFont };
+}
+
+/** Kinds of preserved region that stay exactly as scanned (frames and rules may surround text, which is cleaned). */
+const UNTOUCHED = new Set(["logo", "seal", "stamp", "signature", "graphic"]);
+
+function cleanCanvas(page: PageOcr, canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+  const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  cleanImage(img, {
+    scale: canvas.width / page.widthPx,
+    words: page.words.map((w) => w.bbox),
+    keep: page.preserved.filter((r) => UNTOUCHED.has(r.kind)).map((r) => r.bbox),
+  });
+  ctx.putImageData(img, 0, 0);
 }
 
 function paintLine(ctx: CanvasRenderingContext2D, original: HTMLCanvasElement, plan: LinePlan, scale: number, sampleAt: { x: number; y: number; width: number; height: number }) {

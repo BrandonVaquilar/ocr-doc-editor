@@ -55,9 +55,10 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
   const subject = h("span", { class: "check-subject" });
   const editBtn = h("button", { type: "button", class: "btn btn-small", "aria-pressed": "false", title: "Click any word to change it" }, "Edit text");
   const originalBtn = h("button", { type: "button", class: "btn btn-small", "aria-pressed": "false", title: "Show the scan without your edits" }, "Show original");
+  const cleanBtn = h("button", { type: "button", class: "btn btn-small", "aria-pressed": String(!!initial.look?.clean), title: "Remove static and background shading (logos, seals and signatures stay as scanned)" }, "Clean up");
   const undoBtn = h("button", { type: "button", class: "btn btn-small", title: "Undo (Ctrl+Z)", "aria-label": "Undo" }, "↶");
   const redoBtn = h("button", { type: "button", class: "btn btn-small", title: "Redo (Ctrl+Shift+Z)", "aria-label": "Redo" }, "↷");
-  const tools = h("div", { class: "check-tools" }, subject, count, prevBtn, nextBtn, toggle, editBtn, originalBtn, undoBtn, redoBtn);
+  const tools = h("div", { class: "check-tools" }, subject, count, prevBtn, nextBtn, toggle, editBtn, cleanBtn, originalBtn, undoBtn, redoBtn);
   const refreshHistory = () => {
     undoBtn.disabled = history.length === 0;
     redoBtn.disabled = future.length === 0;
@@ -92,12 +93,22 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
     repaint();
   });
 
+  /** Page look (clean up): saved with the document, not part of Undo/Redo. */
+  cleanBtn.addEventListener("click", async () => {
+    const updated = { ...result, look: { ...result.look, clean: !result.look?.clean } };
+    if (!(await save(updated))) return;
+    result = updated;
+    cleanBtn.setAttribute("aria-pressed", String(!!result.look?.clean));
+    repaint();
+  });
+
   /** Moves between versions (Undo/Redo); the version shown is saved. */
   async function travel(from: DocumentOcr[], to: DocumentOcr[]) {
-    const target = from.pop();
-    if (!target) return;
+    const popped = from.pop();
+    if (!popped) return;
+    const target = { ...popped, look: result.look }; // the page look isn't undone
     if (!(await save(target))) {
-      from.push(target);
+      from.push(popped);
       return;
     }
     to.push(result);
