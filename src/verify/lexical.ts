@@ -1,4 +1,4 @@
-import type { Line, Word } from "../core/types";
+import type { DocumentOcr, Line, Word } from "../core/types";
 
 /**
  * Checks that make OCR confidence more honest, like a spell checker:
@@ -19,18 +19,21 @@ export type Verdict =
   | "suspicious" // letters mixed into digits, impossible date, malformed amount
   | "neutral"; // punctuation, single letters, codes we can't judge
 
-export interface Dictionary {
-  has(word: string): boolean;
-}
+export type { Dictionary } from "./text";
+import type { Dictionary } from "./text";
 
-/** The checks in effect: dictionary (with the user's words) and its key. */
+/** The checks in effect: dictionary (with the user's words), its key, and context suggestions. */
 export interface Checker {
   dict: Dictionary;
   key: string;
+  /** Builds the context for one document (its own words, the user's fixes, its subject). */
+  smart?: (result: DocumentOcr) => SmartContext;
 }
 
-/** Word without surrounding quotes and punctuation, for lookups. */
-export const core = (text: string): string => text.replace(/^[^\p{L}\p{N}$€£]+|[^\p{L}\p{N}%]+$/gu, "");
+import { suggest, type SmartContext } from "./suggest";
+import { core } from "./text";
+
+export { core };
 
 const DATE_PATTERNS: [RegExp, (m: RegExpMatchArray) => [number, number, number]][] = [
   [/^(\d{4})-(\d{1,2})-(\d{1,2})$/, (m) => [+m[1]!, +m[2]!, +m[3]!]],
@@ -113,14 +116,40 @@ export function sentenceCaseIssues(ordered: readonly Word[]): Set<string> {
  * answer; only pending words' scores change. Safe to run again after a fix,
  * which is how neighbours of a corrected word get re-checked.
  */
-export function scorePage<W extends Word>(lines: readonly Line[], words: readonly W[], dict: Dictionary): W[] {
-  const caseIssues = sentenceCaseIssues(readingOrder(lines, words));
+export function scorePage<W extends Word>(lines: readonly Line[], words: readonly W[], dict: Dictionary, smart?: SmartContext): W[] {
+  const ordered = readingOrder(lines, words);
+  const caseIssues = sentenceCaseIssues(ordered);
+  const around = new Map<string, [string | undefined, string | undefined]>();
+  const text = (w?: Word) => w && (w.correctedText ?? w.ocrText);
+  ordered.forEach((w, i) => around.set(w.id, [text(ordered[i - 1]), text(ordered[i + 1])]));
   return words.map((w) => {
-    const { lexical, final } = combine(w.scores.ocr, checkToken(w.ocrText, dict));
-    const capped = caseIssues.has(w.id) ? Math.min(final, 0.85) : final;
-    return { ...w, scores: { ...w.scores, lexical, final: capped } };
+    const verdict = checkToken(w.ocrText, dict);
+    let { lexical, final } = combine(w.scores.ocr, verdict);
+    if (caseIssues.has(w.id)) final = Math.min(final, 0.85);
+    let suggestions: string[] = [];
+    // Context: suggestions for doubtful words, and real words that don't fit ("form" where "from" belongs).
+    const doubtful = final < 0.9;
+    const realWordCheck = verdict === "dictionary" && w.scores.ocr < 0.97;
+    if (smart && w.review === "pending" && (doubtful || realWordCheck) && (verdict === "unknown" || verdict === "dictionary" || verdict === "suspicious")) {
+      const [prev, next] = around.get(w.id) ?? [];
+      const wasTrusted = w.review !== "pending" || w.scores.final >= 0.9; // as buildContext saw it
+      const r = suggest(w.ocrText, prev, next, smart, 3, wasTrusted);
+      const best = r.suggestions[0];
+      if (verdict === "dictionary" && best && r.seenScore !== null && best.score - r.seenScore >= REAL_WORD_MARGIN) {
+        final = Math.min(final, 0.8);
+        lexical = Math.min(lexical, 0.4);
+      }
+      if (final < 0.9) suggestions = r.suggestions.map((s) => s.text);
+    }
+    const out: W = { ...w, scores: { ...w.scores, lexical, final } };
+    if (suggestions.length) out.suggestions = suggestions;
+    else delete out.suggestions;
+    return out;
   });
 }
+
+/** How much better (log scale) another word must fit before a real word is underlined. */
+const REAL_WORD_MARGIN = 2;
 
 /** The word list plus the user's own words ("Add to dictionary"). */
 export function withUserWords(base: Dictionary, userWords: ReadonlySet<string>): Dictionary {
@@ -141,11 +170,14 @@ export function checkerKey(userWords: ReadonlySet<string>): string {
   return `${LEXICAL_ID}/user:${userWords.size}:${h.toString(16)}`;
 }
 
-/** Re-scores every page of a result with the current checks. */
+/** Re-scores every page of a result with the current checks. `smart` adds context suggestions. */
 export function rescore<R extends { pages: readonly { lines: readonly Line[]; words: readonly Word[] }[]; verify?: string }>(
   result: R,
   dict: Dictionary,
   key: string,
+  smart?: (result: R) => SmartContext,
 ): R {
-  return { ...result, verify: key, pages: result.pages.map((p) => ({ ...p, words: scorePage(p.lines, p.words, dict) })) };
+  const copy = { ...result, verify: key };
+  const ctx = smart?.(copy);
+  return { ...copy, pages: copy.pages.map((p) => ({ ...p, words: scorePage(p.lines, p.words, dict, ctx) })) };
 }

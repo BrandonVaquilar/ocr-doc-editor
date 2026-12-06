@@ -9,6 +9,7 @@ export function summarizeOcr(result: DocumentOcr): OcrSummary {
     words: words.length,
     toReview: words.filter((w) => w.review === "pending" && bucketFor(w.scores.final) !== "high").length,
     meanConfidence: words.length ? total / words.length : 0,
+    ...(result.subjects?.length ? { subjects: result.subjects } : {}),
     graphics: result.pages.reduce((n, p) => n + (p.preserved ?? []).filter((r) => r.kind !== "rule").length, 0),
   };
 }
