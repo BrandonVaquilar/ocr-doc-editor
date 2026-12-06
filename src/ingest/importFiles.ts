@@ -50,3 +50,22 @@ export async function prepareImport(
   }
   return { docs, files, skipped };
 }
+
+/**
+ * Backups carry each file's hash. A restored file whose hash differs was
+ * changed or corrupted after the backup was made: it is not imported.
+ */
+export function verifyAgainstBackup(prepared: Prepared, expected: ReadonlyMap<string, string>): Prepared {
+  if (expected.size === 0) return prepared;
+  const docs = [];
+  const skipped = [...prepared.skipped];
+  const files = new Map(prepared.files);
+  for (const d of prepared.docs) {
+    const want = expected.get(d.path);
+    if (want && want !== d.sha256) {
+      skipped.push({ path: d.path, reason: "changed-since-backup" });
+      files.delete(d.id);
+    } else docs.push(d);
+  }
+  return { docs, files, skipped };
+}

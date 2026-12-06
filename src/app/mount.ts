@@ -1,9 +1,12 @@
 import "../ui/styles.css";
 import type { Collected } from "../ingest/collect";
-import { prepareImport } from "../ingest/importFiles";
+import { prepareImport, verifyAgainstBackup } from "../ingest/importFiles";
+import { expandZips } from "../ingest/zip";
+import { backupFileName, buildBackup } from "../export/libraryBackup";
+import { checkRoom, estimateStorage, isNearlyFull, type StorageUse } from "../storage/quota";
 import { countDocuments, countFolders, EDIT_ERROR_LABELS, findNode, type LibraryFolder, type LibraryNode } from "../library/tree";
 import { indexedDbPersistence, memoryPersistence, requestPersistentStorage, type LibraryPersistence } from "../storage/libraryDb";
-import { h, plural } from "../ui/dom";
+import { formatBytes, h, plural } from "../ui/dom";
 import { importSummary } from "../ui/importSummary";
 import { libraryTree, type TreeActions } from "../ui/libraryTree";
 import { progressBar } from "../ui/progress";
@@ -52,15 +55,31 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
   async function runImport(collected: Promise<Collected>) {
     status.replaceChildren(h("p", { class: "muted" }, "Reading folders…"));
     const { files, truncated } = await collected;
-    const prepared = await prepareImport(files, (done, total) => {
-      if (done % 5 === 0 || done === total) status.replaceChildren(progressBar("Importing", done, total));
-    });
+    const expanded = await expandZips(files);
+
+    // Refuse up front if the browser can't store it all, instead of failing halfway.
+    const incoming = expanded.picked.reduce((n, p) => n + p.file.size, 0);
+    const room = checkRoom(await estimateStorage(), incoming);
+    if (!room.ok) {
+      showError(`Not enough browser storage: this import needs ${formatBytes(room.needed)}, and about ${formatBytes(room.available)} is free. Delete some documents or download a backup and clear old ones.`);
+      return;
+    }
+
+    const prepared = verifyAgainstBackup(
+      await prepareImport(expanded.picked, (done, total) => {
+        if (done % 5 === 0 || done === total) status.replaceChildren(progressBar("Importing", done, total));
+      }),
+      expanded.expectedHashes,
+    );
+    prepared.skipped.unshift(...expanded.skipped);
     const before = new Set(collectFolderPaths(store.get().library).map((p) => p.toLowerCase()));
     const newFolders = folderPathsOf(prepared.docs.map((d) => d.path)).filter((p) => !before.has(p.toLowerCase()));
     // Open the top two levels of new folders before the tree re-renders, so the user sees where things went.
     for (const p of newFolders) if (p.split("/").length <= 2) openPaths.add(p);
     const result = await store.addPrepared(prepared);
+    if (expanded.folders.length) await store.ensureFolders(expanded.folders);
     if (result.added.length) void requestPersistentStorage();
+    void refreshStorage();
     status.replaceChildren(
       importSummary({
         added: result.added.length,
@@ -68,9 +87,45 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
         duplicates: result.duplicates.length,
         skipped: prepared.skipped,
         truncated,
+        restoredBackups: expanded.backups,
+        nearlyFull: room.nearlyFull,
       }),
     );
   }
+
+  // Storage use, shown under the library and refreshed after each change.
+  const storageLine = h("p", { class: "muted storage-use" });
+  async function refreshStorage() {
+    const use: StorageUse | null = await estimateStorage();
+    storageLine.classList.toggle("warn", isNearlyFull(use));
+    storageLine.textContent = use
+      ? `Using ${formatBytes(use.usage)} of about ${formatBytes(use.quota)} of browser storage${isNearlyFull(use) ? ". Almost full: download a backup and delete documents you no longer need." : "."}`
+      : "";
+  }
+
+  // Backup: the whole library as a .zip. Dropping it back into the app restores it.
+  const backupButton = h("button", { type: "button", class: "btn btn-small" }, "Download backup");
+  backupButton.addEventListener("click", () =>
+    void safely(async () => {
+      const { library, files } = store.get();
+      if (countDocuments(library) === 0 && countFolders(library) === 0) return showError("The library is empty, so there is nothing to back up.");
+      backupButton.disabled = true;
+      status.replaceChildren(h("p", { class: "muted" }, "Preparing backup…"));
+      const bytes = new Map<string, Uint8Array>();
+      for (const [id, blob] of files) bytes.set(id, new Uint8Array(await blob.arrayBuffer()));
+      const zip = buildBackup(library, bytes);
+      const url = URL.createObjectURL(new Blob([zip as BlobPart], { type: "application/zip" }));
+      const a = h("a", { href: url, download: backupFileName() });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      backupButton.disabled = false;
+      status.replaceChildren(
+        h("div", { class: "notice", role: "status" }, `Backup downloaded (${formatBytes(zip.byteLength)}). To restore it, drop the .zip onto this page.`),
+      );
+    }, undefined).finally(() => (backupButton.disabled = false)),
+  );
 
   /** Keeps folders open after they're renamed or moved. */
   const remapOpen = (from: string, to: string) => {
@@ -136,7 +191,10 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
     counts.textContent = `${plural(countDocuments(library), "document")} in ${plural(countFolders(library), "folder")}`;
     tree.replaceChildren(libraryTree(library, openPaths, actions));
   };
-  store.subscribe((s) => render(s.library));
+  store.subscribe((s) => {
+    render(s.library);
+    void refreshStorage();
+  });
 
   const newRootFolder = h("button", { type: "button", class: "btn btn-small" }, "New folder");
   newRootFolder.addEventListener("click", () => void actions.newFolder(""));
@@ -152,8 +210,9 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
       h(
         "section",
         { class: "library", "aria-label": "Library" },
-        h("div", { class: "library-head" }, h("h2", {}, "Library"), counts, newRootFolder),
+        h("div", { class: "library-head" }, h("h2", {}, "Library"), counts, h("span", { class: "row-tight" }, newRootFolder, backupButton)),
         tree,
+        storageLine,
       ),
     ),
     h("div", { class: "drop-overlay", "aria-hidden": "true" }, h("p", {}, "Drop to add to your library")),

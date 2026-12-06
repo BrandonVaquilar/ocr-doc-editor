@@ -116,3 +116,7 @@ body.dragging .drop-overlay { display: grid; }
 .inline-error { color: #b71c1c; font-size: 0.8rem; }
 .drop-target { background: var(--accent-soft) !important; outline: 2px dashed var(--accent); }
 .tree [draggable="true"] { cursor: grab; }
+
+.row-tight { display: inline-flex; gap: 0.5rem; }
+.storage-use { font-size: 0.85rem; margin-top: 0.75rem; }
+.storage-use.warn { color: var(--warn); font-weight: 600; }

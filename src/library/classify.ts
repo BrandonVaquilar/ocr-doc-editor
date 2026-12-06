@@ -2,7 +2,15 @@
 
 export type DocumentKind = "pdf" | "image";
 
-export type SkipReason = "unsupported-type" | "hidden-or-system" | "empty" | "too-large" | "unsafe-path";
+export type SkipReason =
+  | "unsupported-type"
+  | "hidden-or-system"
+  | "empty"
+  | "too-large"
+  | "unsafe-path"
+  | "zip-unreadable"
+  | "zip-too-large"
+  | "changed-since-backup";
 
 export const SKIP_LABELS: Record<SkipReason, string> = {
   "unsupported-type": "unsupported file type",
@@ -10,6 +18,9 @@ export const SKIP_LABELS: Record<SkipReason, string> = {
   empty: "empty file",
   "too-large": "larger than the size limit",
   "unsafe-path": "invalid path",
+  "zip-unreadable": "zip file that couldn't be opened",
+  "zip-too-large": "zip with more than 5,000 files or 1 GB of content",
+  "changed-since-backup": "file changed since the backup was made",
 };
 
 /** 200 MB per file: larger files would freeze the tab while rendering. */
@@ -25,7 +36,8 @@ const EXTENSIONS: Record<string, DocumentKind> = {
   gif: "image",
 };
 
-export const ACCEPT_ATTRIBUTE = Object.keys(EXTENSIONS).map((e) => `.${e}`).join(",");
+/** The file picker also offers .zip: zips are opened and their documents imported. */
+export const ACCEPT_ATTRIBUTE = [...Object.keys(EXTENSIONS), "zip"].map((e) => `.${e}`).join(",");
 
 const MIME: Record<string, DocumentKind> = {
   "application/pdf": "pdf",
