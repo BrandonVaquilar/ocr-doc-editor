@@ -1,0 +1,2798 @@
+{
+ "name": "notice-boxed-scan",
+ "synthetic": true,
+ "dpi": 200,
+ "page": {
+  "width": 1700,
+  "height": 2200
+ },
+ "lines": [
+  {
+   "baselineY": 229,
+   "words": [
+    0,
+    1,
+    2
+   ]
+  },
+  {
+   "baselineY": 329,
+   "words": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "baselineY": 391,
+   "words": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25
+   ]
+  },
+  {
+   "baselineY": 433,
+   "words": [
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38
+   ]
+  },
+  {
+   "baselineY": 494,
+   "words": [
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55
+   ]
+  },
+  {
+   "baselineY": 536,
+   "words": [
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70
+   ]
+  },
+  {
+   "baselineY": 616,
+   "words": [
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90
+   ]
+  },
+  {
+   "baselineY": 658,
+   "words": [
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105
+   ]
+  },
+  {
+   "baselineY": 700,
+   "words": [
+    106,
+    107,
+    108
+   ]
+  },
+  {
+   "baselineY": 761,
+   "words": [
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125
+   ]
+  },
+  {
+   "baselineY": 803,
+   "words": [
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142
+   ]
+  },
+  {
+   "baselineY": 845,
+   "words": [
+    143,
+    144,
+    145
+   ]
+  },
+  {
+   "baselineY": 906,
+   "words": [
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    153,
+    154,
+    155
+   ]
+  },
+  {
+   "baselineY": 1184,
+   "words": [
+    156,
+    157
+   ]
+  }
+ ],
+ "words": [
+  {
+   "text": "Sample",
+   "line": 0,
+   "bbox": {
+    "x": 180,
+    "y": 195,
+    "width": 150,
+    "height": 42
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 700,
+    "italic": false,
+    "sizePx": 49
+   }
+  },
+  {
+   "text": "Lease",
+   "line": 0,
+   "bbox": {
+    "x": 343,
+    "y": 197,
+    "width": 111,
+    "height": 32
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 700,
+    "italic": false,
+    "sizePx": 49
+   }
+  },
+  {
+   "text": "Agreement",
+   "line": 0,
+   "bbox": {
+    "x": 466,
+    "y": 197,
+    "width": 226,
+    "height": 41
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 700,
+    "italic": false,
+    "sizePx": 49
+   }
+  },
+  {
+   "text": "Date:",
+   "line": 1,
+   "bbox": {
+    "x": 182,
+    "y": 309,
+    "width": 63,
+    "height": 20
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "2026-12-10",
+   "line": 1,
+   "bbox": {
+    "x": 255,
+    "y": 308,
+    "width": 143,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "Amount:",
+   "line": 1,
+   "bbox": {
+    "x": 406,
+    "y": 309,
+    "width": 108,
+    "height": 20
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "$2,025.09",
+   "line": 1,
+   "bbox": {
+    "x": 524,
+    "y": 309,
+    "width": 124,
+    "height": 24
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "REF-66737",
+   "line": 1,
+   "bbox": {
+    "x": 658,
+    "y": 308,
+    "width": 132,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "Sixty",
+   "line": 2,
+   "bbox": {
+    "x": 180,
+    "y": 370,
+    "width": 59,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "promptly",
+   "line": 2,
+   "bbox": {
+    "x": 248,
+    "y": 370,
+    "width": 113,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "in",
+   "line": 2,
+   "bbox": {
+    "x": 370,
+    "y": 370,
+    "width": 21,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "the",
+   "line": 2,
+   "bbox": {
+    "x": 399,
+    "y": 370,
+    "width": 42,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "requests",
+   "line": 2,
+   "bbox": {
+    "x": 449,
+    "y": 371,
+    "width": 107,
+    "height": 25
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "unit",
+   "line": 2,
+   "bbox": {
+    "x": 564,
+    "y": 370,
+    "width": 49,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "handling",
+   "line": 2,
+   "bbox": {
+    "x": 622,
+    "y": 370,
+    "width": 107,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "may",
+   "line": 2,
+   "bbox": {
+    "x": 738,
+    "y": 376,
+    "width": 51,
+    "height": 20
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "bank",
+   "line": 2,
+   "bbox": {
+    "x": 798,
+    "y": 370,
+    "width": 59,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "upon",
+   "line": 2,
+   "bbox": {
+    "x": 866,
+    "y": 376,
+    "width": 63,
+    "height": 20
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "parking",
+   "line": 2,
+   "bbox": {
+    "x": 939,
+    "y": 370,
+    "width": 92,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "invoice",
+   "line": 2,
+   "bbox": {
+    "x": 1039,
+    "y": 370,
+    "width": 87,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "sixty",
+   "line": 2,
+   "bbox": {
+    "x": 1135,
+    "y": 370,
+    "width": 56,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "by",
+   "line": 2,
+   "bbox": {
+    "x": 1200,
+    "y": 370,
+    "width": 28,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "either.",
+   "line": 2,
+   "bbox": {
+    "x": 1236,
+    "y": 370,
+    "width": 77,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "End",
+   "line": 2,
+   "bbox": {
+    "x": 1324,
+    "y": 370,
+    "width": 44,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "days",
+   "line": 2,
+   "bbox": {
+    "x": 1378,
+    "y": 370,
+    "width": 55,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "total",
+   "line": 2,
+   "bbox": {
+    "x": 1440,
+    "y": 370,
+    "width": 56,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "or",
+   "line": 3,
+   "bbox": {
+    "x": 181,
+    "y": 418,
+    "width": 26,
+    "height": 15
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "net",
+   "line": 3,
+   "bbox": {
+    "x": 216,
+    "y": 413,
+    "width": 40,
+    "height": 20
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "listed",
+   "line": 3,
+   "bbox": {
+    "x": 265,
+    "y": 412,
+    "width": 64,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "made",
+   "line": 3,
+   "bbox": {
+    "x": 340,
+    "y": 412,
+    "width": 69,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "written.",
+   "line": 3,
+   "bbox": {
+    "x": 416,
+    "y": 412,
+    "width": 97,
+    "height": 22
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "Will",
+   "line": 3,
+   "bbox": {
+    "x": 522,
+    "y": 412,
+    "width": 47,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "and",
+   "line": 3,
+   "bbox": {
+    "x": 579,
+    "y": 412,
+    "width": 45,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "notice",
+   "line": 3,
+   "bbox": {
+    "x": 635,
+    "y": 411,
+    "width": 76,
+    "height": 23
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "of",
+   "line": 3,
+   "bbox": {
+    "x": 719,
+    "y": 412,
+    "width": 25,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "amount",
+   "line": 3,
+   "bbox": {
+    "x": 752,
+    "y": 413,
+    "width": 97,
+    "height": 20
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "apply",
+   "line": 3,
+   "bbox": {
+    "x": 857,
+    "y": 412,
+    "width": 68,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "description",
+   "line": 3,
+   "bbox": {
+    "x": 933,
+    "y": 411,
+    "width": 139,
+    "height": 27
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "bank.",
+   "line": 3,
+   "bbox": {
+    "x": 1082,
+    "y": 412,
+    "width": 66,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "Building",
+   "line": 4,
+   "bbox": {
+    "x": 182,
+    "y": 473,
+    "width": 100,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "the",
+   "line": 4,
+   "bbox": {
+    "x": 289,
+    "y": 473,
+    "width": 42,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "rent",
+   "line": 4,
+   "bbox": {
+    "x": 339,
+    "y": 474,
+    "width": 51,
+    "height": 20
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "total",
+   "line": 4,
+   "bbox": {
+    "x": 397,
+    "y": 473,
+    "width": 56,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "subtotal",
+   "line": 4,
+   "bbox": {
+    "x": 463,
+    "y": 473,
+    "width": 100,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "the",
+   "line": 4,
+   "bbox": {
+    "x": 572,
+    "y": 473,
+    "width": 42,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "end",
+   "line": 4,
+   "bbox": {
+    "x": 622,
+    "y": 473,
+    "width": 46,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "quantity",
+   "line": 4,
+   "bbox": {
+    "x": 677,
+    "y": 472,
+    "width": 104,
+    "height": 27
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "repair.",
+   "line": 4,
+   "bbox": {
+    "x": 790,
+    "y": 473,
+    "width": 77,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "Handling",
+   "line": 4,
+   "bbox": {
+    "x": 877,
+    "y": 473,
+    "width": 110,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "storage",
+   "line": 4,
+   "bbox": {
+    "x": 995,
+    "y": 474,
+    "width": 92,
+    "height": 25
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "total",
+   "line": 4,
+   "bbox": {
+    "x": 1094,
+    "y": 473,
+    "width": 56,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "transfer",
+   "line": 4,
+   "bbox": {
+    "x": 1159,
+    "y": 473,
+    "width": 99,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "party",
+   "line": 4,
+   "bbox": {
+    "x": 1267,
+    "y": 474,
+    "width": 64,
+    "height": 25
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "and",
+   "line": 4,
+   "bbox": {
+    "x": 1339,
+    "y": 473,
+    "width": 45,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "the",
+   "line": 4,
+   "bbox": {
+    "x": 1393,
+    "y": 473,
+    "width": 42,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "below",
+   "line": 4,
+   "bbox": {
+    "x": 1444,
+    "y": 473,
+    "width": 75,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "agreement",
+   "line": 5,
+   "bbox": {
+    "x": 181,
+    "y": 516,
+    "width": 136,
+    "height": 25
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "upon",
+   "line": 5,
+   "bbox": {
+    "x": 325,
+    "y": 521,
+    "width": 63,
+    "height": 20
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "apply",
+   "line": 5,
+   "bbox": {
+    "x": 397,
+    "y": 515,
+    "width": 68,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "rent.",
+   "line": 5,
+   "bbox": {
+    "x": 473,
+    "y": 516,
+    "width": 57,
+    "height": 20
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "Keep",
+   "line": 5,
+   "bbox": {
+    "x": 540,
+    "y": 516,
+    "width": 61,
+    "height": 25
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "handling",
+   "line": 5,
+   "bbox": {
+    "x": 611,
+    "y": 515,
+    "width": 107,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "landlord",
+   "line": 5,
+   "bbox": {
+    "x": 727,
+    "y": 515,
+    "width": 101,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "and",
+   "line": 5,
+   "bbox": {
+    "x": 837,
+    "y": 515,
+    "width": 45,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "respond",
+   "line": 5,
+   "bbox": {
+    "x": 892,
+    "y": 515,
+    "width": 101,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "total",
+   "line": 5,
+   "bbox": {
+    "x": 1001,
+    "y": 515,
+    "width": 56,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "shall",
+   "line": 5,
+   "bbox": {
+    "x": 1067,
+    "y": 515,
+    "width": 54,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "amount",
+   "line": 5,
+   "bbox": {
+    "x": 1132,
+    "y": 516,
+    "width": 97,
+    "height": 20
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "due",
+   "line": 5,
+   "bbox": {
+    "x": 1237,
+    "y": 515,
+    "width": 47,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "this",
+   "line": 5,
+   "bbox": {
+    "x": 1291,
+    "y": 515,
+    "width": 46,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "handling.",
+   "line": 5,
+   "bbox": {
+    "x": 1346,
+    "y": 515,
+    "width": 113,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "Handling",
+   "line": 6,
+   "bbox": {
+    "x": 182,
+    "y": 595,
+    "width": 110,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "unit",
+   "line": 6,
+   "bbox": {
+    "x": 300,
+    "y": 595,
+    "width": 49,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "party",
+   "line": 6,
+   "bbox": {
+    "x": 358,
+    "y": 596,
+    "width": 64,
+    "height": 25
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "first",
+   "line": 6,
+   "bbox": {
+    "x": 429,
+    "y": 595,
+    "width": 48,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "on",
+   "line": 6,
+   "bbox": {
+    "x": 486,
+    "y": 601,
+    "width": 30,
+    "height": 15
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "the",
+   "line": 6,
+   "bbox": {
+    "x": 525,
+    "y": 595,
+    "width": 42,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "the",
+   "line": 6,
+   "bbox": {
+    "x": 574,
+    "y": 595,
+    "width": 42,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "in",
+   "line": 6,
+   "bbox": {
+    "x": 624,
+    "y": 595,
+    "width": 21,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "the",
+   "line": 6,
+   "bbox": {
+    "x": 653,
+    "y": 595,
+    "width": 42,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "date",
+   "line": 6,
+   "bbox": {
+    "x": 704,
+    "y": 595,
+    "width": 55,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "price.",
+   "line": 6,
+   "bbox": {
+    "x": 768,
+    "y": 595,
+    "width": 67,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "Bank",
+   "line": 6,
+   "bbox": {
+    "x": 845,
+    "y": 595,
+    "width": 60,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "the",
+   "line": 6,
+   "bbox": {
+    "x": 913,
+    "y": 595,
+    "width": 42,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "in",
+   "line": 6,
+   "bbox": {
+    "x": 963,
+    "y": 595,
+    "width": 21,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "quantity",
+   "line": 6,
+   "bbox": {
+    "x": 993,
+    "y": 594,
+    "width": 104,
+    "height": 27
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "below",
+   "line": 6,
+   "bbox": {
+    "x": 1106,
+    "y": 595,
+    "width": 75,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "keep",
+   "line": 6,
+   "bbox": {
+    "x": 1189,
+    "y": 595,
+    "width": 59,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "requests",
+   "line": 6,
+   "bbox": {
+    "x": 1257,
+    "y": 596,
+    "width": 107,
+    "height": 25
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "the",
+   "line": 6,
+   "bbox": {
+    "x": 1371,
+    "y": 595,
+    "width": 42,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "after",
+   "line": 6,
+   "bbox": {
+    "x": 1421,
+    "y": 594,
+    "width": 59,
+    "height": 23
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "price",
+   "line": 7,
+   "bbox": {
+    "x": 182,
+    "y": 637,
+    "width": 60,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "respond",
+   "line": 7,
+   "bbox": {
+    "x": 251,
+    "y": 637,
+    "width": 101,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "the",
+   "line": 7,
+   "bbox": {
+    "x": 360,
+    "y": 637,
+    "width": 42,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "building.",
+   "line": 7,
+   "bbox": {
+    "x": 411,
+    "y": 637,
+    "width": 105,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "Of",
+   "line": 7,
+   "bbox": {
+    "x": 526,
+    "y": 637,
+    "width": 30,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "and",
+   "line": 7,
+   "bbox": {
+    "x": 563,
+    "y": 637,
+    "width": 45,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "requests",
+   "line": 7,
+   "bbox": {
+    "x": 617,
+    "y": 638,
+    "width": 107,
+    "height": 25
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "to",
+   "line": 7,
+   "bbox": {
+    "x": 731,
+    "y": 638,
+    "width": 26,
+    "height": 20
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "reference",
+   "line": 7,
+   "bbox": {
+    "x": 766,
+    "y": 637,
+    "width": 119,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "description",
+   "line": 7,
+   "bbox": {
+    "x": 893,
+    "y": 636,
+    "width": 139,
+    "height": 27
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "agrees",
+   "line": 7,
+   "bbox": {
+    "x": 1041,
+    "y": 643,
+    "width": 82,
+    "height": 20
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "total",
+   "line": 7,
+   "bbox": {
+    "x": 1130,
+    "y": 637,
+    "width": 56,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "listed",
+   "line": 7,
+   "bbox": {
+    "x": 1197,
+    "y": 637,
+    "width": 64,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "date",
+   "line": 7,
+   "bbox": {
+    "x": 1271,
+    "y": 637,
+    "width": 55,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "agreement",
+   "line": 7,
+   "bbox": {
+    "x": 1334,
+    "y": 638,
+    "width": 136,
+    "height": 25
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "pay",
+   "line": 8,
+   "bbox": {
+    "x": 182,
+    "y": 685,
+    "width": 43,
+    "height": 20
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "repair",
+   "line": 8,
+   "bbox": {
+    "x": 233,
+    "y": 679,
+    "width": 74,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "pay.",
+   "line": 8,
+   "bbox": {
+    "x": 315,
+    "y": 685,
+    "width": 47,
+    "height": 20
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "Landlord",
+   "line": 9,
+   "bbox": {
+    "x": 182,
+    "y": 740,
+    "width": 107,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "notice",
+   "line": 9,
+   "bbox": {
+    "x": 300,
+    "y": 739,
+    "width": 76,
+    "height": 23
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "four",
+   "line": 9,
+   "bbox": {
+    "x": 383,
+    "y": 740,
+    "width": 52,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "due",
+   "line": 9,
+   "bbox": {
+    "x": 443,
+    "y": 740,
+    "width": 47,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "the",
+   "line": 9,
+   "bbox": {
+    "x": 497,
+    "y": 740,
+    "width": 42,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "storage",
+   "line": 9,
+   "bbox": {
+    "x": 547,
+    "y": 741,
+    "width": 92,
+    "height": 25
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "amount",
+   "line": 9,
+   "bbox": {
+    "x": 647,
+    "y": 741,
+    "width": 97,
+    "height": 20
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "reference",
+   "line": 9,
+   "bbox": {
+    "x": 753,
+    "y": 740,
+    "width": 119,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "made",
+   "line": 9,
+   "bbox": {
+    "x": 881,
+    "y": 740,
+    "width": 69,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "on",
+   "line": 9,
+   "bbox": {
+    "x": 959,
+    "y": 746,
+    "width": 30,
+    "height": 15
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "invoice",
+   "line": 9,
+   "bbox": {
+    "x": 998,
+    "y": 740,
+    "width": 87,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "rent",
+   "line": 9,
+   "bbox": {
+    "x": 1094,
+    "y": 741,
+    "width": 51,
+    "height": 20
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "late",
+   "line": 9,
+   "bbox": {
+    "x": 1154,
+    "y": 740,
+    "width": 45,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "shall",
+   "line": 9,
+   "bbox": {
+    "x": 1207,
+    "y": 740,
+    "width": 54,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "either.",
+   "line": 9,
+   "bbox": {
+    "x": 1272,
+    "y": 740,
+    "width": 77,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "Of",
+   "line": 9,
+   "bbox": {
+    "x": 1359,
+    "y": 740,
+    "width": 30,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "after",
+   "line": 9,
+   "bbox": {
+    "x": 1396,
+    "y": 739,
+    "width": 59,
+    "height": 23
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "section",
+   "line": 10,
+   "bbox": {
+    "x": 181,
+    "y": 781,
+    "width": 88,
+    "height": 23
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "due",
+   "line": 10,
+   "bbox": {
+    "x": 279,
+    "y": 782,
+    "width": 47,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "due",
+   "line": 10,
+   "bbox": {
+    "x": 334,
+    "y": 782,
+    "width": 47,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "receipt",
+   "line": 10,
+   "bbox": {
+    "x": 389,
+    "y": 782,
+    "width": 87,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "date",
+   "line": 10,
+   "bbox": {
+    "x": 484,
+    "y": 782,
+    "width": 55,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "by",
+   "line": 10,
+   "bbox": {
+    "x": 548,
+    "y": 782,
+    "width": 28,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "may",
+   "line": 10,
+   "bbox": {
+    "x": 585,
+    "y": 788,
+    "width": 51,
+    "height": 20
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "written",
+   "line": 10,
+   "bbox": {
+    "x": 643,
+    "y": 782,
+    "width": 90,
+    "height": 22
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "other",
+   "line": 10,
+   "bbox": {
+    "x": 742,
+    "y": 782,
+    "width": 68,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "section.",
+   "line": 10,
+   "bbox": {
+    "x": 819,
+    "y": 781,
+    "width": 96,
+    "height": 23
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "May",
+   "line": 10,
+   "bbox": {
+    "x": 925,
+    "y": 783,
+    "width": 53,
+    "height": 25
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "the",
+   "line": 10,
+   "bbox": {
+    "x": 985,
+    "y": 782,
+    "width": 42,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "landlord",
+   "line": 10,
+   "bbox": {
+    "x": 1036,
+    "y": 782,
+    "width": 101,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "promptly",
+   "line": 10,
+   "bbox": {
+    "x": 1148,
+    "y": 782,
+    "width": 113,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "day",
+   "line": 10,
+   "bbox": {
+    "x": 1269,
+    "y": 782,
+    "width": 44,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "invoice",
+   "line": 10,
+   "bbox": {
+    "x": 1321,
+    "y": 782,
+    "width": 87,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "unit",
+   "line": 10,
+   "bbox": {
+    "x": 1416,
+    "y": 782,
+    "width": 49,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "other",
+   "line": 11,
+   "bbox": {
+    "x": 181,
+    "y": 824,
+    "width": 68,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "agreement",
+   "line": 11,
+   "bbox": {
+    "x": 257,
+    "y": 825,
+    "width": 136,
+    "height": 25
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "transfer.",
+   "line": 11,
+   "bbox": {
+    "x": 401,
+    "y": 824,
+    "width": 101,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "Repair",
+   "line": 12,
+   "bbox": {
+    "x": 181,
+    "y": 885,
+    "width": 80,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": true,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "the",
+   "line": 12,
+   "bbox": {
+    "x": 269,
+    "y": 885,
+    "width": 39,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": true,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "made",
+   "line": 12,
+   "bbox": {
+    "x": 317,
+    "y": 885,
+    "width": 69,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": true,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "days",
+   "line": 12,
+   "bbox": {
+    "x": 394,
+    "y": 885,
+    "width": 58,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": true,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "due",
+   "line": 12,
+   "bbox": {
+    "x": 459,
+    "y": 885,
+    "width": 46,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": true,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "may",
+   "line": 12,
+   "bbox": {
+    "x": 514,
+    "y": 891,
+    "width": 54,
+    "height": 20
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": true,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "the",
+   "line": 12,
+   "bbox": {
+    "x": 575,
+    "y": 885,
+    "width": 39,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": true,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "account",
+   "line": 12,
+   "bbox": {
+    "x": 622,
+    "y": 886,
+    "width": 100,
+    "height": 20
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": true,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "thirty",
+   "line": 12,
+   "bbox": {
+    "x": 729,
+    "y": 885,
+    "width": 68,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": true,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "agreement.",
+   "line": 12,
+   "bbox": {
+    "x": 803,
+    "y": 886,
+    "width": 143,
+    "height": 25
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": true,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "Authorized",
+   "line": 13,
+   "bbox": {
+    "x": 180,
+    "y": 1163,
+    "width": 137,
+    "height": 21
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "signature",
+   "line": 13,
+   "bbox": {
+    "x": 326,
+    "y": 1163,
+    "width": 116,
+    "height": 26
+   },
+   "font": {
+    "family": "Carlito",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  }
+ ],
+ "preserved": [
+  {
+   "kind": "logo",
+   "bbox": {
+    "x": 1409,
+    "y": 124,
+    "width": 111,
+    "height": 111
+   }
+  },
+  {
+   "kind": "rule",
+   "bbox": {
+    "x": 159,
+    "y": 442,
+    "width": 1382,
+    "height": 146
+   }
+  },
+  {
+   "kind": "signature",
+   "bbox": {
+    "x": 180,
+    "y": 1031,
+    "width": 444,
+    "height": 111
+   }
+  }
+ ]
+}

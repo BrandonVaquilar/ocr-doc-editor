@@ -167,6 +167,14 @@ function rule(ctx, truth, y) {
   truth.preserved.push({ kind: "rule", bbox: { x: MARGIN, y, width: PAGE.width - 2 * MARGIN, height: 3 } });
 }
 
+/** A box drawn around text (a notice). The text inside must stay editable. */
+function frame(ctx, truth, x, y, w, h) {
+  ctx.strokeStyle = "#222";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(x, y, w, h);
+  truth.preserved.push({ kind: "rule", bbox: { x: x - 2, y: y - 2, width: w + 4, height: h + 4 } });
+}
+
 /** Simulates a worse scan: downsample, upsample, speckle. Text positions are unchanged. */
 function degrade(canvas, rand, { scale, speckle }) {
   const small = createCanvas(Math.round(PAGE.width * scale), Math.round(PAGE.height * scale));
@@ -209,7 +217,15 @@ function makeDoc({ name, seed, family, sizePt, preserved, degradeWith }) {
   y += Math.round(body.sizePx * 2);
 
   for (let p = 0; p < 4; p++) {
-    y = paragraph(ctx, truth, Array.from({ length: 3 }, () => sentence(rand, 8 + Math.floor(rand() * 8))).join(" "), y, body);
+    const text = Array.from({ length: 3 }, () => sentence(rand, 8 + Math.floor(rand() * 8))).join(" ");
+    if (p === 1 && preserved.includes("frame")) {
+      // Boxed notice: the frame is kept as pixels, the words inside stay text.
+      const pad = Math.round(body.sizePx * 0.6);
+      const top = y - body.sizePx - pad;
+      y = paragraph(ctx, truth, text, y, body);
+      frame(ctx, truth, MARGIN - pad, top, PAGE.width - 2 * MARGIN + 2 * pad, y - top - Math.round(body.sizePx * 0.35) + pad);
+      y += pad;
+    } else y = paragraph(ctx, truth, text, y, body);
     y += Math.round(body.sizePx * 0.6);
   }
   const em = { ...body, italic: true };
@@ -231,6 +247,7 @@ function makeDoc({ name, seed, family, sizePt, preserved, degradeWith }) {
 mkdirSync(OUT, { recursive: true });
 makeDoc({ name: "lease-serif-clean", seed: 1, family: "Liberation Serif", sizePt: 11, preserved: ["logo", "rule", "signature"] });
 makeDoc({ name: "invoice-carlito-scan", seed: 2, family: "Carlito", sizePt: 10, preserved: ["logo", "rule", "seal"], degradeWith: { scale: 0.55, speckle: 0.004 } });
+makeDoc({ name: "notice-boxed-scan", seed: 4, family: "Carlito", sizePt: 11, preserved: ["logo", "frame", "signature"], degradeWith: { scale: 0.6, speckle: 0.003 } });
 makeDoc({ name: "lease-mono-fax", seed: 3, family: "Liberation Mono", sizePt: 10, preserved: ["rule", "signature", "seal"], degradeWith: { scale: 0.38, speckle: 0.012 } });
 
 // --- PDFs for the viewer and (later) PDF OCR ----------------------------------
