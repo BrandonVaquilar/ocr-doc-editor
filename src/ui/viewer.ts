@@ -11,11 +11,18 @@ export interface ViewerOptions {
   name: string;
   kind: DocumentKind;
   source: Promise<PageSource>;
+  /** Extra controls for the toolbar (e.g. the "words to check" counter). */
+  tools?: HTMLElement;
+  /**
+   * Called after each page is drawn with an empty layer laid over it, sized
+   * like the page on screen. Used for the uncertain-word underlines.
+   */
+  decorate?: (page: number, layer: HTMLElement, size: { width: number; height: number }) => void;
 }
 
 const ZOOM_STEPS = [25, 50, 75, 100, 125, 150, 200, 300, 400];
 
-export function openViewer({ name, kind, source }: ViewerOptions): HTMLDialogElement {
+export function openViewer({ name, kind, source, tools, decorate }: ViewerOptions): HTMLDialogElement {
   // 100% means real size: PDF points are 1/72 inch, CSS pixels 1/96 inch. Images show 1 pixel per CSS pixel.
   const unitToCss = kind === "pdf" ? 96 / 72 : 1;
 
@@ -29,12 +36,14 @@ export function openViewer({ name, kind, source }: ViewerOptions): HTMLDialogEle
   const close = h("button", { type: "button", class: "btn btn-small", "aria-label": "Close viewer" }, "Close");
   const canvas = h("canvas", { class: "viewer-canvas", role: "img" });
   const message = h("p", { class: "muted viewer-message" }, "Loading…");
-  const scroller = h("div", { class: "viewer-scroll", tabindex: "0" }, message, canvas);
+  const layer = h("div", { class: "viewer-layer" });
+  const sheet = h("div", { class: "viewer-sheet" }, canvas, layer);
+  const scroller = h("div", { class: "viewer-scroll", tabindex: "0" }, message, sheet);
 
   const dialog = h(
     "dialog",
     { class: "viewer", "aria-label": `Viewer: ${name}` },
-    h("header", { class: "viewer-bar" }, title, h("div", { class: "viewer-controls" }, prev, pageLabel, next, zoomOut, zoomLabel, zoomIn, close)),
+    h("header", { class: "viewer-bar" }, title, h("div", { class: "viewer-controls" }, tools ?? null, prev, pageLabel, next, zoomOut, zoomLabel, zoomIn, close)),
     scroller,
   );
 
@@ -64,8 +73,11 @@ export function openViewer({ name, kind, source }: ViewerOptions): HTMLDialogEle
     canvas.width = off.width;
     canvas.height = off.height;
     canvas.getContext("2d")!.drawImage(off, 0, 0);
-    canvas.style.width = `${Math.round(size.width * cssScale)}px`;
-    canvas.style.height = `${Math.round(size.height * cssScale)}px`;
+    const cssW = Math.round(size.width * cssScale), cssH = Math.round(size.height * cssScale);
+    canvas.style.width = sheet.style.width = `${cssW}px`;
+    canvas.style.height = sheet.style.height = `${cssH}px`;
+    layer.replaceChildren();
+    decorate?.(page, layer, { width: cssW, height: cssH });
     canvas.setAttribute("aria-label", `Page ${page + 1} of ${doc.pageCount}`);
     pageLabel.textContent = `Page ${page + 1} of ${doc.pageCount}`;
     zoomLabel.textContent = zoom === "fit" ? "Fit" : `${Math.round(pct)}%`;
@@ -147,5 +159,11 @@ export function openViewer({ name, kind, source }: ViewerOptions): HTMLDialogEle
     canvas.hidden = true;
   }
 
+  // Lets the caller redraw its layer (e.g. after a word was fixed) without re-rendering the page.
+  dialog.addEventListener("viewer:redecorate", () => {
+    if (!doc || canvas.hidden) return;
+    layer.replaceChildren();
+    decorate?.(page, layer, { width: parseFloat(sheet.style.width), height: parseFloat(sheet.style.height) });
+  });
   return dialog;
 }
