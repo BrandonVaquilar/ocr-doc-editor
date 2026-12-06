@@ -1,0 +1,11 @@
+{
+  "name": "ocr-model-server",
+  "private": true,
+  "description": "Optional language-model check for ocr-doc-editor (see docs/SERVER.md). Installed by deploy/install.sh.",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": { "start": "node src/main.ts" },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2"
+  }
+}
