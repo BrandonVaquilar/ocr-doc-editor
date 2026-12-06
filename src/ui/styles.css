@@ -92,3 +92,27 @@ body.dragging .drop-overlay { display: grid; }
 .icon-image { background: #2e7d32; }
 
 .status { font-size: 0.75rem; padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--bg); color: var(--muted); }
+
+/* Library actions */
+.library-head .btn-small { padding: 0.3rem 0.75rem; font-size: 0.9rem; }
+.actions { display: inline-flex; gap: 0.25rem; opacity: 0; transition: opacity 0.1s; }
+.tree summary:hover .actions, .tree .doc:hover .actions,
+.tree summary:focus-within .actions, .tree .doc:focus-within .actions { opacity: 1; }
+@media (hover: none) { .actions { opacity: 1; } }
+.link {
+  font: inherit;
+  font-size: 0.8rem;
+  background: none;
+  border: none;
+  color: var(--accent);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.link:hover { background: var(--accent-soft); }
+.link:focus-visible { outline: 2px solid var(--accent); }
+.link.danger { color: #b71c1c; }
+.inline-input { font: inherit; padding: 0.15rem 0.35rem; border: 1px solid var(--accent); border-radius: 4px; min-width: 12rem; }
+.inline-error { color: #b71c1c; font-size: 0.8rem; }
+.drop-target { background: var(--accent-soft) !important; outline: 2px dashed var(--accent); }
+.tree [draggable="true"] { cursor: grab; }
