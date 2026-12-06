@@ -42,6 +42,8 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 7. **Line alignment** (baseline, x-height, skew per line), the rest of Phase 3.
 8. ~~Calibrate confidence with word checks.~~ ✅ Done: dictionary, date, amount and sentence-case checks. Correct words underlined on the fax: 12 → 5, same 7 of 8 errors caught.
 9. **Per-quality thresholds** (#17) and render-and-compare (Phase 6) to clear the last right-but-blurry words.
+10. ~~Suggestions that learn from context.~~ ✅ Done: "Did you mean" in the fix box (Alt+1–3), a local context model that learns from the document and from the user's fixes, subject detection, and a "My dictionary" list. On the fax, 6 of 8 OCR errors get the right word as the first suggestion.
+11. **Suggestions in a worker** (#43) and an **optional in-browser language model** (#44).
 
 ### Phase 0: Foundation ✅
 - Public repo, MIT license, `.gitignore` that blocks env files and keys.
@@ -96,7 +98,16 @@ Decision (2026-12-06): **no word-by-word review stage.** Users shouldn't have to
 - ✅ **Add to dictionary** in the fix box for words the word list doesn't know (names, company terms). Saved per library, included in backups, and every document is re-checked in the background so the word stops being underlined everywhere.
 - ✅ Every fix is saved right away. The OCR reading is never overwritten; corrections go in `correctedText` and the word is marked `accepted` or `corrected`.
 - ✅ The library chip says "N to check", counts down, and opens the document.
-- To do: extra checks that lower confidence (not in the dictionary, broken pattern for dates, amounts, IDs); show alternatives once the engine returns them (Tesseract's `choices` are usually empty, so the verify and font stages will supply them); "next underlined word" shortcut (like F7 in Word) for people who want it, optional.
+- ✅ **Suggestions** ("Did you mean") on the underline's tooltip and as buttons in the fix box; a click or Alt+1–3 puts one in the box. See "How suggestions learn" below.
+- ✅ **My dictionary** (toolbar): the added words with Remove, and "Forget what was learned".
+- ✅ The viewer shows the document's **subject** ("Real estate", "Medical · Insurance"), and suggestions favour its terms.
+
+#### How suggestions learn (like a language model, but small and local)
+Everything runs in the browser; no document text leaves it. Code: `src/verify/{channel,context,subjects,suggest,smart}.ts`.
+- **Noisy channel.** For an underlined word, every word-list entry within a few edits is a candidate. Each is scored by *how likely OCR would misread it as what we saw* (a weighted edit distance where common confusions like rn↔m, cl↔d, l↔1, O↔0, c↔e are cheap) plus *how likely it is here*.
+- **"Here" = context.** Word frequency in the word list (common words first), ×4 for terms of the detected subject, plus counts of the word and of its neighbour pairs (previous/next word) in the confidently read parts of the same document. A word never vouches for itself: its own occurrence is left out.
+- **Real-word errors.** If a known word fits much worse than a neighbour-supported alternative ("form" where the document says "rent from the tenant" everywhere else), it is underlined too, with the alternative suggested.
+- **Learning from fixes.** Each fix teaches three things, saved per library and included in backups: which letters this user's scans mix up (those edits get cheaper), which word pairs go together, and "X was fixed to Y" (offered first next time). "My dictionary → Forget what was learned" resets it.
 
 ### Phase 5: Font detection ⏳
 - Bundled fonts with open licenses (OFL/Apache), chosen for metric compatibility with common office fonts:
@@ -192,9 +203,17 @@ Decision (2026-12-06): **no word-by-word review stage.** Users shouldn't have to
 | 37 | **"Add to dictionary"** in the fix box, per library, so names and terms the user confirms stop being underlined in every document. | ✅ `src/review/underlines.ts`, `src/app/store.ts` |
 | 38 | **Subject vocabulary:** legal, finance, business, medical, insurance, real estate, technology, science, education and government term lists (`data/terms/`) on top of the general word list. Language-aware lists follow the OCR language picker. | ✅ terms · ⏳ languages (Phase 2) |
 | 39 | **Re-score old results** when the checks or the user's words change (`verify` key on each result), without re-running OCR. | ✅ `src/app/recheck.ts` |
-| 40 | **Manage the dictionary:** a small list of added words with Remove, for words added by mistake. | ⏳ Phase 4 |
-| 41 | **Suggest corrections** from the word list (closest words by edit distance, weighted by common OCR confusions like rn/m, l/1, O/0), shown as one-click buttons in the fix box. | ⏳ Phase 6 |
-| 42 | **Subject detection:** guess a document's field from its words and weigh that field's terms more, e.g. "discharge" in a medical record vs. a contract. | ⏳ Phase 6 |
+| 40 | **Manage the dictionary:** a small list of added words with Remove, for words added by mistake. | ✅ `src/ui/dictionaryDialog.ts` |
+| 41 | **Suggest corrections** from the word list (closest words by edit distance, weighted by common OCR confusions like rn/m, l/1, O/0), shown as one-click buttons in the fix box. | ✅ `src/verify/suggest.ts`, `channel.ts` |
+| 42 | **Subject detection:** guess a document's field from its words and weigh that field's terms more, e.g. "discharge" in a medical record vs. a contract. | ✅ `src/verify/subjects.ts` |
+
+### Added with suggestions
+| # | Recommendation | Status |
+| --- | --- | --- |
+| 43 | **Suggestions in a worker.** Each takes 3–14 ms; a 50-page document re-scores in a few seconds on the main thread. Move `rescore` into the preprocess worker so the page never stutters. | ⏳ Phase 6 |
+| 44 | **Optional in-browser language model** (transformers.js / WebLLM, WebGPU) to re-rank the top suggestions with whole-sentence context. Off by default and downloaded only on request (100 MB+), still fully local. Worth it only if the eval shows wrong top suggestions the context model can't fix. | ⏳ later |
+| 45 | **Use render-and-compare to choose between suggestions** ("due," vs "due.", "will" vs "Will"): draw each in the matched font and keep the one that looks like the scan. The two fax errors suggestions can't fix need this. | ⏳ Phase 6 |
+| 46 | **Learn across libraries** with an export/import of what was learned, for teams scanning on the same machines. | ⏳ later |
 
 ## Out of scope for v1
 - Accounts, cloud sync, collaboration.

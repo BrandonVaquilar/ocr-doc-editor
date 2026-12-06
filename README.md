@@ -16,7 +16,7 @@ Runs entirely in the browser: no server, no account, no API keys. Your documents
 3. **Layout** separates text from preserved ink (logos, seals, signatures) and fits each line's baseline.
 4. **Font detection** compares each line against bundled open-license fonts and picks the closest match.
 5. **Verification** re-renders the OCR text in that font and compares it with the scan to score each word.
-6. **Check** uncertain words the way you would spelling mistakes: they are underlined in the document (red, orange or blue by confidence), and you click one to fix it in place, or move between them with the arrow keys, Tab or F7. Names and terms you add to the dictionary stop being underlined everywhere. Nothing makes you go word by word.
+6. **Check** uncertain words the way you would spelling mistakes: they are underlined in the document (red, orange or blue by confidence), and you click one to fix it in place, or move between them with the arrow keys, Tab or F7. Each comes with "Did you mean" suggestions that use the rest of the document, the document's subject (legal, medical, real estate, ...) and what your earlier fixes taught it, all locally in the browser. Names and terms you add to the dictionary stop being underlined everywhere ("My dictionary" lists them). Nothing makes you go word by word.
 7. **Edit** the text. Only edited words are repainted; everything else stays original.
 8. **Export** a PDF with a searchable text layer and a change log.
 
