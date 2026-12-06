@@ -1,19 +1,23 @@
 import { bucketFor } from "../core/confidence";
-import type { DocumentOcr, Word } from "../core/types";
+import type { DocumentOcr, Line, PageOcr, Word } from "../core/types";
 import { h, plural } from "../ui/dom";
+import { straightenPage } from "../layout/straighten";
 import { checkToken, rescoreDocument, type Checker } from "../verify/lexical";
 import { SUBJECT_LABELS } from "../verify/subjects";
-import { applyFix, currentText, neighbours, reviewItems, sameReading, suggestionsFor, uncertainInOrder, type ReviewItem } from "./session";
+import { applyLine, findLine, lineText, linesToCheck, uncertainIn, wordsOf, type LineItem } from "./lines";
+import { applyFix, currentText, neighbours, sameReading, suggestionsFor, type ReviewItem } from "./session";
 
 /**
  * Inline review, like a spell checker: uncertain words get a wavy underline
- * on the page; clicking one opens a small box to fix or confirm it. Nothing
- * forces the user through the words; for those who want it, Next/Previous
- * (→/←, Tab/Shift+Tab, or F7/Shift+F7 as in word processors) jump between them. Corrected words get a subtle
- * mark and can be changed again. A fix can also apply to other words OCR
- * read the same way, and re-checks the words around it.
+ * on the page; clicking one opens its whole line to fix in one go (see
+ * lines.ts), with the line's uncertain words and their suggestions listed.
+ * Nothing forces the user through the lines; for those who want it,
+ * Next/Previous (→/←, Tab/Shift+Tab, or F7/Shift+F7 as in word processors)
+ * jump between lines with words to check. Corrected words get a subtle mark
+ * and can be changed again. A fix can also apply to other words OCR read the
+ * same way, and re-checks the words around it.
  *
- * Editing: "Edit text" makes every word clickable, not just underlined ones.
+ * Editing: "Edit text" makes every line clickable, not just underlined words.
  * Edited words are painted on the page in the matched font (editor/painter.ts);
  * "Show original" hides that. Undo/Redo (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y) step
  * through the changes made while the document is open.
@@ -36,9 +40,9 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
   let result = initial;
   let visible = true;
   let host: HTMLDialogElement | null = null;
-  /** Last word opened, so "Next" continues from there. */
-  let last: ReviewItem | null = null;
-  /** Word to open once its page has been drawn. */
+  /** Last line opened, so "Next" continues from there. */
+  let last: LineItem | null = null;
+  /** Line to open once its page has been drawn. */
   let pendingOpen: string | null = null;
   /** Every word clickable for editing, not only the underlined ones. */
   let editing = false;
@@ -50,14 +54,16 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
 
   const count = h("span", { class: "check-count", "aria-live": "polite" });
   const toggle = h("button", { type: "button", class: "btn btn-small", "aria-pressed": "true" }, "Underlines on");
-  const prevBtn = h("button", { type: "button", class: "btn btn-small", title: "Previous word to check (← or Shift+Tab)", "aria-label": "Previous word to check" }, "‹ Prev");
-  const nextBtn = h("button", { type: "button", class: "btn btn-small", title: "Next word to check (→, Tab or F7)", "aria-label": "Next word to check" }, "Next ›");
+  const prevBtn = h("button", { type: "button", class: "btn btn-small", title: "Previous line to check (← or Shift+Tab)", "aria-label": "Previous line to check" }, "‹ Prev");
+  const nextBtn = h("button", { type: "button", class: "btn btn-small", title: "Next line to check (→, Tab or F7)", "aria-label": "Next line to check" }, "Next ›");
   const subject = h("span", { class: "check-subject" });
-  const editBtn = h("button", { type: "button", class: "btn btn-small", "aria-pressed": "false", title: "Click any word to change it" }, "Edit text");
+  const editBtn = h("button", { type: "button", class: "btn btn-small", "aria-pressed": "false", title: "Click any line to change it" }, "Edit text");
   const originalBtn = h("button", { type: "button", class: "btn btn-small", "aria-pressed": "false", title: "Show the scan without your edits" }, "Show original");
+  const cleanBtn = h("button", { type: "button", class: "btn btn-small", "aria-pressed": String(!!initial.look?.clean), title: "Remove static and background shading (logos, seals and signatures stay as scanned)" }, "Clean up");
+  const straightBtn = h("button", { type: "button", class: "btn btn-small", "aria-pressed": String(!!initial.look?.straighten), title: "Turn the page so the text runs level, and level tilted lines" }, "Straighten");
   const undoBtn = h("button", { type: "button", class: "btn btn-small", title: "Undo (Ctrl+Z)", "aria-label": "Undo" }, "↶");
   const redoBtn = h("button", { type: "button", class: "btn btn-small", title: "Redo (Ctrl+Shift+Z)", "aria-label": "Redo" }, "↷");
-  const tools = h("div", { class: "check-tools" }, subject, count, prevBtn, nextBtn, toggle, editBtn, originalBtn, undoBtn, redoBtn);
+  const tools = h("div", { class: "check-tools" }, subject, count, prevBtn, nextBtn, toggle, editBtn, cleanBtn, straightBtn, originalBtn, undoBtn, redoBtn);
   const refreshHistory = () => {
     undoBtn.disabled = history.length === 0;
     redoBtn.disabled = future.length === 0;
@@ -71,8 +77,8 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
   showSubject();
 
   const refreshCount = () => {
-    const n = reviewItems(result).length;
-    count.textContent = n ? `${plural(n, "word")} to check` : "All words checked";
+    const n = linesToCheck(result).length;
+    count.textContent = n ? `${plural(n, "line")} to check` : "All lines checked";
     count.classList.toggle("check-count-done", n === 0);
     nextBtn.disabled = prevBtn.disabled = n === 0;
   };
@@ -92,12 +98,26 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
     repaint();
   });
 
+  /** Page look (clean up, straighten): saved with the document, not part of Undo/Redo. */
+  const lookToggle = (btn: HTMLButtonElement, key: "clean" | "straighten") =>
+    btn.addEventListener("click", async () => {
+      const updated = { ...result, look: { ...result.look, [key]: !result.look?.[key] } };
+      if (!(await save(updated))) return;
+      result = updated;
+      btn.setAttribute("aria-pressed", String(!!result.look?.[key]));
+      host?.querySelector(".fix-box")?.remove();
+      repaint();
+    });
+  lookToggle(cleanBtn, "clean");
+  lookToggle(straightBtn, "straighten");
+
   /** Moves between versions (Undo/Redo); the version shown is saved. */
   async function travel(from: DocumentOcr[], to: DocumentOcr[]) {
-    const target = from.pop();
-    if (!target) return;
+    const popped = from.pop();
+    if (!popped) return;
+    const target = { ...popped, look: result.look }; // the page look isn't undone
     if (!(await save(target))) {
-      from.push(target);
+      from.push(popped);
       return;
     }
     to.push(result);
@@ -119,25 +139,25 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
     redecorate();
   });
 
-  /** Position of a word in reading order: [page, index on the page]. */
-  const keyOf = (item: ReviewItem): [number, number] => {
+  /** Position of a line in reading order: [page, index on the page]. */
+  const keyOf = (item: LineItem): [number, number] => {
     const page = result.pages.find((p) => p.index === item.page);
-    return [item.page, page ? page.lines.flatMap((l) => l.wordIds).indexOf(item.wordId) : -1];
+    return [item.page, page ? page.lines.findIndex((l) => l.id === item.lineId) : -1];
   };
   const compare = (a: [number, number], b: [number, number]) => a[0] - b[0] || a[1] - b[1];
 
-  /** Opens the next (1) or previous (-1) word to check, wrapping around. False if there is none. */
+  /** Opens the next (1) or previous (-1) line to check, wrapping around. False if there is none. */
   function step(dir: 1 | -1): boolean {
-    const order = uncertainInOrder(result);
+    const order = linesToCheck(result);
     if (!order.length) return false;
-    let target: ReviewItem;
+    let target: LineItem;
     if (!last) target = dir > 0 ? order[0]! : order.at(-1)!;
     else {
       const ref = keyOf(last);
       const candidates = order.filter((i) => compare(keyOf(i), ref) * dir > 0);
       target = (dir > 0 ? candidates[0] : candidates.at(-1)) ?? (dir > 0 ? order[0]! : order.at(-1)!);
     }
-    pendingOpen = target.wordId;
+    pendingOpen = target.lineId;
     if (!visible) toggle.click();
     host?.dispatchEvent(new CustomEvent("viewer:goto", { detail: { page: target.page } }));
     return true;
@@ -147,105 +167,185 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
   nextBtn.addEventListener("click", next);
   prevBtn.addEventListener("click", previous);
 
+  const place = (el: HTMLElement, b: { x: number; y: number; width: number; height: number }, f: number) => {
+    el.style.left = `${b.x * f}px`;
+    el.style.top = `${b.y * f}px`;
+    el.style.width = `${b.width * f}px`;
+    el.style.height = `${b.height * f}px`;
+  };
+
   function decorate(pageIndex: number, layer: HTMLElement, size: { width: number; height: number }) {
-    const page = result.pages.find((p) => p.index === pageIndex);
-    if (!page || (!visible && !editing)) return;
+    const stored = result.pages.find((p) => p.index === pageIndex);
+    if (!stored || (!visible && !editing)) return;
+    // Straightened: the words sit where the page drew them.
+    const page = showEdits && result.look?.straighten ? straightenPage(stored) : stored;
     const f = size.width / page.widthPx;
-    for (const w of page.words) {
-      const bucket = bucketFor(w.scores.final);
-      const uncertain = w.review === "pending" && bucket !== "high";
-      const corrected = w.review === "corrected";
-      if (!visible || (!uncertain && !corrected)) {
-        if (editing) layer.append(editMark(pageIndex, w, f));
-        continue;
-      }
-      const hint = uncertain && w.suggestions?.[0] ? `. Did you mean “${w.suggestions[0]}”?` : "";
-      const label = uncertain
-        ? `Check “${w.ocrText}” (${LABEL[bucket].toLowerCase()} confidence, ${Math.round(w.scores.final * 100)}%)${hint}`
-        : `Corrected: “${w.ocrText}” → “${currentText(w)}”`;
-      const mark = h("button", {
-        type: "button",
-        class: uncertain ? `mark mark-${bucket}` : "mark mark-corrected",
-        title: label,
-        "aria-label": label,
-        "data-word": w.id,
-      });
-      mark.style.left = `${w.bbox.x * f}px`;
-      mark.style.top = `${w.bbox.y * f}px`;
-      mark.style.width = `${w.bbox.width * f}px`;
-      mark.style.height = `${w.bbox.height * f}px`;
-      mark.addEventListener("click", (e) => {
-        e.stopPropagation();
-        openFix(layer, mark, pageIndex, w);
-      });
-      layer.append(mark);
-      if (pendingOpen === w.id) {
-        pendingOpen = null;
-        queueMicrotask(() => {
-          mark.scrollIntoView({ block: "center", inline: "nearest" });
-          openFix(layer, mark, pageIndex, w);
+    // "Edit text": every line is a target (under the word underlines, which open the same line).
+    if (editing) for (const line of page.lines) if (lineText(page, line)) layer.append(lineMark(pageIndex, page, line, f));
+    if (visible)
+      for (const w of page.words) {
+        const bucket = bucketFor(w.scores.final);
+        const uncertain = w.review === "pending" && bucket !== "high";
+        if (!uncertain && w.review !== "corrected") continue;
+        const hint = uncertain && w.suggestions?.[0] ? `. Did you mean “${w.suggestions[0]}”?` : "";
+        const label = uncertain
+          ? `Check “${w.ocrText}” (${LABEL[bucket].toLowerCase()} confidence, ${Math.round(w.scores.final * 100)}%)${hint}`
+          : `Corrected: “${w.ocrText}” → “${currentText(w)}”`;
+        const mark = h("button", { type: "button", class: uncertain ? `mark mark-${bucket}` : "mark mark-corrected", title: label, "aria-label": label, "data-word": w.id, "data-line": w.lineId });
+        place(mark, w.bbox, f);
+        mark.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openLine(layer, mark, { page: pageIndex, lineId: w.lineId });
         });
+        layer.append(mark);
       }
+    if (pendingOpen && page.lines.some((l) => l.id === pendingOpen)) {
+      const lineId = pendingOpen;
+      pendingOpen = null;
+      const anchor = layer.querySelector<HTMLElement>(`.mark[data-line="${CSS.escape(lineId)}"]:not(.mark-corrected)`) ?? layer.querySelector<HTMLElement>(`.mark[data-line="${CSS.escape(lineId)}"]`);
+      if (anchor)
+        queueMicrotask(() => {
+          anchor.scrollIntoView({ block: "center", inline: "nearest" });
+          openLine(layer, anchor, { page: pageIndex, lineId });
+        });
     }
   }
 
-  function openFix(layer: HTMLElement, mark: HTMLElement, pageIndex: number, word: Word) {
+  /** The fix box for a whole line: its text to edit, and its uncertain words with suggestions. */
+  function openLine(layer: HTMLElement, anchor: HTMLElement, item: LineItem) {
     layer.querySelector(".fix-box")?.remove();
-    last = { page: pageIndex, wordId: word.id };
-    const bucket = bucketFor(word.scores.final);
-    const same = sameReading(result, last);
-    const alsoBox = h("input", { type: "checkbox", checked: true });
-    const also = same.length
-      ? h("label", { class: "fix-also" }, alsoBox, ` Also change ${plural(same.length, "other word")} read as “${word.ocrText}”`)
-      : null;
-    const input = h("input", { type: "text", class: "fix-input", "aria-label": "Correct text", autocomplete: "off", spellcheck: "false" });
-    input.value = currentText(word);
+    const found = findLine(result, item);
+    if (!found) return;
+    last = item;
+    const { page, line } = found;
+    const words = wordsOf(page, line);
+    const doubtful = uncertainIn(page, line);
+    const c0 = checker?.() ?? null;
+
+    // A text area that wraps, so the whole line is in view; Enter saves (a line has no line breaks).
+    const input = h("textarea", { class: "fix-input fix-line-input", "aria-label": "Line text", rows: "1", autocomplete: "off", spellcheck: "false" });
+    input.value = lineText(page, line);
+    const fit = () => {
+      input.style.height = "auto";
+      input.style.height = `${input.scrollHeight + 4}px`;
+    };
+    input.addEventListener("input", () => {
+      if (/\n/.test(input.value)) input.value = input.value.replace(/\s*\n\s*/g, " "); // pasted line breaks
+      fit();
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        box.requestSubmit();
+      }
+    });
     const error = h("p", { class: "fix-error", role: "alert" });
     const ok = h("button", { type: "submit", class: "btn btn-small btn-primary" }, "OK");
     const cancel = h("button", { type: "button", class: "btn btn-small" }, "Cancel");
-    // For names and terms the word list doesn't know: never underline them again.
-    const addBtn = h("button", { type: "button", class: "btn btn-small fix-learn" }, "Add to dictionary");
-    const showLearn = () => {
-      const c = checker?.();
-      addBtn.hidden = !addWord || !c || checkToken(input.value, c.dict) !== "unknown";
-      addBtn.textContent = `Add “${input.value.trim()}” to dictionary`;
+    let addedWords = false;
+
+    /** Puts `text` in place of word `w` in the line being typed (where it is, as far as it can be found). */
+    const replaceWord = (w: Word, text: string) => {
+      const was = currentText(w);
+      const at = words.slice(0, words.indexOf(w)).map(currentText).filter(Boolean).join(" ").length;
+      const re = new RegExp(`(^|\\s)${was.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=\\s|$)`, "g");
+      let best: RegExpExecArray | null = null;
+      for (let m = re.exec(input.value); m; m = re.exec(input.value)) if (!best || Math.abs(m.index - at) < Math.abs(best.index - at)) best = m;
+      if (!best) return void (error.textContent = `“${was}” isn't in the line any more: type the change instead.`);
+      const start = best.index + best[1]!.length;
+      input.value = input.value.slice(0, start) + text + input.value.slice(start + was.length);
+      error.textContent = "";
+      showTypedNew();
+      fit();
+      input.focus();
+      input.setSelectionRange(start, start + text.length);
     };
-    input.addEventListener("input", showLearn);
-    // Suggestions from the dictionary and context; Alt+1–3 or a click puts one in the box.
-    const suggestions = suggestionsFor(result, last, checker?.()).map((a, i) => {
-      const b = h("button", { type: "button", class: "btn btn-small fix-suggestion", title: `Alt+${i + 1}` }, a);
-      b.addEventListener("click", () => {
-        input.value = a;
-        showLearn();
-        input.focus();
+    let firstSuggestions: HTMLButtonElement[] = [];
+    const rows = doubtful.map((w, wi) => {
+      const bucket = bucketFor(w.scores.final);
+      const chips = suggestionsFor(result, { page: item.page, wordId: w.id }, c0).map((a, i) => {
+        const b = h("button", { type: "button", class: "btn btn-small fix-suggestion", title: wi === 0 ? `Alt+${i + 1}` : `Use “${a}”` }, a);
+        b.addEventListener("click", () => replaceWord(w, a));
+        return b;
       });
-      return b;
+      if (wi === 0) firstSuggestions = chips;
+      // Names and terms the word list doesn't know: never underline them again.
+      const add = addWord && c0 && checkToken(w.ocrText, c0.dict) === "unknown" ? h("button", { type: "button", class: "btn btn-small fix-learn" }, `Add “${w.ocrText}” to dictionary`) : null;
+      add?.addEventListener("click", async () => {
+        add.disabled = true;
+        if (await addWord!(w.ocrText)) {
+          addedWords = true;
+          add.textContent = `“${w.ocrText}” added`;
+        } else add.disabled = false;
+      });
+      return h(
+        "div",
+        { class: "fix-word" },
+        h("span", { class: "fix-word-read" }, `“${w.ocrText}”`),
+        h("span", { class: `bucket bucket-${bucket}` }, `${LABEL[bucket]} ${Math.round(w.scores.final * 100)}%`),
+        chips.length ? h("span", { class: "fix-did" }, "Did you mean") : null,
+        ...chips,
+        add,
+      );
     });
     input.addEventListener("keydown", (e) => {
       if (e.altKey && /^[1-3]$/.test(e.key)) {
         e.preventDefault();
-        suggestions[Number(e.key) - 1]?.click();
+        firstSuggestions[Number(e.key) - 1]?.click();
       }
     });
+
+    // Names typed into the line that the word list doesn't know: offered for the dictionary too.
+    const typedNew = h("div", { class: "fix-new-words" });
+    const offered = new Set(doubtful.map((w) => w.ocrText));
+    const added = new Set<string>();
+    const showTypedNew = () => {
+      const c = checker?.();
+      const unknown = !addWord || !c ? [] : [...new Set(input.value.split(/\s+/).filter((t) => t && !offered.has(t) && checkToken(t, c.dict) === "unknown"))];
+      typedNew.replaceChildren(
+        ...unknown.map((t) => {
+          const b = h("button", { type: "button", class: "btn btn-small fix-learn", disabled: added.has(t) }, added.has(t) ? `“${t}” added` : `Add “${t}” to dictionary`);
+          b.addEventListener("click", async () => {
+            b.disabled = true;
+            if (await addWord!(t)) {
+              added.add(t);
+              addedWords = true;
+              b.textContent = `“${t}” added`;
+            } else b.disabled = false;
+          });
+          return b;
+        }),
+      );
+    };
+    input.addEventListener("input", showTypedNew);
+
+    // Other places OCR read the same way as a word here: likely the same misreading.
+    const inLine = new Set(line.wordIds);
+    const sameAs = (wordId: string): ReviewItem[] => sameReading(result, { page: item.page, wordId }).filter((o) => !(o.page === item.page && inLine.has(o.wordId)));
+    const sameCount = doubtful.reduce((n, w) => n + sameAs(w.id).length, 0);
+    const alsoBox = h("input", { type: "checkbox", checked: true });
+    const also = sameCount ? h("label", { class: "fix-also" }, alsoBox, ` Also fix ${plural(sameCount, "other place")} read the same way`) : null;
+
     const box = h(
       "form",
-      { class: "fix-box", "aria-label": `Fix “${word.ocrText}”` },
-      h("p", { class: "fix-read" }, `Read as “${word.ocrText}”`, h("span", { class: `bucket bucket-${bucket}` }, `${LABEL[bucket]} ${Math.round(word.scores.final * 100)}%`)),
+      { class: "fix-box fix-line", "aria-label": `Fix line: “${lineText(page, line)}”` },
+      h("p", { class: "fix-read" }, doubtful.length ? `Line with ${plural(doubtful.length, "word")} to check` : "Edit the line"),
       input,
-      suggestions.length ? h("div", { class: "fix-suggestions", "aria-label": "Suggestions" }, h("span", { class: "fix-did" }, "Did you mean"), ...suggestions) : null,
+      rows.length ? h("div", { class: "fix-words", "aria-label": "Words to check" }, ...rows) : null,
+      typedNew,
       also,
       error,
-      h("div", { class: "fix-actions" }, addBtn, cancel, ok),
-      h("p", { class: "fix-hint" }, "Enter keeps what's typed · Alt+1–3 picks a suggestion · Esc cancels · Tab next"),
+      h("div", { class: "fix-actions" }, cancel, ok),
+      h("p", { class: "fix-hint" }, "Enter saves the line · Alt+1–3 picks a suggestion for the first word · Esc cancels · Tab next line"),
     );
-    // Under the word, kept inside the page.
-    const top = mark.offsetTop + mark.offsetHeight + 6;
-    box.style.top = `${top}px`;
-    box.style.left = `${Math.max(0, Math.min(mark.offsetLeft, layer.clientWidth - 300))}px`;
 
+    // Phones: the box is a sheet at the bottom of the screen (CSS); keep it above the
+    // on-screen keyboard and the line visible above it.
+    const stopSheet = narrow() ? followKeyboard(box) : () => {};
     const closeBox = () => {
+      stopSheet();
       box.remove();
-      mark.isConnected ? mark.focus() : layer.closest<HTMLElement>(".viewer-scroll")?.focus();
+      anchor.isConnected ? anchor.focus() : layer.closest<HTMLElement>(".viewer-scroll")?.focus();
     };
     cancel.addEventListener("click", closeBox);
     box.addEventListener("keydown", (e) => {
@@ -256,18 +356,22 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
       }
     });
     box.addEventListener("click", (e) => e.stopPropagation());
-    async function commit(text: string, learnWord: boolean) {
+
+    async function commit(typed: string) {
       box.inert = true;
       try {
-        if (learnWord && addWord) await addWord(text);
-        const items = [{ page: pageIndex, wordId: word.id }, ...(also && alsoBox.checked ? same : [])];
-        // Learn from the fix first, so the re-check below already uses it.
-        const changed = items.map((it) => ({ it, seen: result.pages.find((p) => p.index === it.page)!.words.find((x) => x.id === it.wordId)!.ocrText }));
-        if (learn) await learn(changed.filter((c) => c.seen !== text).map((c) => ({ seen: c.seen, fixed: text, ...neighbours(result, c.it) })));
+        // Learn from the changed words first, so the re-check below already uses it.
+        const { changes } = applyLine(result, item, typed, null);
+        if (learn && changes.length) await learn(changes.map((ch) => ({ seen: ch.seen, fixed: ch.fixed, ...neighbours(result, { page: item.page, wordId: ch.wordId }) })));
         const c = checker?.() ?? null;
-        let updated = applyFix(result, items, text, c);
+        let updated = applyLine(result, item, typed, c).result;
+        if (also && alsoBox.checked)
+          for (const ch of changes) {
+            const others = sameAs(ch.wordId);
+            if (others.length) updated = applyFix(updated, others, ch.fixed, c);
+          }
         // A new dictionary word may appear anywhere: re-check the whole document.
-        if (learnWord && c) updated = await rescoreDocument(updated, c);
+        if (addedWords && c) updated = await rescoreDocument(updated, c);
         if (!(await save(updated))) return void (error.textContent = "This document was deleted.");
         history.push(result);
         future.length = 0;
@@ -285,37 +389,38 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
         box.inert = false;
       }
     }
-    const read = () => {
-      const text = input.value.trim();
-      if (!text) error.textContent = "Type the word as it appears.";
-      return text;
-    };
     box.addEventListener("submit", (e) => {
       e.preventDefault();
-      const text = read();
-      if (text) void commit(text, false);
+      const typed = input.value.trim();
+      if (!typed) return void (error.textContent = "Type the line as it should read.");
+      void commit(typed);
     });
-    addBtn.addEventListener("click", () => {
-      const text = read();
-      if (text) void commit(text, true);
-    });
+
     layer.append(box);
-    showLearn();
+    fit();
+    // Under the line, kept inside the page.
+    const lineBottom = Math.max(...[...layer.querySelectorAll<HTMLElement>(`[data-line="${CSS.escape(item.lineId)}"]`)].map((m) => m.offsetTop + m.offsetHeight), anchor.offsetTop + anchor.offsetHeight);
+    box.style.top = `${lineBottom + 6}px`;
+    box.style.left = `${Math.max(0, Math.min(anchor.offsetLeft, layer.clientWidth - box.offsetWidth))}px`;
     input.focus();
-    input.select();
+    // Ready to retype the first word to check.
+    const first = doubtful[0];
+    if (first) {
+      const at = words.slice(0, words.indexOf(first)).map(currentText).filter(Boolean).join(" ").length;
+      const start = at ? at + 1 : 0;
+      input.setSelectionRange(start, start + currentText(first).length);
+    } else input.select();
+    if (narrow()) keepAboveSheet(anchor, box);
   }
 
-  /** A plain, invisible button over a word, for "Edit text". */
-  function editMark(pageIndex: number, w: Word, f: number) {
-    const label = `Edit “${currentText(w)}”`;
-    const mark = h("button", { type: "button", class: "mark mark-edit", title: label, "aria-label": label, "data-word": w.id });
-    mark.style.left = `${w.bbox.x * f}px`;
-    mark.style.top = `${w.bbox.y * f}px`;
-    mark.style.width = `${w.bbox.width * f}px`;
-    mark.style.height = `${w.bbox.height * f}px`;
+  /** A plain, invisible button over a whole line, for "Edit text". */
+  function lineMark(pageIndex: number, page: PageOcr, line: Line, f: number) {
+    const label = `Edit line “${lineText(page, line)}”`;
+    const mark = h("button", { type: "button", class: "mark mark-edit", title: label, "aria-label": label, "data-line": line.id });
+    place(mark, line.bbox, f);
     mark.addEventListener("click", (e) => {
       e.stopPropagation();
-      openFix(mark.parentElement as HTMLElement, mark, pageIndex, w);
+      openLine(mark.parentElement as HTMLElement, mark, { page: pageIndex, lineId: line.id });
     });
     return mark;
   }
@@ -364,4 +469,39 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
       });
     },
   };
+}
+
+/** Phone-sized screen: the fix box is a bottom sheet. Matches the CSS breakpoint. */
+const narrow = () => matchMedia("(max-width: 640px)").matches;
+
+/** Lifts a bottom sheet above the on-screen keyboard (iOS overlays the keyboard on the page). */
+function followKeyboard(box: HTMLElement): () => void {
+  const vv = window.visualViewport;
+  if (!vv) return () => {};
+  const place = () => {
+    if (!box.isConnected) return stop();
+    box.style.setProperty("--keyboard", `${Math.max(0, window.innerHeight - vv.height - vv.offsetTop)}px`);
+  };
+  const stop = () => {
+    vv.removeEventListener("resize", place);
+    vv.removeEventListener("scroll", place);
+  };
+  vv.addEventListener("resize", place);
+  vv.addEventListener("scroll", place);
+  place();
+  return stop;
+}
+
+/** Scrolls the page so the word sits in the part of the screen the sheet doesn't cover. */
+function keepAboveSheet(mark: HTMLElement, box: HTMLElement) {
+  const scroller = mark.closest<HTMLElement>(".viewer-scroll");
+  if (!scroller) return;
+  requestAnimationFrame(() => {
+    const view = scroller.getBoundingClientRect();
+    const visibleBottom = Math.min(view.bottom, box.getBoundingClientRect().top);
+    const target = view.top + Math.max(16, (visibleBottom - view.top) / 3);
+    const m = mark.getBoundingClientRect();
+    const offside = m.left < view.left || m.right > view.right;
+    scroller.scrollBy({ top: m.top - target, left: offside ? m.left - view.left - 16 : 0 });
+  });
 }

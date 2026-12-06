@@ -38,6 +38,13 @@ describe("planning edits", () => {
     expect(p!.texts[0]!.squeeze).toBe(1);
   });
 
+  it("closes up the space when a word is removed", () => {
+    const [p] = planEdits(page([word("a", "rent", 100), word("b", "is", 200, { review: "corrected", correctedText: "" }), word("c", "due", 260)]), measure);
+    expect(p!.texts).toEqual([]);
+    expect(p!.moves.map((m) => [m.wordId, m.dx])).toEqual([["c", -60]]); // its width (30) and the gap after it (30)
+    expect(p!.sampleWordId).toBe("b");
+  });
+
   it("squeezes only when the line would run off the page", () => {
     const [p] = planEdits(page([word("a", "x", 1600, { review: "corrected", correctedText: "xxxxxxx" })]), measure);
     expect(p!.texts[0]!.squeeze).toBeLessThan(1);

@@ -101,6 +101,21 @@ describe("PDF export", () => {
     expect(image.info.Title).toBe("a.png");
   });
 
+  it("lists page-wide adjustments (clean up) in the change log, marks drawn pages, and records them in the provenance", async () => {
+    const plain = result([page(0, [word("a", "Lease", 300)])]);
+    const bytes = await buildEditedPdf({
+      source, kind: "pdf", original: await sourcePdf(), result: plain, rasters: new Map([[0, png(255, 330)]]), hasText: new Set([0]),
+      adjustments: ["Cleaned up: background evened out"],
+    });
+    const r = await read(bytes);
+    expect(r.pages).toBe(2);
+    expect(r.texts[0]).toContain("Edited copy");
+    expect(r.texts[1]).toContain("Every page: Cleaned up: background evened out");
+    expect(r.texts[1]).toContain("0 changes to the text.");
+    expect(r.info.Title).toBe("lease.pdf (edited)");
+    expect(JSON.parse(await embeddedFile(bytes))).toMatchObject({ edited: true, changeCount: 0, adjustments: ["Cleaned up: background evened out"] });
+  });
+
   it("refuses an image page without its picture", async () => {
     await expect(buildEditedPdf({ source, kind: "image", original: new Uint8Array(), result: result([page(0, [])]), rasters: new Map() })).rejects.toThrow(/No image for page 1/);
   });

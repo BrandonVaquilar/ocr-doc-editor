@@ -5,21 +5,30 @@ import { makeFolder, watchProblems } from "./helpers";
 const chip = (page: Page) => page.locator('li[data-path="Scans/fax.png"] .status');
 const uncertain = (page: Page) => page.locator(".viewer .mark:not(.mark-corrected)");
 
+/** Lines with underlined words, and how many words each has. */
+async function linesWithMarks(page: Page): Promise<Map<string, number>> {
+  const ids = await uncertain(page).evaluateAll((els) => els.map((e) => e.getAttribute("data-line")!));
+  const out = new Map<string, number>();
+  for (const id of ids) out.set(id, (out.get(id) ?? 0) + 1);
+  return out;
+}
+
 test.describe("checking uncertain words", () => {
   test.setTimeout(120_000);
 
-  test("uncertain words are underlined in the document and fixed in place", async ({ page }) => {
+  test("uncertain words are underlined, and a whole line is fixed at once", async ({ page }) => {
     const problems = await watchProblems(page);
     await page.goto("/");
     await page.locator("input[webkitdirectory]").setInputFiles(makeFolder("Scans", { "fax.png": "fixture:lease-mono-fax.png" }));
     await expect(chip(page)).toHaveText(/^\d+ to check$/, { timeout: 90_000 });
     const n = Number((await chip(page).textContent())!.split(" ")[0]);
 
-    // The chip opens the document itself, with every uncertain word underlined.
+    // The chip opens the document itself, with every uncertain word underlined; the count is in lines.
     await chip(page).click();
     const viewer = page.getByRole("dialog", { name: "Viewer: fax.png" });
-    await expect(viewer.getByText(`${n} words to check`)).toBeVisible();
     await expect(uncertain(page)).toHaveCount(n);
+    const lines = await linesWithMarks(page);
+    await expect(viewer.getByText(`${lines.size} lines to check`)).toBeVisible();
 
     // Underlines sit on the page, not off to the side.
     const sheet = (await viewer.locator(".viewer-sheet").boundingBox())!;
@@ -27,39 +36,48 @@ test.describe("checking uncertain words", () => {
     expect(first.x).toBeGreaterThanOrEqual(sheet.x);
     expect(first.y + first.height).toBeLessThanOrEqual(sheet.y + sheet.height);
 
-    // Esc closes the fix box, not the viewer.
+    // Clicking a word opens its whole line, with the word to check selected. Esc closes the box, not the viewer.
     await uncertain(page).first().click();
     const box = viewer.locator(".fix-box");
-    await expect(box.getByLabel("Correct text")).toBeFocused();
+    const input = box.getByLabel("Line text");
+    await expect(input).toBeFocused();
+    const firstWord = (await uncertain(page).first().getAttribute("aria-label"))!.match(/“([^”]+)”/)![1]!;
+    expect(await input.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart!, el.selectionEnd!))).toBe(firstWord);
+    expect((await input.inputValue()).split(" ").length).toBeGreaterThan(1);
+    await expect(box.locator(".fix-word")).toHaveCount(lines.get((await uncertain(page).first().getAttribute("data-line"))!)!);
     await page.keyboard.press("Escape");
     await expect(box).toHaveCount(0);
     await expect(viewer).toBeVisible();
 
-    // Fix one word: its underline turns into a "corrected" mark.
+    // Fix a line: the word typed is corrected, the rest of the line counts as checked.
+    const lineA = (await uncertain(page).first().getAttribute("data-line"))!;
     await uncertain(page).first().click();
-    await box.getByLabel("Correct text").fill("corrected");
-    await box.getByLabel("Correct text").press("Enter");
-    await expect(viewer.getByText(`${n - 1} words to check`)).toBeVisible();
-    await expect(uncertain(page)).toHaveCount(n - 1);
+    await page.keyboard.type("corrected");
+    await page.keyboard.press("Enter");
+    const left = n - lines.get(lineA)!;
+    await expect(uncertain(page)).toHaveCount(left);
+    await expect(viewer.getByText(`${lines.size - 1} lines to check`)).toBeVisible();
     await expect(viewer.locator(".mark-corrected")).toHaveCount(1);
     await expect(viewer.locator(".mark-corrected")).toHaveAttribute("title", /→ “corrected”/);
 
-    // Confirm one as read (Enter without changes): the underline goes away.
+    // Confirm a line as read (Enter without changes): its underlines go away.
+    const lineB = (await uncertain(page).first().getAttribute("data-line"))!;
     await uncertain(page).first().click();
-    await box.getByLabel("Correct text").press("Enter");
-    await expect(uncertain(page)).toHaveCount(n - 2);
+    await input.press("Enter");
+    const left2 = left - lines.get(lineB)!;
+    await expect(uncertain(page)).toHaveCount(left2);
 
-    // Optional keys to move between words: → / Tab / F7 next, ← / Shift+Tab previous.
-    const word = () => box.getAttribute("aria-label");
+    // Optional keys to move between lines: → / Tab / F7 next, ← / Shift+Tab previous.
+    const line = () => box.getAttribute("aria-label");
     await page.keyboard.press("ArrowRight");
-    await expect(box.getByLabel("Correct text")).toBeFocused();
-    const a = await word();
+    await expect(input).toBeFocused();
+    const a = await line();
     await page.keyboard.press("Tab");
     await expect(box).not.toHaveAttribute("aria-label", a!);
-    const b = await word();
+    const b = await line();
     await page.keyboard.press("Shift+Tab");
     await expect(box).toHaveAttribute("aria-label", a!);
-    // While typing, arrows move the cursor, not to another word.
+    // While typing, arrows move the cursor, not to another line.
     await page.keyboard.press("ArrowRight");
     await expect(box).toHaveAttribute("aria-label", a!);
     await page.keyboard.press("F7");
@@ -69,7 +87,7 @@ test.describe("checking uncertain words", () => {
     await expect(box).toHaveAttribute("aria-label", a!);
     await page.keyboard.press("Escape");
     await expect(viewer).toBeVisible();
-    await viewer.getByRole("button", { name: "Next word to check" }).click();
+    await viewer.getByRole("button", { name: "Next line to check" }).click();
     await expect(box).toHaveCount(1);
     await page.keyboard.press("Escape");
 
@@ -77,17 +95,17 @@ test.describe("checking uncertain words", () => {
     await viewer.getByRole("button", { name: "Underlines on" }).click();
     await expect(viewer.locator(".mark")).toHaveCount(0);
     await viewer.getByRole("button", { name: "Underlines off" }).click();
-    await expect(uncertain(page)).toHaveCount(n - 2);
+    await expect(uncertain(page)).toHaveCount(left2);
 
     await viewer.getByRole("button", { name: "Close viewer" }).click();
-    await expect(chip(page)).toHaveText(`${n - 2} to check`);
+    await expect(chip(page)).toHaveText(`${left2} to check`);
 
     // Saved across a reload.
     await page.reload();
-    await expect(chip(page)).toHaveText(`${n - 2} to check`);
+    await expect(chip(page)).toHaveText(`${left2} to check`);
     await page.locator('li[data-path="Scans"] > details > summary').click(); // folders start closed after a reload
     await chip(page).click();
-    await expect(uncertain(page)).toHaveCount(n - 2);
+    await expect(uncertain(page)).toHaveCount(left2);
     await expect(viewer.locator(".mark-corrected")).toHaveCount(1);
     expect(problems).toEqual([]);
   });
@@ -97,28 +115,24 @@ test.describe("checking uncertain words", () => {
     await page.goto("/");
     await page.locator("input[webkitdirectory]").setInputFiles(makeFolder("Scans", { "fax.png": "fixture:lease-mono-fax.png" }));
     await expect(chip(page)).toHaveText(/^\d+ to check$/, { timeout: 90_000 });
-    const n = Number((await chip(page).textContent())!.split(" ")[0]);
     await chip(page).click();
     const viewer = page.getByRole("dialog", { name: "Viewer: fax.png" });
     const box = viewer.locator(".fix-box");
-    const input = box.getByLabel("Correct text");
 
-    await uncertain(page).first().click();
-    await input.fill("the");
-    await expect(box.getByRole("button", { name: /to dictionary/ })).toBeHidden();
-    await input.fill("Zentrovia");
-    await box.getByRole("button", { name: "Add “Zentrovia” to dictionary" }).click();
-    await expect(viewer.getByText(`${n - 1} words to check`)).toBeVisible();
+    // Find a line with a word the word list doesn't know, and add it.
+    const add = box.getByRole("button", { name: /^Add “.+” to dictionary$/ }).first();
+    for (let i = 0; i < 12 && !(await add.count()); i++) await viewer.getByRole("button", { name: "Next line to check" }).click();
+    const name = (await add.textContent())!.match(/“(.+)”/)![1]!;
+    await add.click();
+    await expect(box.getByText(`“${name}” added`)).toBeVisible();
+    await box.getByLabel("Line text").press("Enter");
+    await expect(box).toHaveCount(0);
+    await viewer.getByRole("button", { name: "Close viewer" }).click();
 
-    // Remembered after a reload: the same name is no longer offered for the dictionary.
+    // Remembered after a reload.
     await page.reload();
-    await page.locator('li[data-path="Scans"] > details > summary').click();
-    await chip(page).click();
-    await uncertain(page).first().click();
-    await input.fill("Zentrovia");
-    await expect(box.getByRole("button", { name: /to dictionary/ })).toBeHidden();
-    await input.fill("Zentrovias");
-    await expect(box.getByRole("button", { name: "Add “Zentrovias” to dictionary" })).toBeVisible();
+    await page.getByRole("button", { name: "My dictionary" }).click();
+    await expect(page.getByRole("dialog", { name: "My dictionary" }).getByText(name, { exact: false })).toBeVisible();
     expect(problems).toEqual([]);
   });
 });
@@ -137,30 +151,41 @@ test.describe("suggestions", () => {
     await chip(page).click();
     const viewer = page.getByRole("dialog", { name: "Viewer: fax.png" });
     const box = viewer.locator(".fix-box");
-    const input = box.getByLabel("Correct text");
+    const input = box.getByLabel("Line text");
 
     // The document's subject is shown, and favours its terms.
     await expect(viewer.locator(".check-subject")).toHaveText(/Real estate/);
 
-    // "cach" is underlined with the right word as the first suggestion; Alt+1 takes it.
+    // "cach" is underlined with the right word as its first suggestion; one tap puts it in the line.
     const cach = viewer.locator('.mark[aria-label*="Did you mean “each”"]').first();
     await cach.click();
-    await expect(box.locator(".fix-suggestion").first()).toHaveText("each");
-    await input.press("Alt+1");
-    await expect(input).toHaveValue("each");
+    const row = box.locator(".fix-word", { hasText: "“cach”" });
+    await expect(row.locator(".fix-suggestion").first()).toHaveText("each");
+    await row.locator(".fix-suggestion").first().click();
+    await expect(input).toHaveValue(/(^|\s)each(\s|$)/);
+    await expect(input).not.toHaveValue(/(^|\s)cach(\s|$)/);
     await input.press("Enter");
     await expect(viewer.locator('.mark-corrected[title*="→ “each”"]')).not.toHaveCount(0);
 
-    // A clicked suggestion fills the box too.
-    await uncertain(page).first().click();
-    const first = box.locator(".fix-suggestion").first();
-    if (await first.count()) {
-      const text = (await first.textContent())!;
-      await first.click();
-      await expect(input).toHaveValue(text);
+    // Alt+1 takes the first suggestion for the line's first word to check.
+    for (let i = 0; i < 12; i++) {
+      await viewer.getByRole("button", { name: "Next line to check" }).click();
+      if (await box.locator(".fix-word").first().locator(".fix-suggestion").count()) break;
     }
-    await input.fill("Zentrovia");
+    const firstRow = box.locator(".fix-word").first();
+    const suggestion = (await firstRow.locator(".fix-suggestion").first().textContent())!;
+    await input.press("Alt+1");
+    await expect(input).toHaveValue(new RegExp(`(^|\\s)${suggestion.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\s|$)`));
+    await input.press("Enter");
+    await expect(box).toHaveCount(0);
+
+    // A name typed into a line that the word list doesn't know can be added to the dictionary.
+    await uncertain(page).first().click();
+    await input.press("Control+End");
+    await page.keyboard.type(" Zentrovia");
     await box.getByRole("button", { name: "Add “Zentrovia” to dictionary" }).click();
+    await expect(box.getByText("“Zentrovia” added")).toBeVisible();
+    await input.press("Enter");
     await expect(box).toHaveCount(0);
     await viewer.getByRole("button", { name: "Close viewer" }).click();
 

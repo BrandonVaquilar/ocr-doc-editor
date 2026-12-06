@@ -13,9 +13,9 @@ test("download PDF: the page with the edit, a searchable text layer and a change
   const viewer = page.getByRole("dialog", { name: "Viewer: fax.png" });
 
   await viewer.getByRole("button", { name: "Edit text" }).click();
-  await viewer.getByRole("button", { name: "Edit “tenant”" }).first().click();
-  const input = viewer.locator(".fix-box").getByLabel("Correct text");
-  await input.fill("Lessee");
+  await viewer.getByRole("button", { name: /^Edit line “.*\btenant\b/ }).first().click();
+  const input = viewer.locator(".fix-box").getByLabel("Line text");
+  await input.fill((await input.inputValue()).replace(/\btenant\b/, "Lessee"));
   await input.press("Enter");
   await expect(viewer.locator('.mark-corrected[title*="→ “Lessee”"]').first()).toBeVisible();
 
