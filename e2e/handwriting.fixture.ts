@@ -95,6 +95,57 @@ function drawLetter(g: SKRSContext2D, ch: string, x: number, y: number, pen: Pen
   return g.measureText(ch).width + rand() * pen.wobble.spacing;
 }
 
+/**
+ * A to-do list with a second list beside it, the way people jot them down:
+ * the two lists don't line up row for row, one item is crossed out, and a
+ * light pencil doodle sits behind part of the first list. On paper lit from
+ * behind and a little grey.
+ */
+function writeLists(left: string[], right: string[], pen: Pen, seed: number): Canvas {
+  registerFonts();
+  const rand = rng(seed);
+  const c = createCanvas(1700, 1300), g = c.getContext("2d");
+  g.fillStyle = "#fff";
+  g.fillRect(0, 0, c.width, c.height);
+  // The doodle first, in pencil: a tree of loops behind the first list.
+  g.strokeStyle = "rgba(120,120,120,0.55)";
+  g.lineWidth = 4;
+  g.beginPath();
+  g.moveTo(560, 260);
+  g.lineTo(380, 760);
+  g.lineTo(740, 760);
+  g.closePath();
+  for (let k = 0; k < 6; k++) g.moveTo(470 + k * 40 + 14, 520 + (k % 3) * 60), g.arc(470 + k * 40, 520 + (k % 3) * 60, 14, 0, Math.PI * 2);
+  g.stroke();
+  const write = (lines: string[], x0: number, y0: number, gap: number) =>
+    lines.map((text, i) => {
+      const y = y0 + i * gap + rand() * 8;
+      let x = x0 + Math.abs(rand()) * pen.indent;
+      const start = x;
+      g.fillStyle = pen.color;
+      text.split(" ").forEach((word, k) => {
+        if (k) {
+          g.font = `${pen.size}px ${pen.font}`;
+          x += g.measureText(" ").width * (pen.wordGapMin + Math.abs(rand()) * (pen.wordGapMax - pen.wordGapMin));
+        }
+        for (const ch of word) x += drawLetter(g, ch, x, y + (x - start) * pen.slope, pen, rand);
+      });
+      return { start, end: x, y };
+    });
+  const drawn = write(left, 110, 260, 150);
+  write(right, 800, 330, 135);
+  // The third item is done: crossed out with the same pen.
+  const done = drawn[2]!;
+  g.strokeStyle = pen.color;
+  g.lineWidth = 4;
+  g.beginPath();
+  g.moveTo(done.start - 6, done.y - pen.size * 0.28);
+  g.lineTo(done.end + 6, done.y - pen.size * 0.3);
+  g.stroke();
+  badLighting(c, seed + 1, 0.35);
+  return c;
+}
+
 /** A dim room: a shadow over one corner, soft focus, low contrast, warm tint, grain. */
 function badLighting(c: Canvas, seed: number, strength = 1): void {
   const g = c.getContext("2d");
@@ -177,7 +228,15 @@ export const CASES = {
     file: "arms-length.jpg",
     lines: ["Return the library books by Monday", "The doctor called about your appointment", "Please lock the back door tonight"],
   },
+  lists: {
+    file: "lists.png",
+    // Read in order: the first list, then the second.
+    lines: ["Call the dentist", "Buy stamps and envelopes", "Return the blue jacket", "Water the plants", "Pay the phone bill", "Book the train tickets", "Fix the bike light", "Send the birthday card"],
+  },
 } satisfies Record<string, HandwritingCase>;
+
+/** Which lines of `lists` are the first list (the rest are the second). */
+export const FIRST_LIST = 4;
 export type CaseName = keyof typeof CASES;
 
 /** Each case's file bytes. */
@@ -189,6 +248,7 @@ export function handwritingFiles(): Record<CaseName, Buffer> {
     messy: writePage(CASES.messy.lines, MESSY, 21).toBuffer("image/png"),
     dim: dim.toBuffer("image/png"),
     spaced: writePage(CASES.spaced.lines, SPACED, 31, { width: 1700, height: 1200 }).toBuffer("image/png"),
+    lists: writeLists(CASES.lists.lines.slice(0, FIRST_LIST), CASES.lists.lines.slice(FIRST_LIST), { ...NEAT, size: 58, color: "#202020", indent: 30 }, 51).toBuffer("image/png"),
     arms: armsLength(writePage(CASES.arms.lines, { ...NEAT, color: "#15204f" }, 41, { width: 1700, height: 2200 }), 42),
   };
 }

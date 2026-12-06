@@ -17,6 +17,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fromTesseract, type TesseractPage } from "../../src/ocr/fromTesseract";
 import { inkComponents } from "../../src/layout/components";
 import { dropWordsInPreserved, findPreservedRegions } from "../../src/layout/preserved";
+import { findColumns } from "../../src/layout/columns";
+import { messyLines } from "../../src/ocr/handwriting";
 import { cleanGray, prepareForOcr } from "../../src/ocr/preprocess";
 import { parseWordList } from "../../src/verify/dictionary";
 import { scorePage } from "../../src/verify/lexical";
@@ -73,6 +75,9 @@ describe.each(names)("%s", (name) => {
     ctx.putImageData(pixels, 0, 0);
     const { data } = await worker.recognize(canvas.toBuffer("image/png"), {}, { blocks: true });
     const raw = fromTesseract(data as unknown as TesseractPage);
+    // Printed pages are never split into handwritten columns (the app reads those rows again; see layout/columns.ts).
+    const messy = new Set(messyLines({ index: 0, widthPx: img.width, heightPx: img.height, dpi: null, lines: raw.lines, words: raw.words, preserved: [] }, dict).map((l) => l.id));
+    expect(findColumns(ink, raw.lines, raw.words, messy, { width: img.width, height: img.height }), "handwritten columns found in print").toBeNull();
     const preserved = findPreservedRegions(ink, raw.words, { width: img.width, height: img.height });
     const kept = dropWordsInPreserved(raw.lines, raw.words, preserved);
     // Like the app: plain checks (so "trusted" words are known), then context suggestions,
