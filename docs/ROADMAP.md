@@ -132,7 +132,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 | 2 | **Never destroy the original.** Edits are layers over the original bitmap; the project keeps the original file and its SHA-256 hash. | ✅ `core/types.ts` (`ocrText` never overwritten, read-only `originalImageKey`), `core/hash.ts` |
 | 3 | **Responsible use and audit trail.** Change log, "edited" marker on exports (on by default), provenance metadata, README statement. | ✅ `core/provenance.ts`; drawn into the PDF in Phase 8 |
 | 4 | **Font licensing.** Only OFL/Apache fonts, with license files; metric-compatible stand-ins instead of commercial fonts. | ✅ `public/fonts/`, `src/fonts/catalog.ts`, test checks every font has a license |
-| 5 | **Self-host OCR assets + strict CSP.** No CDN; pinned versions; allows an offline PWA later. | ✅ `scripts/copy-ocr-assets.mjs`, `src/ocr/assets.ts`, CSP in `vite.config.ts` |
+| 5 | **Self-host OCR assets + strict CSP.** No CDN; pinned versions; allows an offline PWA later. | ✅ `scripts/copy-assets.mjs`, `src/ocr/assets.ts`, CSP in `vite.config.ts` |
 | 6 | **Measure, then tune.** Set bucket thresholds from fixture metrics, not guesses. | ✅ harness; thresholds recalibrated in Phase 6 |
 | 7 | **Enforce module boundaries.** | ✅ `dependency-cruiser` (`pnpm lint:deps`, in CI) |
 | 8 | **Protect `main`.** PRs only, `check` + `Secret scan` required, no force-push or deletion. | ✅ ruleset "Protect main" |

@@ -1,6 +1,6 @@
 /**
  * Where the OCR engine loads its files from. Everything is served by this app
- * (copied by scripts/copy-ocr-assets.mjs), never from a CDN: versions stay
+ * (copied by scripts/copy-assets.mjs), never from a CDN: versions stay
  * pinned, the strict CSP holds, and the app can work offline later.
  */
 export interface OcrAssetOptions {
