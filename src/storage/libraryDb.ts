@@ -20,6 +20,9 @@ export interface LibraryPersistence {
   ): Promise<void>;
   /** OCR results are loaded only when needed (they can be large). */
   loadOcr(docId: string): Promise<DocumentOcr | null>;
+  /** Words the user added to the dictionary ("Add to dictionary"), for this library. */
+  loadUserWords(): Promise<string[]>;
+  saveUserWords(words: readonly string[]): Promise<void>;
   /** Deletes everything. */
   clear(): Promise<void>;
 }
@@ -30,6 +33,7 @@ const KV = "kv";
 const FILES = "files";
 const OCR = "ocr";
 const LIBRARY_KEY = "library";
+const USER_WORDS_KEY = "userWords";
 /** Bumped when the stored tree's shape changes; older data is migrated in `load`. */
 const SCHEMA = 1;
 
@@ -114,6 +118,18 @@ export async function indexedDbPersistence(factory: IDBFactory = globalThis.inde
       return ((await req(tx.objectStore(OCR).get(docId))) as DocumentOcr | undefined) ?? null;
     },
 
+    async loadUserWords() {
+      const tx = db.transaction(KV, "readonly");
+      return ((await req(tx.objectStore(KV).get(USER_WORDS_KEY))) as string[] | undefined) ?? [];
+    },
+
+    async saveUserWords(words) {
+      const tx = db.transaction(KV, "readwrite");
+      const finished = done(tx);
+      tx.objectStore(KV).put([...words], USER_WORDS_KEY);
+      await finished;
+    },
+
     async clear() {
       const tx = db.transaction([KV, FILES, OCR], "readwrite");
       const finished = done(tx);
@@ -130,6 +146,7 @@ export function memoryPersistence(): LibraryPersistence {
   let library = emptyLibrary();
   let files = new Map<string, Blob>();
   let ocr = new Map<string, DocumentOcr>();
+  let userWords: string[] = [];
   return {
     async load() {
       return { library: structuredClone(library), files: new Map(files), removedOrphans: 0 };
@@ -146,8 +163,15 @@ export function memoryPersistence(): LibraryPersistence {
     async loadOcr(docId) {
       return ocr.get(docId) ?? null;
     },
+    async loadUserWords() {
+      return [...userWords];
+    },
+    async saveUserWords(words) {
+      userWords = [...words];
+    },
     async clear() {
       library = emptyLibrary();
+      userWords = [];
       files = new Map();
       ocr = new Map();
     },
