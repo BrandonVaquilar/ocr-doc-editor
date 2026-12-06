@@ -2,10 +2,11 @@
 
 Design, threat model and defences: [docs/SERVER.md](../docs/SERVER.md).
 
-A small Node service (no framework) on 127.0.0.1:4181 that scores readings
-of handwritten lines with SmolLM2-360M-Instruct. The site works without it:
-the browser only calls it when the visitor turns the check on, and falls back
-to its own checks if it's off, busy or down.
+A small Node service (no framework) on 127.0.0.1:4181 that reads images of
+handwritten lines with Qwen3-VL-2B-Instruct (4-bit, on the CPU; about 2 GB of
+memory, 2–3 s a line). The site works without it: the browser only calls it
+when the visitor turns it on, and uses its own handwriting model if it's off,
+busy or down.
 
 ## Install or update (once, with sudo)
 
@@ -26,13 +27,14 @@ the site: `systemctl --user restart ocr-doc-editor`.
 ## Recommended in Cloudflare (the owner's dashboard)
 
 Security → WAF → Rate limiting rules: for `URI Path starts with /api/`,
-block above 20 requests per 10 seconds per IP. This stops floods before they
+block above 30 requests per minute per IP (the app sends one line at a time,
+at most about 25 a minute). This stops floods before they
 reach the home server; the service has its own limits as well.
 
 ## Kill switch, logs, backups
 
 - Stop it: `sudo systemctl stop ocr-model` (disable: `sudo systemctl disable --now ocr-model`). The site keeps working.
-- Logs (status, line count, time; never text or addresses): `journalctl -u ocr-model`.
+- Logs (status and time only; never images, text or addresses): `journalctl -u ocr-model`.
 - Snapshots: `sudo /opt/ocr-model/deploy/restore.sh` lists them; pass one to restore it.
 - Check the live site against GitHub: `server/deploy/verify-site.sh main`.
 
