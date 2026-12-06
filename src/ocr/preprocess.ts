@@ -2,12 +2,16 @@
  * Cleans up a page image before OCR: grayscale, then a 3x3 median filter that
  * removes speckle (scanner and fax noise) while keeping strokes 2 px and wider.
  * On the synthetic fixtures this cut the fax's word error rate from 33% to 5%.
+ * Then the light is evened out (light.ts), so photos taken in a dim room or
+ * with a shadow over the page read as ink on white paper.
  * It only ever runs on a copy made for OCR; the original is never changed.
  *
  * Pure functions on RGBA buffers, so they run in a worker, in Node and in tests.
  */
 
-export const PREPROCESS_ID = "gray+median3";
+import { flattenLight } from "./light";
+
+export const PREPROCESS_ID = "gray+median3+light";
 
 /** RGBA → one luminance byte per pixel (Rec. 601 weights, integer math). */
 export function toGray(rgba: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
@@ -60,9 +64,9 @@ export function grayToRgba(gray: Uint8ClampedArray): Uint8ClampedArray {
   return out;
 }
 
-/** Grayscale + despeckle, one byte per pixel. Layout reads this too. */
+/** Grayscale + despeckle + even light, one byte per pixel. Layout reads this too. */
 export const cleanGray = (rgba: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray =>
-  median3(toGray(rgba, width, height), width, height);
+  flattenLight(median3(toGray(rgba, width, height), width, height), width, height);
 
 /** Full OCR preprocessing: RGBA in, RGBA (gray, despeckled) out. */
 export function prepareForOcr(rgba: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {

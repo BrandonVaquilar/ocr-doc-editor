@@ -24,6 +24,15 @@ export interface ViewerOptions {
 
 const ZOOM_STEPS = [25, 50, 75, 100, 125, 150, 200, 300, 400];
 
+/** Largest canvas the viewer draws (pixels): iOS Safari shows nothing above ~16.7 MP. Zoomed past it, the page is upscaled a little instead. */
+const VIEW_MAX_AREA = 16_000_000;
+
+/** Width available for the page inside the scroller (its padding is smaller on phones). */
+function pageRoom(scroller: HTMLElement): number {
+  const s = getComputedStyle(scroller);
+  return scroller.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+}
+
 export function openViewer({ name, kind, source, tools, decorate, paint }: ViewerOptions): HTMLDialogElement {
   // 100% means real size: PDF points are 1/72 inch, CSS pixels 1/96 inch. Images show 1 pixel per CSS pixel.
   const unitToCss = kind === "pdf" ? 96 / 72 : 1;
@@ -45,7 +54,7 @@ export function openViewer({ name, kind, source, tools, decorate, paint }: Viewe
   const dialog = h(
     "dialog",
     { class: "viewer", "aria-label": `Viewer: ${name}` },
-    h("header", { class: "viewer-bar" }, title, h("div", { class: "viewer-controls" }, tools ?? null, prev, pageLabel, next, zoomOut, zoomLabel, zoomIn, close)),
+    h("header", { class: "viewer-bar" }, title, h("div", { class: "viewer-controls" }, tools ?? null, prev, pageLabel, next, zoomOut, zoomLabel, zoomIn), close),
     scroller,
   );
 
@@ -53,11 +62,19 @@ export function openViewer({ name, kind, source, tools, decorate, paint }: Viewe
   let page = 0;
   let zoom: number | "fit" = "fit";
   let renderId = 0;
+  /** Width the page was last fitted to. */
+  let lastWidth = -1;
   /** The current page as rendered, before anything was painted over it. */
   let original: HTMLCanvasElement | null = null;
+  /** Zoom of the page on screen, in percent. */
+  let shownPct = 100;
+
+  /** The current page drawn at full resolution with its paint, for close-ups (kept until the next repaint). */
+  let closeUp: { page: number; canvas: Promise<HTMLCanvasElement> } | null = null;
 
   /** Puts the original page back on screen, then the caller's paint on top. */
   async function repaint() {
+    closeUp = null;
     if (!original) return;
     canvas.getContext("2d")!.drawImage(original, 0, 0);
     try {
@@ -80,11 +97,13 @@ export function openViewer({ name, kind, source, tools, decorate, paint }: Viewe
     if (!doc) return;
     const id = ++renderId;
     const size = await doc.pageSize(page);
-    const fitPct = ((scroller.clientWidth - 32) / (size.width * unitToCss)) * 100;
+    lastWidth = scroller.clientWidth;
+    const fitPct = (pageRoom(scroller) / (size.width * unitToCss)) * 100;
     const pct = zoom === "fit" ? Math.max(10, fitPct) : zoom;
     const cssScale = (pct / 100) * unitToCss;
     const off = document.createElement("canvas");
-    await doc.render(page, off, cssScale * (window.devicePixelRatio || 1));
+    const sharp = cssScale * (window.devicePixelRatio || 1);
+    await doc.render(page, off, Math.min(sharp, Math.sqrt(VIEW_MAX_AREA / (size.width * size.height))));
     if (id !== renderId) return; // a newer page or zoom was requested meanwhile
     canvas.width = off.width;
     canvas.height = off.height;
@@ -99,6 +118,7 @@ export function openViewer({ name, kind, source, tools, decorate, paint }: Viewe
     canvas.setAttribute("aria-label", `Page ${page + 1} of ${doc.pageCount}`);
     pageLabel.textContent = `Page ${page + 1} of ${doc.pageCount}`;
     zoomLabel.textContent = zoom === "fit" ? "Fit" : `${Math.round(pct)}%`;
+    shownPct = pct;
     message.hidden = true;
     setDisabled();
   }
@@ -114,7 +134,7 @@ export function openViewer({ name, kind, source, tools, decorate, paint }: Viewe
   const currentPct = async () => {
     if (zoom !== "fit" || !doc) return zoom === "fit" ? 100 : zoom;
     const size = await doc.pageSize(page);
-    return ((scroller.clientWidth - 32) / (size.width * unitToCss)) * 100;
+    return (pageRoom(scroller) / (size.width * unitToCss)) * 100;
   };
   const step = async (dir: 1 | -1) => {
     const pct = await currentPct();
@@ -132,6 +152,43 @@ export function openViewer({ name, kind, source, tools, decorate, paint }: Viewe
     void draw();
   });
   close.addEventListener("click", () => dialog.close());
+
+  // Pinch to zoom (touch screens): the page scales live, then redraws sharp at
+  // the new zoom with the spot under the fingers kept in place.
+  let pinch: { dist: number; pct: number; x: number; y: number; k: number } | null = null;
+  const spread = (t: TouchList) => Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY);
+  const middle = (t: TouchList) => ({ x: (t[0]!.clientX + t[1]!.clientX) / 2, y: (t[0]!.clientY + t[1]!.clientY) / 2 });
+  scroller.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 2 || !doc) return;
+    pinch = { dist: spread(e.touches), pct: shownPct, ...middle(e.touches), k: 1 };
+  }, { passive: true });
+  scroller.addEventListener("touchmove", (e) => {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault();
+    const r = sheet.getBoundingClientRect();
+    sheet.style.transformOrigin = `${pinch.x - r.left}px ${pinch.y - r.top}px`;
+    pinch.k = spread(e.touches) / pinch.dist;
+    sheet.style.transform = `scale(${pinch.k})`;
+  }, { passive: false });
+  scroller.addEventListener("touchend", (e) => {
+    if (!pinch || e.touches.length > 1) return;
+    const { pct, x, y, k } = pinch;
+    pinch = null;
+    sheet.style.transform = "";
+    const target = Math.max(ZOOM_STEPS[0]!, Math.min(ZOOM_STEPS.at(-1)!, pct * k));
+    if (Math.abs(target - pct) < 2) return;
+    // The page point under the fingers, as a share of the page, before redrawing.
+    const before = sheet.getBoundingClientRect();
+    const fx = (x - before.left) / before.width, fy = (y - before.top) / before.height;
+    zoom = target;
+    void draw().then(() => {
+      const after = sheet.getBoundingClientRect();
+      scroller.scrollLeft += after.left + fx * after.width - x;
+      scroller.scrollTop += after.top + fy * after.height - y;
+    });
+  });
+  // iOS Safari: stop the whole page zooming while pinching the document.
+  scroller.addEventListener("gesturestart", (e) => e.preventDefault());
   // On the document, not the dialog, so shortcuts work wherever focus is while the viewer is open.
   const onKey = (e: KeyboardEvent) => {
     if (!dialog.open || e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -146,7 +203,12 @@ export function openViewer({ name, kind, source, tools, decorate, paint }: Viewe
     else if (e.key === "0") (e.preventDefault(), (zoom = "fit"), void draw());
   };
   document.addEventListener("keydown", onKey);
-  const onResize = () => zoom === "fit" && void draw();
+  // Only a new width changes "fit"; a height change (e.g. a phone keyboard opening) must not redraw and close the fix box.
+  const onResize = () => {
+    if (scroller.clientWidth === lastWidth) return;
+    lastWidth = scroller.clientWidth;
+    if (zoom === "fit") void draw();
+  };
   window.addEventListener("resize", onResize);
   dialog.addEventListener("close", () => {
     window.removeEventListener("resize", onResize);
@@ -192,6 +254,25 @@ export function openViewer({ name, kind, source, tools, decorate, paint }: Viewe
       layer.replaceChildren();
       decorate?.(page, layer, { width: parseFloat(sheet.style.width), height: parseFloat(sheet.style.height) });
     });
+  });
+  // Lets the caller get a sharp close-up of the page (e.g. one line in the fix box):
+  // the page drawn with `unitsToPx` pixels per page unit (capped), with its paint.
+  dialog.addEventListener("viewer:closeup", (e) => {
+    const { page: p, unitsToPx, done } = (e as CustomEvent<{ page: number; unitsToPx: number; done: (c: HTMLCanvasElement) => void }>).detail;
+    const d = doc;
+    if (!d) return;
+    if (!closeUp || closeUp.page !== p)
+      closeUp = {
+        page: p,
+        canvas: (async () => {
+          const c = document.createElement("canvas");
+          const size = await d.pageSize(p);
+          await d.render(p, c, Math.min(unitsToPx, Math.sqrt(VIEW_MAX_AREA / (size.width * size.height))));
+          await paint?.(p, c);
+          return c;
+        })(),
+      };
+    closeUp.canvas.then(done, (err: unknown) => console.warn("Close-up couldn't be drawn", err));
   });
   // Lets the caller redraw its layer (e.g. after a word was fixed) without re-rendering the page.
   dialog.addEventListener("viewer:redecorate", () => {

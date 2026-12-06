@@ -41,6 +41,8 @@ export interface LinePlan {
   moves: MoveOp[];
   /** Logos, seals and signatures nearby: never painted over. */
   keep: BBox[];
+  /** The first edited word: paper and ink colours are sampled around it. */
+  sampleWordId: string;
 }
 
 /** Width (page px) of `text`'s ink in `font`; the painter measures with the canvas. */
@@ -73,17 +75,22 @@ export function planEdits(page: PageOcr, measure: Measure): LinePlan[] {
     const band = (w: Word, x: number, width: number): BBox => ({ x: x - 2, y: top(w), width: width + 4, height: bottom(w) - top(w) });
 
     // Natural widths; squeeze edited texts only if the line would run off the page.
-    const natural = new Map(words.filter(isEdited).map((w) => [w.id, measure(w.correctedText!, font)]));
+    const natural = new Map(words.filter((w) => isEdited(w) && w.correctedText).map((w) => [w.id, measure(w.correctedText!, font)]));
     const growth = words.reduce((s, w) => s + (natural.has(w.id) ? natural.get(w.id)! - w.bbox.width : 0), 0);
     const last = words.at(-1)!;
     const overflow = last.bbox.x + last.bbox.width + growth - (page.widthPx - 4);
     const grown = [...natural.values()].reduce((s, v) => s + v, 0);
     const squeeze = overflow > 0 && grown > 0 ? Math.max(MIN_SQUEEZE, 1 - overflow / grown) : 1;
 
-    const plan: LinePlan = { lineId: line.id, font, skewDeg: align.skewDeg, origin, covers: [], texts: [], moves: [], keep: [] };
+    const plan: LinePlan = { lineId: line.id, font, skewDeg: align.skewDeg, origin, covers: [], texts: [], moves: [], keep: [], sampleWordId: words.find(isEdited)!.id };
     let dx = 0;
-    for (const w of words) {
-      if (isEdited(w)) {
+    for (const [i, w] of words.entries()) {
+      if (isEdited(w) && !w.correctedText) {
+        // Removed: cover it and close up the space after it.
+        plan.covers.push(band(w, w.bbox.x, w.bbox.width));
+        const after = words[i + 1];
+        dx -= w.bbox.width + (after ? Math.max(0, after.bbox.x - (w.bbox.x + w.bbox.width)) : 0);
+      } else if (isEdited(w)) {
         const width = natural.get(w.id)! * squeeze;
         plan.covers.push(band(w, w.bbox.x, w.bbox.width));
         plan.texts.push({ wordId: w.id, text: w.correctedText!, x: w.bbox.x + dx, baselineY: origin.y, squeeze });
