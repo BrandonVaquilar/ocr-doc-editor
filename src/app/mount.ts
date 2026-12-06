@@ -12,8 +12,10 @@ import { libraryTree, type TreeActions } from "../ui/libraryTree";
 import { progressBar } from "../ui/progress";
 import { uploadPanel } from "../ui/uploadPanel";
 import { openViewer } from "../ui/viewer";
+import { openDictionaryDialog } from "../ui/dictionaryDialog";
+import { rescore } from "../verify/lexical";
 import { createUnderlines } from "../review/underlines";
-import { loadDictionary } from "../verify/dictionary";
+import { loadDictionary, loadSubjectTerms } from "../verify/dictionary";
 import { openPageSource } from "../render/pages";
 import { startOcrRunner, type OcrRunnerDeps } from "./ocrRunner";
 import { startRecheck } from "./recheck";
@@ -44,8 +46,16 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
   }
 
   const store = createStore(persistence);
-  const ocr = opts.ocr === false ? null : startOcrRunner(store, opts.ocr);
-  const recheck = startRecheck(store, () => loadDictionary());
+  const recheck = startRecheck(store, async () => ({
+    lexicon: await loadDictionary(),
+    terms: await loadSubjectTerms().catch(() => null),
+  }));
+  const checks = () =>
+    recheck.ready().catch((err: unknown) => {
+      console.warn("Word list unavailable; scores use OCR confidence only", err);
+      return null;
+    });
+  const ocr = opts.ocr === false ? null : startOcrRunner(store, { checks, ...opts.ocr });
   const openPaths = new Set<string>();
 
   const status = h("div", { class: "status-area", "aria-live": "polite" });
@@ -88,6 +98,7 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
     for (const p of newFolders) if (p.split("/").length <= 2) openPaths.add(p);
     const result = await store.addPrepared(prepared);
     if (expanded.folders.length) await store.ensureFolders(expanded.folders);
+    for (const l of expanded.learned) await store.mergeLearned(l);
     if (expanded.userWords.length && (await store.addUserWords(expanded.userWords))) void recheck.run();
     ocr?.queuePending();
     if (result.added.length) void requestPersistentStorage();
@@ -116,16 +127,31 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
   }
 
   // Backup: the whole library as a .zip. Dropping it back into the app restores it.
+  const dictionaryButton = h("button", { type: "button", class: "btn btn-small" }, "My dictionary");
+  dictionaryButton.addEventListener("click", () =>
+    openDictionaryDialog({
+      words: () => [...store.get().userWords].sort(),
+      learnedCount: () => {
+        const l = store.get().learned;
+        return Object.keys(l.confusions).length + Object.keys(l.bigrams).length + Object.keys(l.fixes).length;
+      },
+      remove: async (w) => {
+        if (await store.removeUserWords([w])) void recheck.run(); // underline it again where it's unknown
+      },
+      forgetLearned: () => store.resetLearned(),
+      confirm: confirmFn,
+    }),
+  );
   const backupButton = h("button", { type: "button", class: "btn btn-small" }, "Download backup");
   backupButton.addEventListener("click", () =>
     void safely(async () => {
-      const { library, files, userWords } = store.get();
+      const { library, files, userWords, learned } = store.get();
       if (countDocuments(library) === 0 && countFolders(library) === 0) return showError("The library is empty, so there is nothing to back up.");
       backupButton.disabled = true;
       status.replaceChildren(h("p", { class: "muted" }, "Preparing backup…"));
       const bytes = new Map<string, Uint8Array>();
       for (const [id, blob] of files) bytes.set(id, new Uint8Array(await blob.arrayBuffer()));
-      const zip = buildBackup(library, bytes, undefined, [...userWords]);
+      const zip = buildBackup(library, bytes, undefined, [...userWords], learned);
       const url = URL.createObjectURL(new Blob([zip as BlobPart], { type: "application/zip" }));
       const a = h("a", { href: url, download: backupFileName() });
       document.body.append(a);
@@ -165,8 +191,13 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
   async function openDocument(doc: LibraryDocument) {
     const blob = store.get().files.get(doc.id);
     if (!blob) return showError(`The file for "${doc.name}" is missing from browser storage.`);
-    const result = doc.status === "ready" ? await store.loadOcr(doc.id).catch((err: unknown) => (console.error(err), undefined)) : undefined;
-    if (result) await recheck.ready().catch(() => null);
+    let result = doc.status === "ready" ? await store.loadOcr(doc.id).catch((err: unknown) => (console.error(err), undefined)) : undefined;
+    // Refresh suggestions with everything learned so far (fixes made in other documents too).
+    const c = result ? await checks() : null;
+    if (result && c) {
+      await store.updateOcr(doc.id, (r) => rescore(r, c.dict, c.key, c.smart)).catch((err: unknown) => console.warn(err));
+      result = (await store.loadOcr(doc.id)) ?? result;
+    }
     const underlines =
       result &&
       createUnderlines({
@@ -178,6 +209,7 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
           if (added) void recheck.run(); // other documents use the word too
           return added;
         },
+        learn: (fixes) => store.learnFixes(fixes),
       });
     const dialog = openViewer({
       name: doc.name,
@@ -268,7 +300,7 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
       h(
         "section",
         { class: "library", "aria-label": "Library" },
-        h("div", { class: "library-head" }, h("h2", {}, "Library"), counts, h("span", { class: "row-tight" }, newRootFolder, backupButton)),
+        h("div", { class: "library-head" }, h("h2", {}, "Library"), counts, h("span", { class: "row-tight" }, newRootFolder, dictionaryButton, backupButton)),
         ocrLine,
         tree,
         storageLine,

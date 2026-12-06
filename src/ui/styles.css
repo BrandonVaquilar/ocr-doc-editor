@@ -239,3 +239,16 @@ body.dragging .drop-overlay { display: grid; }
 .fix-also { font-size: 0.82rem; display: flex; gap: 0.35rem; align-items: center; }
 .fix-learn { margin-right: auto; }
 .fix-learn[hidden] { display: none; }
+.fix-did { font-size: 0.78rem; color: var(--muted); align-self: center; }
+.fix-suggestion { font-weight: 600; }
+.check-subject { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+.check-subject:empty { display: none; }
+
+/* My dictionary */
+.dict-dialog { width: min(520px, 94vw); padding: 0; border: none; border-radius: var(--radius); }
+.dict-dialog::backdrop { background: rgb(20 20 24 / 0.6); }
+.dict-body { padding: 0.75rem 1.1rem 1.1rem; display: grid; gap: 0.6rem; justify-items: start; }
+.dict-body h3 { font-size: 0.95rem; margin: 0.6rem 0 0; }
+.dict-list { list-style: none; padding: 0; margin: 0; width: 100%; max-height: 40vh; overflow: auto; }
+.dict-list li { display: flex; justify-content: space-between; align-items: center; padding: 0.25rem 0; border-bottom: 1px solid var(--line); }
+.dict-learned { margin: 0; }

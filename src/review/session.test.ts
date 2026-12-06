@@ -65,10 +65,10 @@ describe("fixing related words", () => {
 
   it("fixes several at once and re-checks neighbours", () => {
     const dict = new Set(["rent", "due", "will", "the"]);
-    let r = applyFix(make(), [{ page: 1, wordId: "d" }, { page: 1, wordId: "e" }], "the", dict);
+    let r = applyFix(make(), [{ page: 1, wordId: "d" }, { page: 1, wordId: "e" }], "the", { dict, key: "k" });
     expect(r.pages[1]!.words.map((x) => x.correctedText)).toEqual(["the", "the"]);
     // "due," → "due." ends a sentence, so the lowercase "will" after it gets underlined.
-    r = applyFix(r, [{ page: 0, wordId: "b" }], "due.", dict);
+    r = applyFix(r, [{ page: 0, wordId: "b" }], "due.", { dict, key: "k" });
     expect(uncertainInOrder(r)).toEqual([{ page: 0, wordId: "c" }]);
   });
 });
