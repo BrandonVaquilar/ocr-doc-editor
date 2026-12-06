@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parseWordList } from "./dictionary";
 import { lineScore, pairTokens, parsePairs, rankReadings } from "./pairs";
 import { READING_CASES } from "./pairs.cases";
 
@@ -44,8 +43,7 @@ describe("lineScore", () => {
 describe("the word-pair table (data/pairs)", () => {
   it("picks the true reading of made-up note lines at least 85% of the time", () => {
     const m = parsePairs(readFileSync("data/pairs/words.txt", "utf8"), readFileSync("data/pairs/pairs.txt", "utf8"), readFileSync("data/pairs/names.txt", "utf8"));
-    const lexicon = parseWordList(readFileSync("public/dict/en.txt", "utf8"));
-    const right = READING_CASES.filter((c) => rankReadings(c, m, (w) => lexicon.has(w))[0]!.text === c[0]).length;
+    const right = READING_CASES.filter((c) => rankReadings(c, m)[0]!.text === c[0]).length;
     expect(READING_CASES.length).toBeGreaterThanOrEqual(40);
     expect(right / READING_CASES.length).toBeGreaterThanOrEqual(0.85); // 36/40 when written
   }, 30_000);
