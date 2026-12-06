@@ -148,9 +148,9 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 | 16 | **Drop OCR words inside preserved regions;** eval requires zero leaks. | ⏳ Phase 3 |
 | 17 | **Calibrate thresholds per scan quality.** | ⏳ Phase 6 |
 | 18 | **Search across the library.** | ⏳ Phase 8 |
+| 19 | **Workflow:** don't stack pull requests (merging the base closes the one on top); review Dependabot PRs each week and merge them when CI passes. | ✅ policy |
 | 20 | **Show storage use** ("Using 120 MB of browser storage") and warn before the browser's quota is reached. | ⏳ Phase 1 |
 | 21 | **Export and import the whole library as a `.zip`,** so users can back it up or move it to another browser. | ⏳ Phase 8 |
-| 19 | **Workflow:** don't stack pull requests (merging the base closes the one on top); review Dependabot PRs each week and merge them when CI passes. | ✅ policy |
 
 ## Out of scope for v1
 - Accounts, cloud sync, collaboration.
