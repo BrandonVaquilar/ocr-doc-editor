@@ -1,5 +1,6 @@
 import { bucketFor } from "../../src/core/confidence";
-import type { BBox, Word } from "../../src/core/types";
+import { area, coveredBy, inflate, intersection } from "../../src/core/geometry";
+import type { BBox, PreservedRegion, Word } from "../../src/core/types";
 
 export interface TruthWord { text: string; line: number; bbox: BBox }
 export interface TruthDoc {
@@ -62,7 +63,8 @@ export interface ConfidenceReport {
 export function confidenceReport(truth: TruthDoc, words: readonly Word[]): ConfidenceReport {
   let high = 0, highCorrect = 0, wrong = 0, wrongFlagged = 0, leaks = 0;
   for (const w of words) {
-    if (truth.preserved.some((p) => contains(p.bbox, center(w.bbox)))) {
+    // Rules and frames don't count: text may sit on or inside them.
+    if (truth.preserved.some((p) => p.kind !== "rule" && contains(p.bbox, center(w.bbox)))) {
       leaks++;
       continue;
     }
@@ -97,4 +99,30 @@ export function truthText(truth: TruthDoc): string {
   const lines: string[][] = [];
   for (const w of truth.words) (lines[w.line] ??= []).push(w.text);
   return lines.filter(Boolean).map((l) => l.join(" ")).join("\n");
+}
+
+export interface LayoutReport {
+  /** Truth logos, seals, signatures and rules that a detected region covers. */
+  regionsFound: number;
+  regionRecall: number;
+  /** Detected regions that match no truth region. */
+  extraRegions: number;
+  /** Truth text words that a detected (non-rule) region would drop. Must stay 0. */
+  wordsLost: number;
+}
+
+export function layoutReport(truth: TruthDoc, detected: readonly PreservedRegion[]): LayoutReport {
+  // Truth boxes include some margin around the ink, so a detected region matches
+  // when it lies inside the truth box and fills a fair part of it.
+  const inside = (d: BBox, t: BBox) => coveredBy(d, inflate(t, 2)) >= 0.8; // 2 px: layout works on a 2 px grid
+  const found = truth.preserved.filter((t) => detected.some((d) => inside(d.bbox, t.bbox) && intersection(d.bbox, t.bbox) >= 0.3 * area(t.bbox))).length;
+  const extra = detected.filter((d) => !truth.preserved.some((t) => inside(d.bbox, t.bbox))).length;
+  const blocking = detected.filter((d) => d.kind !== "rule");
+  const lost = truth.words.filter((w) => blocking.some((d) => coveredBy(w.bbox, d.bbox) >= 0.5)).length;
+  return {
+    regionsFound: found,
+    regionRecall: truth.preserved.length ? found / truth.preserved.length : 1,
+    extraRegions: extra,
+    wordsLost: lost,
+  };
 }

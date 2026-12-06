@@ -25,7 +25,7 @@ the project state.
 | `render/` | Opens a stored PDF or image as pages and draws them to a canvas at any scale (viewer, and 300 DPI pages for OCR) | `library` |
 | `ingest/` | Collect files from pickers and (nested) folder drops; hash and prepare them; later: file → page bitmaps (pdf.js), orientation, deskew | `core`, `library` |
 | `ocr/` | Preprocessing (grayscale + median despeckle), Tesseract wrapper → words, lines, confidences; a cancellable job queue | `core`, `workers` |
-| `layout/` | Text vs preserved regions (logos, seals, signatures); line baselines and alignment | `core` |
+| `layout/` | Ink components; preserved regions (logos, seals, signatures, rules, frames) and dropping OCR words inside graphics; later line baselines and alignment | `core` |
 | `fonts/` | Font catalogue and render-and-compare font matcher | `core` |
 | `verify/` | Re-render OCR text and alternatives in the matched font; combined word score | `core`, `fonts` |
 | `review/` | Review stage UI: buckets, review cards, keyboard flow | `core`, `ui` |

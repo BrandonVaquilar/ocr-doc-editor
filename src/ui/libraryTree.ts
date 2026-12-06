@@ -84,6 +84,7 @@ export function libraryTree(root: LibraryFolder, openPaths: Set<string>, actions
     if (d.status === "ready" && d.ocr) {
       text = d.ocr.toReview ? `${d.ocr.toReview} to review` : "ready";
       title = `${d.ocr.words} words on ${d.ocr.pages} page${d.ocr.pages === 1 ? "" : "s"}, average confidence ${Math.round(d.ocr.meanConfidence * 100)}%`;
+      if (d.ocr.graphics) title += `. ${d.ocr.graphics} logo${d.ocr.graphics === 1 ? "" : "s"}, seal${d.ocr.graphics === 1 ? "" : "s"} or signature${d.ocr.graphics === 1 ? "" : "s"} kept as original`;
     }
     if (d.status === "failed") title = d.error ?? "Text recognition failed";
     return h("span", { class: `status status-${d.status}`, title, "data-status": d.status }, text);

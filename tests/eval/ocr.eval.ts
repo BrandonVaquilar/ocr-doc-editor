@@ -10,14 +10,16 @@ import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { createWorker, type Worker } from "tesseract.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fromTesseract, type TesseractPage } from "../../src/ocr/fromTesseract";
-import { prepareForOcr } from "../../src/ocr/preprocess";
-import { cer, confidenceReport, truthText, wer, type TruthDoc } from "./metrics";
+import { inkComponents } from "../../src/layout/components";
+import { dropWordsInPreserved, findPreservedRegions } from "../../src/layout/preserved";
+import { cleanGray, prepareForOcr } from "../../src/ocr/preprocess";
+import { cer, confidenceReport, layoutReport, truthText, wer, type TruthDoc } from "./metrics";
 
 const FIXTURES = "tests/fixtures";
 const BASELINE = "tests/eval/baseline.json";
 const SLACK = { rate: 0.02, share: 0.05 };
 
-interface Limits { maxCer: number; maxWer: number; minHighPrecision: number; minErrorRecall: number }
+interface Limits { maxCer: number; maxWer: number; minHighPrecision: number; minErrorRecall: number; minRegionRecall: number; maxWordsLost: number }
 type Baseline = Record<string, Limits>;
 
 const require = createRequire(import.meta.url);
@@ -45,10 +47,15 @@ describe.each(names)("%s", (name) => {
     const ctx = canvas.getContext("2d");
     ctx.drawImage(img, 0, 0);
     const pixels = ctx.getImageData(0, 0, img.width, img.height);
+    // Same layout input as the app: ink components of the despeckled page.
+    const ink = inkComponents(cleanGray(pixels.data, img.width, img.height), img.width, img.height);
     pixels.data.set(prepareForOcr(pixels.data, img.width, img.height));
     ctx.putImageData(pixels, 0, 0);
     const { data } = await worker.recognize(canvas.toBuffer("image/png"), {}, { blocks: true });
-    const { lines, words } = fromTesseract(data as unknown as TesseractPage);
+    const raw = fromTesseract(data as unknown as TesseractPage);
+    const preserved = findPreservedRegions(ink, raw.words, { width: img.width, height: img.height });
+    const { lines, words } = dropWordsInPreserved(raw.lines, raw.words, preserved);
+    if (process.env.EVAL_DEBUG) console.log(name, preserved.map((r) => `${r.kind} ${JSON.stringify(r.bbox)}`));
     const ocrText = lines.map((l) => l.wordIds.map((id) => words.find((w) => w.id === id)!.ocrText).join(" ")).join("\n");
     const ref = truthText(truth);
 
@@ -56,11 +63,13 @@ describe.each(names)("%s", (name) => {
       cer: cer(ref, ocrText),
       wer: wer(ref, ocrText),
       ...confidenceReport(truth, words),
+      ...layoutReport(truth, preserved),
     };
     console.log(
       `${name.padEnd(22)} CER ${(m.cer * 100).toFixed(1)}%  WER ${(m.wer * 100).toFixed(1)}%  ` +
         `auto-accepted ${(m.autoAccepted * 100).toFixed(0)}% (correct ${(m.highPrecision * 100).toFixed(0)}%)  errors flagged ${(m.errorRecall * 100).toFixed(0)}% ` +
-        `(${m.wrongWords} wrong)  logo/seal leaks ${m.preservedLeaks}`,
+        `(${m.wrongWords} wrong)  logo/seal leaks ${m.preservedLeaks}  ` +
+        `regions found ${m.regionsFound}/${truth.preserved.length} (+${m.extraRegions} extra)  words lost ${m.wordsLost}`,
     );
 
     nextBaseline[name] = {
@@ -68,6 +77,8 @@ describe.each(names)("%s", (name) => {
       maxWer: +Math.min(1, m.wer + SLACK.rate).toFixed(3),
       minHighPrecision: +Math.max(0, m.highPrecision - SLACK.share).toFixed(3),
       minErrorRecall: +Math.max(0, m.errorRecall - SLACK.share).toFixed(3),
+      minRegionRecall: m.regionRecall,
+      maxWordsLost: m.wordsLost,
     };
     if (update) return;
 
@@ -77,5 +88,8 @@ describe.each(names)("%s", (name) => {
     expect(m.wer).toBeLessThanOrEqual(limits!.maxWer);
     expect(m.highPrecision).toBeGreaterThanOrEqual(limits!.minHighPrecision);
     expect(m.errorRecall).toBeGreaterThanOrEqual(limits!.minErrorRecall);
+    expect(m.preservedLeaks, "OCR words left inside logos, seals or signatures").toBe(0);
+    expect(m.regionRecall).toBeGreaterThanOrEqual(limits!.minRegionRecall);
+    expect(m.wordsLost, "real words dropped as if they were graphics").toBeLessThanOrEqual(limits!.maxWordsLost);
   });
 });

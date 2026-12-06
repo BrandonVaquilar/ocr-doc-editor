@@ -36,9 +36,10 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 1. ~~Save the library in IndexedDB; rename, move and delete.~~ ✅ Done.
 2. ~~Render PDF pages and a page viewer.~~ ✅ Done.
 3. ~~Background OCR queue.~~ ✅ Done: every imported document is read in the background (despeckle in a worker, then Tesseract), with live status, retry, and results saved in IndexedDB.
-4. **Layout: drop OCR "text" found inside logos, seals and signatures** (eval requires zero leaks).
-5. **Review stage MVP:** step through the words to review, page image beside each one.
+4. ~~Layout: drop OCR "text" found inside logos, seals and signatures.~~ ✅ Done: all 12 regions in the 4 fixtures found, zero leaks, zero real words lost.
+5. **Review stage MVP:** step through the words to review, page image beside each one, preserved regions outlined.
 6. **Render pages in a worker and cache them** (#25), so OCR and the viewer don't both render the same page.
+7. **Line alignment** (baseline, x-height, skew per line), the rest of Phase 3.
 
 ### Phase 0: Foundation ✅
 - Public repo, MIT license, `.gitignore` that blocks env files and keys.
@@ -73,10 +74,12 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - Output: words with bounding box, baseline, confidence and alternative readings, grouped into lines and blocks.
 - Language picker; language data and WASM served from this site, not a CDN.
 
-### Phase 3: Layout, preservation and alignment ⏳
-- Split each page into **text regions** (OCR words) and **preserved regions**: logos, seals, stamps, signatures, rules and boxes. A preserved region is anything with ink that no text box covers.
-- Preserved regions are **locked**: never repainted, never moved.
-- **Drop OCR words inside preserved regions.** Tesseract sometimes "reads" shapes in logos and seals as text (the eval's `logo/seal leaks`). These words are removed, and the eval then requires zero leaks.
+### Phase 3: Layout, preservation and alignment ⏳ (preservation done)
+- ✅ Split each page into **text** and **preserved regions** (`src/layout/`): connected ink blobs on the despeckled page (computed in the preprocessing worker); blobs at least 2× body-text height are graphics, merged when close; long thin blobs are rules. Kind (logo, seal, signature) is a best guess; all are kept the same way.
+- ✅ **Frames and table borders** around text are kept as pixels like rules, and the words inside stay editable. A single big letter counts as a monogram logo; a large heading word counts as text.
+- ✅ Preserved regions are **locked**: never repainted, never moved. Stored per page with the OCR result.
+- ✅ **Drop OCR words inside graphics.** Tesseract read a monogram logo as the word "A" (2 of 3 fixtures). Now removed; the eval requires zero leaks, full region recall and zero real words lost.
+- To do: stamps over text (ink overlapping words), coloured ink (logos in light colours fall under the ink threshold), handwriting in form fields.
 - Alignment: per line, fit the baseline, x-height, cap height and skew. Snap edited text to these so new text sits exactly where old text sat.
 - Save the alignment data in the project so later edits and exports line up the same way.
 
@@ -125,8 +128,9 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 - `pnpm eval` runs OCR on them and reports CER/WER, how many words are auto-accepted and how many of those are right, how many errors get flagged for review, and how much OCR "reads" logos and seals.
 - CI fails when a metric is worse than `tests/eval/baseline.json` allows (`EVAL_UPDATE=1 pnpm eval` to update it on purpose).
 - Browser tests: `pnpm e2e` (Playwright against the production build) cover upload, drop and the CSP, and run in CI as the `Browser tests` job.
+- Layout: each fixture's logos, seals, signatures, rules and frames must all be found (`regions found`), no OCR words may be left inside graphics (`logo/seal leaks` = 0), and no real words may be dropped (`words lost` = 0). The `notice-boxed-scan` fixture checks that text inside a drawn box is kept.
 - Browser tests also cover background OCR end to end (PDF and image read, damaged file reported, results kept after reload).
-- To add: font-match accuracy (Phase 5), preserved-region detection and zero logo/seal leaks (Phase 3).
+- To add: font-match accuracy (Phase 5).
 
 ---
 
@@ -154,7 +158,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 | 13 | **Save the library in IndexedDB.** | ✅ `src/storage/libraryDb.ts` |
 | 14 | **Process folders in a Web Worker queue** with a concurrency limit and resume after reload. | ✅ `src/app/ocrRunner.ts`, `src/ocr/queue.ts` |
 | 15 | **Upscale low-resolution scans before OCR.** | ❌ Rejected (fax WER 33% → 82%); a 3×3 median despeckle fixed it instead (→ 4.8%) |
-| 16 | **Drop OCR words inside preserved regions;** eval requires zero leaks. | ⏳ Phase 3 |
+| 16 | **Drop OCR words inside preserved regions;** eval requires zero leaks. | ✅ `src/layout/preserved.ts` |
 | 17 | **Calibrate thresholds per scan quality.** | ⏳ Phase 6 |
 | 18 | **Search across the library.** | ⏳ Phase 8 |
 | 19 | **Workflow:** don't stack pull requests (merging the base closes the one on top); review Dependabot PRs each week and merge them when CI passes. | ✅ policy |
@@ -169,6 +173,9 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 | 28 | **Pause OCR** while the tab is hidden or on battery saver, and a "Pause reading" switch. | ⏳ Phase 2 |
 | 29 | **Detect page orientation and skew** (Tesseract OSD) before OCR; rotated scans currently read badly. | ⏳ Phase 2 |
 | 30 | **Search the OCR text** across the library, now that every document has stored words. | ⏳ Phase 8 |
+| 31 | **Show preserved regions** as outlines in the viewer (toggle), so users can see what will never be edited. | ⏳ Phase 4 |
+| 32 | **More layout fixtures:** a table grid, a stamp across text, a light-coloured logo, a rotated page. The four current ones are all clean layouts. | ⏳ Phase 3 |
+| 33 | **Re-run layout without OCR** when only the layout method changes (`layout` id on each result), since it's ~100× cheaper than OCR. | ⏳ Phase 3 |
 
 ## Out of scope for v1
 - Accounts, cloud sync, collaboration.

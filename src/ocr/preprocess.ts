@@ -50,13 +50,21 @@ export function median3(gray: Uint8ClampedArray, width: number, height: number):
   return out;
 }
 
-/** Full OCR preprocessing: RGBA in, RGBA (gray, despeckled) out. */
-export function prepareForOcr(rgba: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
-  const clean = median3(toGray(rgba, width, height), width, height);
-  const out = new Uint8ClampedArray(width * height * 4);
-  for (let i = 0, j = 0; i < clean.length; i++, j += 4) {
-    out[j] = out[j + 1] = out[j + 2] = clean[i]!;
+/** One gray byte per pixel → opaque RGBA. */
+export function grayToRgba(gray: Uint8ClampedArray): Uint8ClampedArray {
+  const out = new Uint8ClampedArray(gray.length * 4);
+  for (let i = 0, j = 0; i < gray.length; i++, j += 4) {
+    out[j] = out[j + 1] = out[j + 2] = gray[i]!;
     out[j + 3] = 255;
   }
   return out;
+}
+
+/** Grayscale + despeckle, one byte per pixel. Layout reads this too. */
+export const cleanGray = (rgba: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray =>
+  median3(toGray(rgba, width, height), width, height);
+
+/** Full OCR preprocessing: RGBA in, RGBA (gray, despeckled) out. */
+export function prepareForOcr(rgba: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
+  return grayToRgba(cleanGray(rgba, width, height));
 }

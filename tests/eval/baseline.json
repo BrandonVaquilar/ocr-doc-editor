@@ -1,20 +1,34 @@
 {
   "invoice-carlito-scan": {
-    "maxCer": 0.022,
-    "maxWer": 0.026,
+    "maxCer": 0.02,
+    "maxWer": 0.02,
     "minHighPrecision": 0.95,
-    "minErrorRecall": 0.95
+    "minErrorRecall": 0.95,
+    "minRegionRecall": 1,
+    "maxWordsLost": 0
   },
   "lease-mono-fax": {
     "maxCer": 0.029,
     "maxWer": 0.068,
     "minHighPrecision": 0.943,
-    "minErrorRecall": 0.825
+    "minErrorRecall": 0.825,
+    "minRegionRecall": 1,
+    "maxWordsLost": 0
   },
   "lease-serif-clean": {
-    "maxCer": 0.022,
-    "maxWer": 0.027,
+    "maxCer": 0.02,
+    "maxWer": 0.02,
     "minHighPrecision": 0.95,
-    "minErrorRecall": 0.95
+    "minErrorRecall": 0.95,
+    "minRegionRecall": 1,
+    "maxWordsLost": 0
+  },
+  "notice-boxed-scan": {
+    "maxCer": 0.02,
+    "maxWer": 0.02,
+    "minHighPrecision": 0.95,
+    "minErrorRecall": 0.95,
+    "minRegionRecall": 1,
+    "maxWordsLost": 0
   }
 }

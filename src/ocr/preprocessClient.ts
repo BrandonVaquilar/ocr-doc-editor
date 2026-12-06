@@ -1,12 +1,18 @@
+import type { InkComponent } from "../layout/components";
 import type { PreprocessRequest, PreprocessResponse } from "../workers/preprocess.worker";
 
 /**
  * Sends a rendered page to the preprocessing worker and gets back a cleaned
- * PNG for OCR. The pixel buffer is transferred, not copied.
+ * PNG for OCR plus the page's ink components for layout. The pixel buffer is
+ * transferred, not copied.
  */
+export interface Preprocessed {
+  png: Blob;
+  ink: InkComponent[];
+}
 let worker: Worker | null = null;
 let nextId = 1;
-const pending = new Map<number, { ok: (b: Blob) => void; err: (e: Error) => void }>();
+const pending = new Map<number, { ok: (r: Preprocessed) => void; err: (e: Error) => void }>();
 
 function getWorker(): Worker {
   if (worker) return worker;
@@ -15,7 +21,7 @@ function getWorker(): Worker {
     const p = pending.get(e.data.id);
     if (!p) return;
     pending.delete(e.data.id);
-    if ("png" in e.data) p.ok(e.data.png);
+    if ("png" in e.data) p.ok({ png: e.data.png, ink: e.data.ink });
     else p.err(new Error(e.data.error));
   };
   worker.onerror = (e) => {
@@ -27,7 +33,7 @@ function getWorker(): Worker {
   return worker;
 }
 
-export function preprocessForOcr(image: ImageData): Promise<Blob> {
+export function preprocessForOcr(image: ImageData): Promise<Preprocessed> {
   const id = nextId++;
   const buffer = image.data.buffer as ArrayBuffer;
   return new Promise((ok, err) => {
