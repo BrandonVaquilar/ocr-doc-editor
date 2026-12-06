@@ -11,6 +11,8 @@ import { importSummary } from "../ui/importSummary";
 import { libraryTree, type TreeActions } from "../ui/libraryTree";
 import { progressBar } from "../ui/progress";
 import { uploadPanel } from "../ui/uploadPanel";
+import { openViewer } from "../ui/viewer";
+import { openPageSource } from "../render/pages";
 import { createStore, type EditOutcome } from "./store";
 
 export interface MountOptions {
@@ -150,6 +152,11 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
   };
 
   const actions: TreeActions = {
+    open: (doc) => {
+      const blob = store.get().files.get(doc.id);
+      if (!blob) return showError(`The file for "${doc.name}" is missing from browser storage.`);
+      openViewer({ name: doc.name, kind: doc.docKind, source: openPageSource(blob, doc.docKind) });
+    },
     rename: (path, name) =>
       safely(async () => {
         const r = await store.rename(path, name);
