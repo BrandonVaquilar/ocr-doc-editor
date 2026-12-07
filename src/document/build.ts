@@ -156,12 +156,17 @@ function breaksBetween(a: Item, b: Item, s: PageStats): boolean {
   if (a.line.handwritten && b.line.handwritten) return true;
   if (b.top - a.bottom > s.gap * 1.5 + s.lineHeight * 0.15) return true; // a blank line
   if (b.left > s.left + s.lineHeight * 1.2 && b.left - a.left > s.lineHeight) return true; // first-line indent
+  // A capital starts a new line of thought, except in text set in capitals (a legal disclaimer), where every line starts with one.
+  const capital = /^\p{Lu}/u.test(b.text) && !(allCaps(a.text) && allCaps(b.text));
   // Wide spacing and a capital: notes written line by line (wrapped prose sits closer together).
-  if (b.top - a.bottom > s.lineHeight * 0.6 && /^\p{Lu}/u.test(b.text) && !/[,\-–]$/.test(a.text)) return true;
+  if (b.top - a.bottom > s.lineHeight * 0.6 && capital && !/[,\-–]$/.test(a.text)) return true;
   // A line that stops well short of the margin ends its paragraph, if it ends a sentence or the next starts one.
   const short = a.right < s.right - (s.right - s.left) * 0.15;
-  return short && (ENDS_SENTENCE.test(a.text) || /^\p{Lu}/u.test(b.text));
+  return short && (ENDS_SENTENCE.test(a.text) || capital);
 }
+
+/** Text in capitals: at least a few letters, and no lower-case ones. */
+const allCaps = (t: string) => !/\p{Ll}/u.test(t) && (t.match(/\p{Lu}/gu)?.length ?? 0) >= 4;
 
 /** A paragraph carries on over a page break only mid-sentence. */
 function breaksAcrossPages(a: Item, b: Item): boolean {
