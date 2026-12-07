@@ -28,7 +28,8 @@ v1 is done when someone can do all of this in the deployed app with a scanned PD
 | 9 | **Straighten** pages and lines (added at the user's request) | A crooked scan is drawn level; underlines, edits and the PDF text layer stay on their words | ✅ `src/layout/straighten.ts` (e2e: 2.5° scan) |
 | 10 | **Fix whole lines**, not word by word (added at the user's request) | Tapping a word opens its whole line; Next/Prev and the count go line by line | ✅ `src/review/lines.ts` (unchanged words stay original pixels) |
 | 11 | **Read handwriting** (added at the user's request) | Lines print OCR reads badly are read again on the device with a handwriting model, and that reading is kept only when it is clearly more word-like | ✅ `src/ocr/handwriting.ts` + TrOCR small in a worker. e2e on synthetic notes, words read right: neat 100%, messy 83%, dim room 87%, wide spacing 90%, phone photo from arm's length 100% (print OCR alone: 78 / 9 / 48 / 76 / 89%); printed fixtures unchanged |
-| 12 | **Ship** | Deployed (ocr.brandonvaquilar.com); README shows upload → check → edit → export | ⏳ |
+| 12 | **Editable document** (added at the user's request) | A read document opens first as an editable page of headings and paragraphs with only words and sentences (no logos, seals, signatures, rules or page numbers); edits save; downloads as Word (.docx) and a text PDF | ✅ `src/document/build.ts`, `src/ui/documentView.ts`, `src/export/docx.ts`, `src/export/textPdf.ts` (e2e edits, reopens, and reads both downloads) |
+| 13 | **Ship** | Deployed (ocr.brandonvaquilar.com); README shows upload → check → edit → export | ⏳ |
 
 **Rules that keep the scope fixed:**
 - Only work that moves a step above to ✅ is v1 work. Bugs and security fixes always count.

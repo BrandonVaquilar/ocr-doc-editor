@@ -8,7 +8,8 @@ export interface TreeActions {
   move(path: string, toFolder: string): Promise<string | null>;
   remove(node: LibraryNode): Promise<void>;
   newFolder(parentPath: string): Promise<void>;
-  open(doc: Extract<LibraryNode, { kind: "document" }>): void;
+  /** Opens a document: as editable text first once it has been read, or on the scan (`"scan"`: to check words). */
+  open(doc: Extract<LibraryNode, { kind: "document" }>, view?: "scan"): void;
   retry(doc: Extract<LibraryNode, { kind: "document" }>): void;
 }
 
@@ -90,9 +91,9 @@ export function libraryTree(root: LibraryFolder, openPaths: Set<string>, actions
     }
     if (d.status === "failed") title = d.error ?? "Text recognition failed";
     if (d.status === "ready" && d.ocr?.toReview) {
-      // Words to check: the chip opens the document with those words underlined.
+      // Words to check: the chip opens the scan with those words underlined.
       const b = h("button", { type: "button", class: `status status-${d.status} status-review`, title, "data-status": d.status, "aria-label": `Open ${d.name}: ${text}` }, text);
-      b.addEventListener("click", () => actions.open(d));
+      b.addEventListener("click", () => actions.open(d, "scan"));
       return b;
     }
     return h("span", { class: `status status-${d.status}`, title, "data-status": d.status }, text);

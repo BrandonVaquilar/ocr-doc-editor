@@ -279,7 +279,38 @@ body.dragging .drop-overlay { display: grid; }
 .viewer-bar { flex-wrap: wrap; gap: 0.5rem 1rem; }
 .viewer-title { flex: 1; min-width: 0; }
 .viewer-controls { order: 3; width: 100%; flex-wrap: wrap; row-gap: 0.35rem; }
-.viewer-controls .viewer-tools, .viewer-controls .check-tools { display: contents; }
+.viewer-controls .viewer-tools, .viewer-controls .check-tools, .viewer-controls .scan-controls, .viewer-controls .doc-tools, .viewer-controls .viewer-modes { display: contents; }
+.viewer-mode[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.viewer-modes .viewer-mode:last-child { margin-right: 0.6rem; }
+/* Document or scan: only one view and its controls at a time. */
+.viewer.mode-document .viewer-scroll, .viewer.mode-document .scan-controls { display: none; }
+.viewer:not(.mode-document) .doc-pane, .viewer:not(.mode-document) .doc-tools { display: none; }
+
+/* The document view: a page like a word processor's (letter size, 1" margins, Arial 11 pt). */
+.doc-pane { overflow: auto; background: #f1f3f4; padding: 24px 16px 48px; }
+.doc-page {
+  box-sizing: border-box;
+  max-width: 816px;
+  min-height: 1056px;
+  margin: 0 auto;
+  padding: 96px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(60 64 67 / 0.3), 0 4px 8px rgb(60 64 67 / 0.15);
+  font: 11pt/1.45 Arial, Helvetica, sans-serif;
+  color: #202124;
+  text-align: left;
+  outline: none;
+  overflow-wrap: break-word;
+}
+.doc-page:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
+.doc-page p { margin: 0 0 8pt; }
+.doc-page h2 { font-size: 16pt; line-height: 1.25; font-weight: 700; margin: 14pt 0 6pt; }
+.doc-page > :first-child { margin-top: 0; }
+.doc-page .doc-center { text-align: center; }
+.doc-page .doubt { text-decoration: underline wavy #d93025; text-decoration-skip-ink: none; text-underline-offset: 3px; }
+.doc-bold { font-weight: 700; }
+.doc-italic { font-style: italic; font-family: Georgia, serif; }
+.doc-status { font-size: 0.85rem; margin-left: 0.25rem; }
 @media (max-width: 640px) {
   .app { padding: 1rem 0.75rem 3rem; gap: 1rem; }
   .dropzone { padding: 1.25rem 1rem; }
@@ -299,6 +330,8 @@ body.dragging .drop-overlay { display: grid; }
   .viewer-controls * { flex: none; }
   .viewer-page { min-width: 0; padding: 0 0.25rem; font-size: 0.85rem; white-space: nowrap; }
   .viewer-scroll { padding: 8px; }
+  .doc-pane { padding: 8px 8px 32px; }
+  .doc-page { min-height: 0; padding: 24px 20px; }
 
   /* The fix box is a sheet at the bottom, above the on-screen keyboard. */
   .fix-box {
@@ -320,3 +353,7 @@ body.dragging .drop-overlay { display: grid; }
   .fix-hint { display: none; }
   .mark::before { content: ""; position: absolute; inset: -6px -3px; } /* easier to tap small words */
 }
+
+/* Both views sit in the viewer's second row (only one shows). */
+.viewer > .viewer-scroll, .viewer > .doc-pane { grid-row: 2; min-height: 0; }
+.doc-tools .btn[aria-pressed="true"] { background: #e8f0fe; border-color: #a8c7fa; }

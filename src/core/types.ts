@@ -154,6 +154,32 @@ export interface DocumentOcr {
   pages: PageOcr[];
   /** How the pages are shown and exported (the original file never changes). */
   look?: PageLook;
+  /**
+   * The text as an editable document (headings and paragraphs), once the
+   * user has edited it there. Until then it is built from the OCR words.
+   */
+  text?: TextDocument;
+}
+
+/** A document of text only, like a word processor's: no logos, seals or signatures. */
+export interface TextDocument {
+  blocks: TextBlock[];
+  /** When the user last changed it (ISO time). */
+  editedAt: string;
+}
+
+export interface TextBlock {
+  kind: "heading" | "paragraph";
+  align?: "center";
+  runs: TextRun[];
+}
+
+export interface TextRun {
+  text: string;
+  bold?: boolean;
+  italic?: boolean;
+  /** A word OCR wasn't sure of (still as read): underlined until the user changes it. */
+  check?: { page: number; wordId: string };
 }
 
 /** Page appearance options, saved per document. */

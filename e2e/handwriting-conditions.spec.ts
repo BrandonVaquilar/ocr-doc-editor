@@ -30,6 +30,7 @@ test("handwriting is read in bad light, messy, widely spaced, and from arm's len
     await expect(page.locator(`li[data-path="Notes/${file}"] .status`)).toHaveText(/^(\d+ to check|ready)$/, { timeout: 240_000 });
     await page.getByRole("button", { name: file, exact: true }).click();
     const viewer = page.getByRole("dialog", { name: `Viewer: ${file}` });
+    await viewer.getByRole("button", { name: "Scan", exact: true }).click(); // a read document opens as text
     await viewer.locator(".viewer-canvas").waitFor();
     const edit = viewer.getByRole("button", { name: "Edit text" });
     if ((await edit.getAttribute("aria-pressed")) !== "true") await edit.click();
