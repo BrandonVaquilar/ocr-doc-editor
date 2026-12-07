@@ -45,6 +45,19 @@ h2 { font-size: 1.1rem; }
 .btn:hover { border-color: var(--accent); }
 .btn:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-primary:hover { background: #18406f; }
+/* Toggles: filled while on, plain again when turned off. */
+.btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn[aria-pressed="true"]:hover { background: #18406f; border-color: #18406f; }
+.btn:not([aria-pressed="true"]):not(.btn-primary):not(:disabled):hover { background: var(--accent-soft); }
+/* Buttons that belong together, joined into one bar. */
+.btn-group { display: inline-flex; align-items: stretch; flex: none; }
+.btn-group > * { border-radius: 0; margin-left: -1px; }
+.btn-group > :first-child { border-top-left-radius: 8px; border-bottom-left-radius: 8px; margin-left: 0; }
+.btn-group > :last-child { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+.btn-group > .btn:hover, .btn-group > .btn:focus-visible, .btn-group > .btn[aria-pressed="true"] { position: relative; z-index: 1; }
+.btn-group > .btn[aria-pressed="true"] + .btn[aria-pressed="true"] { border-left-color: rgb(255 255 255 / 0.5); }
+.btn-group > :not(.btn) { display: inline-flex; align-items: center; padding: 0 0.6rem; border: 1px solid var(--line); background: var(--panel); white-space: nowrap; }
 
 .drop-overlay {
   display: none;
@@ -281,10 +294,9 @@ body.dragging .drop-overlay { display: grid; }
 /* Viewer toolbar: the title and Close on top, every control in one row below (wraps on wide screens, scrolls on phones). */
 .viewer-bar { flex-wrap: wrap; gap: 0.5rem 1rem; }
 .viewer-title { flex: 1; min-width: 0; }
-.viewer-controls { order: 3; width: 100%; flex-wrap: wrap; row-gap: 0.35rem; }
-.viewer-controls .viewer-tools, .viewer-controls .check-tools, .viewer-controls .scan-controls, .viewer-controls .doc-tools, .viewer-controls .viewer-modes { display: contents; }
-.viewer-mode[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
-.viewer-modes .viewer-mode:last-child { margin-right: 0.6rem; }
+.viewer-controls { order: 3; width: 100%; flex-wrap: wrap; row-gap: 0.4rem; column-gap: 0.6rem; }
+.viewer-controls .viewer-tools, .viewer-controls .check-tools, .viewer-controls .scan-controls, .viewer-controls .doc-tools { display: contents; }
+
 /* Document or scan: only one view and its controls at a time. */
 .viewer.mode-document .viewer-scroll, .viewer.mode-document .scan-controls { display: none; }
 .viewer:not(.mode-document) .doc-pane, .viewer:not(.mode-document) .doc-tools { display: none; }
@@ -362,7 +374,7 @@ body.dragging .drop-overlay { display: grid; }
 
 /* Both views sit in the viewer's second row (only one shows). */
 .viewer > .viewer-scroll, .viewer > .doc-pane { grid-row: 2; min-height: 0; }
-.doc-tools .btn[aria-pressed="true"] { background: #e8f0fe; border-color: #a8c7fa; }
+
 
 /* What the server's handwriting reader gets (docs/SERVER.md) */
 .server-note { font-size: 0.9em; margin: 0.25rem 0 0.75rem; }
