@@ -25,7 +25,8 @@ test("README screenshots: upload, check, edit, document", async ({ page }) => {
   await expect(chip).toHaveText(/^\d+ to check$/, { timeout: 120_000 });
   await chip.click();
   const viewer = page.getByRole("dialog", { name: "Viewer: license-fax.png" });
-  await viewer.getByRole("button", { name: "Next line to check" }).click();
+  // The copyright line, where the fax ran the name together (and misread an o).
+  await viewer.getByRole("button", { name: /^Check “Brand.nVaquilar/ }).first().click();
   await expect(viewer.locator(".fix-box")).toBeVisible();
   await page.mouse.move(5, 5); // no hover highlight in the picture
   await page.waitForTimeout(800); // the sharp close-up of the line
