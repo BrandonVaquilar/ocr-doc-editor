@@ -1,4 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { createCanvas, loadImage } from "@napi-rs/canvas";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { makeFolder } from "./helpers";
 
 /**
@@ -51,4 +55,48 @@ test("README screenshots: upload, check, edit, document", async ({ page }) => {
   await page.mouse.move(5, 5);
   await page.waitForTimeout(500);
   await clean.screenshot({ path: "docs/images/4-document.jpg", quality: 80 });
+});
+
+test("README screenshot: a page photographed upside down and crooked is read upright", async ({ page }) => {
+  test.setTimeout(180_000);
+  // The invoice turned 180° and then 6° more, as a phone might take it.
+  const img = await loadImage(readFileSync("tests/fixtures/invoice-carlito-scan.png"));
+  const c = createCanvas(img.width, img.height);
+  const g = c.getContext("2d");
+  g.fillStyle = "#fff";
+  g.fillRect(0, 0, c.width, c.height);
+  g.translate(c.width / 2, c.height / 2);
+  g.rotate((186 * Math.PI) / 180);
+  g.drawImage(img, -img.width / 2, -img.height / 2);
+  const root = join(mkdtempSync(join(tmpdir(), "ocr-shots-")), "Photos");
+  mkdirSync(root);
+  const turned = c.toBuffer("image/png");
+  writeFileSync(join(root, "invoice.png"), turned);
+
+  await page.goto("/");
+  await page.locator("input[webkitdirectory]").setInputFiles(root);
+  await expect(page.locator('li[data-path="Photos/invoice.png"] .status')).toHaveText(/^(\d+ to check|ready)$/, { timeout: 120_000 });
+  await page.getByRole("button", { name: "invoice.png", exact: true }).click();
+  const viewer = page.getByRole("dialog", { name: "Viewer: invoice.png" });
+  await viewer.getByRole("button", { name: "Scan", exact: true }).click();
+  await viewer.locator(".viewer-canvas").waitFor();
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(800);
+  const shot = await loadImage(await viewer.screenshot());
+
+  // Side by side: the file as uploaded, then the app showing it upright.
+  const h = shot.height, w = Math.round((img.width / img.height) * h), gap = 48;
+  const out = createCanvas(w + gap + shot.width, h);
+  const o = out.getContext("2d");
+  o.fillStyle = "#f6f5f0";
+  o.fillRect(0, 0, out.width, out.height);
+  o.drawImage(await loadImage(turned), 0, 0, w, h);
+  o.fillStyle = "#4069c8";
+  o.beginPath();
+  o.moveTo(w + 12, h / 2 - 14);
+  o.lineTo(w + gap - 12, h / 2);
+  o.lineTo(w + 12, h / 2 + 14);
+  o.fill();
+  o.drawImage(shot, w + gap, 0);
+  writeFileSync("docs/images/5-turned.jpg", out.toBuffer("image/jpeg", 80));
 });
