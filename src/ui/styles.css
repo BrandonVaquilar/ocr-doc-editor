@@ -85,6 +85,9 @@ body.dragging .drop-overlay { display: grid; }
 .tree summary:hover, .tree .doc:hover { background: var(--bg); }
 .tree .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tree .meta { color: var(--muted); font-size: 0.85rem; }
+.file-progress { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; flex: 0 1 16rem; }
+.file-progress progress { width: 6rem; height: 0.5rem; flex: none; accent-color: var(--accent); }
+.file-step { color: var(--muted); font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 
 .icon { width: 1rem; height: 1rem; border-radius: 3px; flex: none; }
 .icon-folder { background: #e0a100; border-radius: 2px 4px 3px 3px; }
@@ -312,6 +315,9 @@ body.dragging .drop-overlay { display: grid; }
 .doc-italic { font-style: italic; font-family: Georgia, serif; }
 .doc-status { font-size: 0.85rem; margin-left: 0.25rem; }
 @media (max-width: 640px) {
+  .file-step { display: none; }
+  .file-progress { flex: none; }
+  .file-progress progress { width: 3.5rem; }
   .app { padding: 1rem 0.75rem 3rem; gap: 1rem; }
   .dropzone { padding: 1.25rem 1rem; }
   .library { padding: 0.85rem; }
@@ -358,6 +364,5 @@ body.dragging .drop-overlay { display: grid; }
 .viewer > .viewer-scroll, .viewer > .doc-pane { grid-row: 2; min-height: 0; }
 .doc-tools .btn[aria-pressed="true"] { background: #e8f0fe; border-color: #a8c7fa; }
 
-/* Opt-in for the server's language-model check */
-.server-check { font-size: 0.9em; margin: 0.25rem 0 0.75rem; }
-.server-check input { vertical-align: middle; margin: 0 0.25rem 0 0; }
+/* What the server's handwriting reader gets (docs/SERVER.md) */
+.server-note { font-size: 0.9em; margin: 0.25rem 0 0.75rem; }
