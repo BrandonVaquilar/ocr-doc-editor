@@ -12,7 +12,9 @@ import { rescoreDocument, scorePage, type Checker } from "../verify/lexical";
 import { createJobQueue, type JobContext } from "../ocr/queue";
 import type { BBox, DocumentOcr, Line, PageOcr, Word } from "../core/types";
 import { findDocument, walkDocuments } from "../library/tree";
-import { OCR_DPI, openPageSource, scaleForDpi } from "../render/pages";
+import { OCR_DPI, openPageSource, scaleForDpi, withRotations } from "../render/pages";
+import { betterTurn, keepLevelled, MIN_TILT, readingScore, readsUpright, textAxis, textTilt, turnsToTry, type Rotation, type Turn } from "../layout/orientation";
+import { checkToken } from "../verify/lexical";
 import type { Store } from "./store";
 
 /**
@@ -97,12 +99,16 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
     if (!(await store.setStatus(id, { status: "processing", error: undefined }))) return;
 
     let engine: OcrEngine | null = null;
-    const source = await openPageSource(blob, doc.docKind).catch(async (err: unknown) => {
+    // Pages found sideways or upside down are read (and later shown) turned upright.
+    const rotations = new Map<number, Turn>();
+    const opened = await openPageSource(blob, doc.docKind).catch(async (err: unknown) => {
       await store.setStatus(id, { status: "failed", error: "The file couldn't be opened. It may be damaged or password-protected." });
       console.warn(`OCR skipped ${doc.path}: file couldn't be opened`, err); // expected for damaged files; shown in the UI
       return null;
     });
-    if (!source) return;
+    if (!opened) return;
+    const mirrored = new Set<number>();
+    const source = withRotations(opened, (k) => rotations.get(k) ?? 0, (k) => mirrored.has(k));
     try {
       engine = await acquire();
       const checks = await d.checks();
@@ -114,15 +120,71 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
       for (let i = 0; i < n; i++) {
         if (ctx.signal.aborted) return;
         report(i, 0, "reading print");
-        const canvas = document.createElement("canvas");
-        await source.render(i, canvas, scaleForDpi(doc.docKind, OCR_DPI));
-        const image = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
-        const { width, height } = canvas;
-        canvas.width = canvas.height = 0; // free the canvas memory now
         const shapes = d.shapes;
-        const { png, ink, page } = await d.preprocess(image, !!shapes);
+        /** Draws, cleans and reads page i as it is turned now. */
+        const readTurned = async () => {
+          const canvas = document.createElement("canvas");
+          await source.render(i, canvas, scaleForDpi(doc.docKind, OCR_DPI));
+          const image = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+          const { width, height } = canvas;
+          canvas.width = canvas.height = 0; // free the canvas memory now
+          const pre = await d.preprocess(image, !!shapes);
+          return { width, height, ...pre, raw: await engine!.recognize(pre.png, `p${i}-`) };
+        };
+        let first = await readTurned();
+        // Reads as junk: maybe the page is sideways or upside down. Try the likely turns, keep the clearly better one.
+        if (dict && !readsUpright(first.raw.words, isWordIn(dict))) {
+          const upright = readingScore(first.raw.words, isWordIn(dict));
+          let best = { turn: 0 as Rotation, flip: false, score: upright, read: first };
+          const tryTurn = async (turn: Rotation, flip: boolean) => {
+            report(i, 0.05, "checking which way up the page is");
+            rotations.set(i, turn);
+            if (flip) mirrored.add(i);
+            else mirrored.delete(i);
+            const r = await readTurned();
+            const score = readingScore(r.raw.words, isWordIn(dict));
+            if (score > best.score) {
+              if (best.read !== first && shapes) d.release(best.read.page);
+              best = { turn, flip, score, read: r };
+            } else if (shapes) d.release(r.page);
+          };
+          const axis = textAxis(first.ink);
+          for (const turn of turnsToTry(axis)) if (!ctx.signal.aborted) await tryTurn(turn, false);
+          // No turn reads: perhaps a mirror image (a front-camera photo, a page scanned through from the back).
+          if (!readsUpright(best.read.raw.words, isWordIn(dict))) for (const turn of [0, ...turnsToTry(axis)] as Rotation[]) if (!ctx.signal.aborted) await tryTurn(turn, true);
+          if ((best.turn || best.flip) && betterTurn(upright, best.score)) {
+            if (shapes) d.release(first.page);
+            first = best.read;
+            rotations.set(i, best.turn);
+            if (best.flip) mirrored.add(i);
+            else mirrored.delete(i);
+          } else {
+            if (best.read !== first && shapes) d.release(best.read.page);
+            rotations.delete(i);
+            mirrored.delete(i);
+          }
+        }
+        // Crooked (a phone photo, a page fed in at an angle): level it and read again. Kept if it reads
+        // better, or, on a page OCR reads poorly (handwriting), if the lines are clearly straighter and it reads about as well.
+        const tilt = dict ? textTilt(first.ink) : null;
+        if (dict && tilt !== null && Math.abs(tilt.degrees) >= MIN_TILT && !ctx.signal.aborted) {
+          report(i, 0.1, "levelling the page");
+          const was = rotations.get(i) ?? 0;
+          rotations.set(i, was - tilt.degrees);
+          const levelled = await readTurned();
+          const asIs = first.raw.words, isWord = isWordIn(dict);
+          if (keepLevelled(readingScore(asIs, isWord), readingScore(levelled.raw.words, isWord), tilt.clearer, readsUpright(asIs, isWord))) {
+            if (shapes) d.release(first.page);
+            first = levelled;
+          } else {
+            if (shapes) d.release(levelled.page);
+            if (was) rotations.set(i, was);
+            else rotations.delete(i);
+          }
+        }
+        const { width, height, png, ink, page } = first;
         try {
-          let raw = await engine.recognize(png, `p${i}-`);
+          let raw = first.raw;
           const cols = d.handwriting ? await byColumns(engine, png, i, raw, ink, { width, height }, dict) : null;
           if (cols) raw = cols;
           report(i, 0.3, "finding handwriting");
@@ -156,7 +218,7 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
               words = words.map((w) => (found.get(w.id) ? { ...w, shapes: found.get(w.id) } : w));
             }
           }
-          pages.push({ index: i, widthPx: width, heightPx: height, dpi: doc.docKind === "pdf" ? OCR_DPI : null, lines, words, preserved });
+          pages.push({ index: i, widthPx: width, heightPx: height, dpi: doc.docKind === "pdf" ? OCR_DPI : null, ...(rotations.get(i) ? { rotation: rotations.get(i) } : {}), ...(mirrored.has(i) ? { mirrored: true } : {}), lines, words, preserved });
         } finally {
           if (shapes) d.release(page);
         }
@@ -310,3 +372,6 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
 }
 
 export type OcrRunner = ReturnType<typeof startOcrRunner>;
+
+/** Real words (and numbers) by the document's word list. */
+const isWordIn = (dict: NonNullable<Checker["dict"]>) => (w: string) => checkToken(w, dict) === "dictionary";

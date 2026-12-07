@@ -22,10 +22,10 @@ the project state.
 | `core/` | Domain types (`Project`, `Page`, `Word`, `Region`, `BBox`), confidence buckets, geometry helpers. No DOM. | nothing |
 | `library/` | Folder tree that mirrors what the user uploaded; which files are documents and why others are skipped | nothing |
 | `storage/` | Saves the library tree, original files and OCR results in IndexedDB (one transaction per change); in-memory fallback | `core`, `library` |
-| `render/` | Opens a stored PDF or image as pages and draws them to a canvas at any scale (viewer, and 300 DPI pages for OCR) | `library` |
+| `render/` | Opens a stored PDF or image as pages and draws them to a canvas at any scale (viewer, and 300 DPI pages for OCR); `withRotations` shows a page turned, straightened or un-mirrored as OCR found it | `library` |
 | `ingest/` | Collect files from pickers and (nested) folder drops; hash and prepare them; later: file → page bitmaps (pdf.js), orientation, deskew | `core`, `library` |
-| `ocr/` | Preprocessing (grayscale + median despeckle), Tesseract wrapper → words, lines, confidences; re-reading messy lines with the handwriting model (TrOCR, in a worker); a cancellable job queue | `core`, `workers`, `verify` (word checks, to pick the better reading) |
-| `layout/` | Ink components; preserved regions (logos, seals, signatures, rules, frames) and dropping OCR words inside graphics; columns of handwriting (`columns.ts`: the gap between two lists, as a path that may bend, and each list's rows found from the ink); line baselines and alignment | `core` |
+| `ocr/` | Preprocessing (grayscale, sharpening when the page is blurry, median despeckle), Tesseract wrapper → words, lines, confidences; re-reading messy lines with the handwriting model (TrOCR, in a worker); a cancellable job queue | `core`, `workers`, `verify` (word checks, to pick the better reading) |
+| `layout/` | Ink components; preserved regions (logos, seals, signatures, rules, frames) and dropping OCR words inside graphics; text direction and tilt (`orientation.ts`); columns of handwriting (`columns.ts`: the gap between two lists, as a path that may bend, and each list's rows found from the ink); line baselines and alignment | `core` |
 | `fonts/` | Font catalogue; render-and-compare (`shape.ts`): page and line font matching, and comparing drawn readings with the scan. Canvas-agnostic (a renderer is passed in) | `core` |
 | `verify/` | Word checks (dictionary, dates, amounts, sentence case) that adjust scores; suggestions from a local context model: OCR-confusion edit costs (`channel`), word and word-pair counts from the document plus what the user's fixes taught (`context`), subject detection (`subjects`), everyday English word pairs for choosing between readings of a line (`pairs`), ranking (`suggest`); readings to draw and compare with the scan (`readings`) | `core`, `fonts` |
 | `review/` | Inline checking like a spell checker: uncertain words underlined in the viewer and fixed in place; `session.ts` (no DOM) decides which words and stores fixes | `core`, `ui` |
@@ -41,6 +41,18 @@ the project state.
 - Pipeline modules (`ingest` … `verify`, `export`) never import `review`, `editor`, `ui` or `app`. This keeps them testable in Node.
 - Image operations take and return plain `ImageData`-like buffers, not DOM elements.
 - The original page bitmap is read-only. Edits are stored as data (`Edit` records) and drawn on top.
+
+## Page orientation and blur
+
+A page that is sideways, upside down, tilted or mirrored is read as follows (`app/ocrRunner.ts`, helpers in `layout/orientation.ts`):
+
+1. Read the page as it is. If enough words are real dictionary words read with confidence, it is upright and nothing else happens (the common case costs nothing).
+2. Otherwise find which way the lines run from the ink (`textAxis`): lines across the page → try it upside down; lines down the page → try 90° and 270°; unknown → all three.
+3. If no turn reads at all, try the mirrored versions too (a photo taken through paper or a selfie camera).
+4. A turn is kept only if it reads clearly better (score ≥ 1.5× + 3). Then the tilt of the lines is measured (`textTilt`, ±15°) and the page straightened if that reads better.
+5. The turn is stored on the page (`rotation`, `mirrored`), so the viewer, the fix boxes and the export all show the page upright. Rotated or mirrored PDF pages are exported as images.
+
+Blurry pages (low edge steepness) are sharpened with an unsharp mask before despeckling; sharp pages are not touched.
 
 ## Other folders
 

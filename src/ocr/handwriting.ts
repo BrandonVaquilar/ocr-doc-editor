@@ -114,6 +114,25 @@ export const PAIRS_MARGIN = 3;
  * than the words it stands for, so its readings get a wider range.
  */
 const LENGTH_RANGE = { local: [0.6, 1.6], server: [0.35, 2.5] } as const;
+/**
+ * Words print OCR is sure of (real words read at SURE or better) are kept: a
+ * reading that drops most of them is another sentence, not a better reading
+ * of this one (the model here makes up fluent lines from print it can't read,
+ * e.g. on a noisy fax). Only when OCR is sure of at least SURE_WORDS words.
+ */
+const SURE_WORDS = 3, SURE_KEPT = 0.5;
+const plain = (t: string) => t.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+function keepsSureWords(ocrWords: readonly Word[], hw: readonly string[], dict: Dictionary): boolean {
+  const sure = ocrWords.filter((w) => w.scores.final >= SURE && /\p{L}{2}/u.test(w.ocrText) && checkToken(w.ocrText, dict) === "dictionary").map((w) => plain(w.ocrText));
+  if (sure.length < SURE_WORDS) return true;
+  const pool = hw.map(plain);
+  let kept = 0;
+  for (const t of sure) {
+    const i = pool.indexOf(t);
+    if (i >= 0) (kept++, pool.splice(i, 1));
+  }
+  return kept >= sure.length * SURE_KEPT;
+}
 export function preferHandwriting(ocrWords: readonly Word[], handwriting: string, dict: Dictionary | null | undefined, pairs?: WordPairs | null, from: "local" | "server" = "local"): boolean {
   const hw = handwriting.trim().split(/\s+/).filter(Boolean);
   if (!hw.length || !dict || isBabble(handwriting)) return false; // no word list: nothing to judge by, keep what OCR read
@@ -121,6 +140,7 @@ export function preferHandwriting(ocrWords: readonly Word[], handwriting: string
   const hwChars = hw.reduce((n, t) => n + t.length, 0);
   const [shortest, longest] = LENGTH_RANGE[from];
   if (hwChars < ocrChars * shortest || hwChars > ocrChars * longest + 2) return false;
+  if (!keepsSureWords(ocrWords, hw, dict)) return false;
   const ocr = ocrWords.map((w) => w.ocrText);
   const before = wordLikeness(ocr, dict), after = wordLikeness(hw, dict);
   if (pairs) {
