@@ -117,7 +117,6 @@ export function planLine(words: readonly Word[], typed: string): Map<string, str
 export function applyLine(result: DocumentOcr, item: LineItem, typed: string, checker?: Checker | null): { result: DocumentOcr; changes: WordChange[] } {
   const found = findLine(result, item);
   if (!found) throw new Error(`No line ${item.lineId} on page ${item.page}`);
-  if (!typed.trim()) throw new Error("A line can't be empty");
   const words = wordsOf(found.page, found.line);
   const plan = planLine(words, typed);
   const now = new Date().toISOString();

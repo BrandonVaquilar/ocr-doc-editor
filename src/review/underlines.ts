@@ -1,6 +1,6 @@
 import { bucketFor } from "../core/confidence";
 import type { DocumentOcr, Line, PageOcr, Word } from "../core/types";
-import { h, plural } from "../ui/dom";
+import { buttonGroup, h, plural } from "../ui/dom";
 import { straightenPage } from "../layout/straighten";
 import { checkToken, rescoreDocument, scorePage, type Checker } from "../verify/lexical";
 import { SUBJECT_LABELS } from "../verify/subjects";
@@ -53,7 +53,7 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
   const future: DocumentOcr[] = [];
 
   const count = h("span", { class: "check-count", "aria-live": "polite" });
-  const toggle = h("button", { type: "button", class: "btn btn-small", "aria-pressed": "true" }, "Underlines on");
+  const toggle = h("button", { type: "button", class: "btn btn-small", "aria-pressed": "true", title: "Underline the words to check" }, "Underlines");
   const prevBtn = h("button", { type: "button", class: "btn btn-small", title: "Previous line to check (← or Shift+Tab)", "aria-label": "Previous line to check" }, "‹ Prev");
   const nextBtn = h("button", { type: "button", class: "btn btn-small", title: "Next line to check (→, Tab or F7)", "aria-label": "Next line to check" }, "Next ›");
   const subject = h("span", { class: "check-subject" });
@@ -63,7 +63,16 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
   const straightBtn = h("button", { type: "button", class: "btn btn-small", "aria-pressed": String(!!initial.look?.straighten), title: "Turn the page so the text runs level, and level tilted lines" }, "Straighten");
   const undoBtn = h("button", { type: "button", class: "btn btn-small", title: "Undo (Ctrl+Z)", "aria-label": "Undo" }, "↶");
   const redoBtn = h("button", { type: "button", class: "btn btn-small", title: "Redo (Ctrl+Shift+Z)", "aria-label": "Redo" }, "↷");
-  const tools = h("div", { class: "check-tools" }, subject, count, prevBtn, nextBtn, toggle, editBtn, cleanBtn, straightBtn, originalBtn, undoBtn, redoBtn);
+  const tools = h(
+    "div",
+    { class: "check-tools" },
+    subject,
+    count,
+    buttonGroup("Lines to check", prevBtn, nextBtn),
+    buttonGroup("Show", toggle, editBtn, originalBtn),
+    buttonGroup("Page look", cleanBtn, straightBtn),
+    buttonGroup("History", undoBtn, redoBtn),
+  );
   const refreshHistory = () => {
     undoBtn.disabled = history.length === 0;
     redoBtn.disabled = future.length === 0;
@@ -135,7 +144,6 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
   toggle.addEventListener("click", () => {
     visible = !visible;
     toggle.setAttribute("aria-pressed", String(visible));
-    toggle.textContent = visible ? "Underlines on" : "Underlines off";
     redecorate();
   });
 
@@ -146,17 +154,20 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
   };
   const compare = (a: [number, number], b: [number, number]) => a[0] - b[0] || a[1] - b[1];
 
+  /** The next (1) or previous (-1) line to check after the last one opened, wrapping around; null if none is left. */
+  function stepTarget(dir: 1 | -1): LineItem | null {
+    const order = linesToCheck(result);
+    if (!order.length) return null;
+    if (!last) return dir > 0 ? order[0]! : order.at(-1)!;
+    const ref = keyOf(last);
+    const candidates = order.filter((i) => compare(keyOf(i), ref) * dir > 0);
+    return (dir > 0 ? candidates[0] : candidates.at(-1)) ?? (dir > 0 ? order[0]! : order.at(-1)!);
+  }
+
   /** Opens the next (1) or previous (-1) line to check, wrapping around. False if there is none. */
   function step(dir: 1 | -1): boolean {
-    const order = linesToCheck(result);
-    if (!order.length) return false;
-    let target: LineItem;
-    if (!last) target = dir > 0 ? order[0]! : order.at(-1)!;
-    else {
-      const ref = keyOf(last);
-      const candidates = order.filter((i) => compare(keyOf(i), ref) * dir > 0);
-      target = (dir > 0 ? candidates[0] : candidates.at(-1)) ?? (dir > 0 ? order[0]! : order.at(-1)!);
-    }
+    const target = stepTarget(dir);
+    if (!target) return false;
     pendingOpen = target.lineId;
     if (!visible) toggle.click();
     host?.dispatchEvent(new CustomEvent("viewer:goto", { detail: { page: target.page } }));
@@ -367,7 +378,7 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
       also,
       error,
       h("div", { class: "fix-actions" }, lineNotText, cancel, ok),
-      h("p", { class: "fix-hint" }, "Enter saves the line · Alt+1–3 picks a suggestion for the first word · Esc cancels · Tab next line"),
+      h("p", { class: "fix-hint" }, "Enter saves and goes to the next line to check · empty removes the line · Alt+1–3 picks a suggestion · Esc cancels"),
     );
 
     // Phones: the box is a sheet at the bottom of the screen (CSS); keep it above the
@@ -411,8 +422,19 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
         refreshHistory();
         showSubject();
         const scroller = layer.closest<HTMLElement>(".viewer-scroll");
-        repaint();
-        scroller?.focus();
+        stopSheet();
+        // On to the next line to check: opened when this page is redrawn, or by going to its page. None left: back to the page.
+        const target = stepTarget(1);
+        if (target) {
+          pendingOpen = target.lineId;
+          if (!visible) {
+            visible = true;
+            toggle.setAttribute("aria-pressed", "true");
+          }
+        }
+        if (target && target.page !== item.page) host?.dispatchEvent(new CustomEvent("viewer:goto", { detail: { page: target.page } }));
+        else repaint();
+        if (!target) scroller?.focus();
       } catch (err) {
         console.error(err);
         error.textContent = "Couldn't save. Try again.";
@@ -422,9 +444,8 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
     }
     box.addEventListener("submit", (e) => {
       e.preventDefault();
-      const typed = input.value.trim();
-      if (!typed) return void (error.textContent = "Type the line as it should read.");
-      void commit(typed);
+      // Empty: the whole line is removed from the page (Undo brings it back).
+      void commit(input.value.trim());
     });
 
     layer.append(box);

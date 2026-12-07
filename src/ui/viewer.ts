@@ -1,6 +1,6 @@
 import type { DocumentKind } from "../library/classify";
 import type { PageSource } from "../render/pages";
-import { h } from "./dom";
+import { h, buttonGroup } from "./dom";
 
 /**
  * Page viewer in a native modal <dialog>: focus stays inside, Esc closes, and
@@ -60,8 +60,8 @@ export function openViewer({ name, kind, source, tools, decorate, paint, text }:
 
   const tabDoc = h("button", { type: "button", class: "btn btn-small viewer-mode", "aria-pressed": "false" }, "Document");
   const tabScan = h("button", { type: "button", class: "btn btn-small viewer-mode", "aria-pressed": "false" }, "Scan");
-  const modes = text ? h("div", { class: "viewer-modes", role: "group", "aria-label": "View" }, tabDoc, tabScan) : null;
-  const scanControls = h("div", { class: "scan-controls" }, tools ?? null, prev, pageLabel, next, zoomOut, zoomLabel, zoomIn);
+  const modes = text ? h("div", { class: "viewer-modes btn-group", role: "group", "aria-label": "View" }, tabDoc, tabScan) : null;
+  const scanControls = h("div", { class: "scan-controls" }, tools ?? null, buttonGroup("Pages", prev, pageLabel, next), buttonGroup("Zoom", zoomOut, zoomLabel, zoomIn));
 
   const dialog = h(
     "dialog",

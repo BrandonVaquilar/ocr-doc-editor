@@ -21,6 +21,11 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
+/** Buttons that belong together, drawn joined (styles.css .btn-group). */
+export function buttonGroup(label: string, ...children: Child[]): HTMLDivElement {
+  return h("div", { class: "btn-group", role: "group", "aria-label": label }, ...children);
+}
+
 export function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
   const units = ["KB", "MB", "GB"];

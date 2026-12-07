@@ -1,5 +1,5 @@
 import type { TextBlock, TextRun } from "../core/types";
-import { h } from "./dom";
+import { h, buttonGroup } from "./dom";
 
 /**
  * The document as an editable page, like a word processor: headings and
@@ -77,7 +77,7 @@ export function createDocumentView(o: DocumentViewOptions) {
     status.textContent = "Rebuilt from the scan.";
   });
 
-  const tools = h("div", { class: "doc-tools" }, bold, italic, heading, undo, redo, pdfBtn, wordBtn, rebuildBtn, status);
+  const tools = h("div", { class: "doc-tools" }, buttonGroup("Format", bold, italic, heading), buttonGroup("History", undo, redo), buttonGroup("Download", pdfBtn, wordBtn), rebuildBtn, status);
 
   let edited = o.edited;
   rebuildBtn.hidden = !edited;

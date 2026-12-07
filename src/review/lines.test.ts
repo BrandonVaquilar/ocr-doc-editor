@@ -69,8 +69,14 @@ describe("saving a line", () => {
     expect(back.pages[0]!.words.slice(0, 3).map((w) => [w.correctedText, w.review])).toEqual([[undefined, "accepted"], [undefined, "accepted"], [undefined, "accepted"]]);
   });
 
-  it("refuses an empty line", () => {
-    expect(() => applyLine(doc(), { page: 0, lineId: "l1" }, "  ")).toThrow(/empty/);
+  it("an empty line removes every word in it, and typing it again brings them back", () => {
+    const gone = applyLine(doc(), { page: 0, lineId: "l1" }, "  ").result;
+    const line = gone.pages[0]!.lines[0]!;
+    expect(gone.pages[0]!.words.filter((w) => line.wordIds.includes(w.id)).every((w) => w.correctedText === "" && w.review === "corrected")).toBe(true);
+    expect(lineText(gone.pages[0]!, line)).toBe("");
+    expect(linesToCheck(gone).some((i) => i.lineId === "l1")).toBe(false);
+    const back = applyLine(gone, { page: 0, lineId: "l1" }, lineText(doc().pages[0]!, doc().pages[0]!.lines[0]!)).result;
+    expect(lineText(back.pages[0]!, back.pages[0]!.lines[0]!)).toBe(lineText(doc().pages[0]!, doc().pages[0]!.lines[0]!));
   });
 });
 

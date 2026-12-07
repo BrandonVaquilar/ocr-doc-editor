@@ -50,7 +50,11 @@ test("on a phone: nothing runs off the screen, the viewer fits, words can be fix
   expect(scan.y).toBeGreaterThanOrEqual(b.y);
   const before = await viewer.locator(".mark:not(.mark-corrected)").count();
   await page.keyboard.type("fixed"); // replaces the word to check, selected in the line
+  const fixing = await box.getAttribute("aria-label");
   await box.getByRole("button", { name: "OK" }).tap();
+  // Saved, and on to the next line to check (if any); Cancel closes it.
+  await expect.poll(async () => ((await box.count()) ? await box.getAttribute("aria-label") : null)).not.toBe(fixing);
+  if (await box.count()) await box.getByRole("button", { name: "Cancel" }).tap();
   await expect(box).toHaveCount(0);
   await expect.poll(() => viewer.locator(".mark:not(.mark-corrected)").count()).toBeLessThan(before);
   await expect(viewer.locator('.mark-corrected[title*="→ “fixed”"]')).toHaveCount(1);
