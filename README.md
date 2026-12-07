@@ -23,37 +23,37 @@ It runs in your browser with no account and no API keys, and your files stay the
 
 ## Screenshots
 
-These are the real app, captured by `SHOTS=1 pnpm e2e e2e/readme-shots.spec.ts` from made-up test documents in `tests/fixtures/`.
+These are the real app, captured by `SHOTS=1 pnpm e2e e2e/readme-shots.spec.ts`. The sample is this project's own [MIT License](LICENSE), set as a scanned page in three qualities (clean, office scan and fax) by `pnpm fixtures`. The MIT License has no logo, so the samples carry only a made-up signature and seal, which are kept as scanned.
 
 ### 1. Upload
 
-![The library reading three documents, each with a progress bar](docs/images/1-upload.jpg)
+![The library reading three scans of the MIT License, each with a progress bar](docs/images/1-upload.jpg)
 
 Files, folders, nested folders or a `.zip` can be dropped anywhere on the page. The folder structure becomes the library, which is saved in the browser and can be backed up as a `.zip`.
 
 ### 2. Check
 
-![A fax with underlined words and the box for fixing a line](docs/images/2-check.jpg)
+![A faxed MIT License with underlined words and the box for fixing a line](docs/images/2-check.jpg)
 
 Unsure words are underlined in red, orange or blue by confidence. Clicking one opens its whole line, with the scanned line shown above the text box and suggestions for each unsure word. Enter saves the line and moves to the next one to check.
 
 ### 3. Edit
 
-![The fax with "tenant" changed to "Lessee", drawn in the scan's font](docs/images/3-edit.jpg)
+![The faxed license with "BrandonVaquilar" corrected to "Brandon Vaquilar", drawn in the scan's font](docs/images/3-edit.jpg)
 
-"tenant" was retyped as "Lessee". The new word is drawn in the matched font and the scan's ink colour, and the rest of the line shifts over as original pixels. "Show original" compares the two, and Undo/Redo step back.
+The copyright line was retyped to give "BrandonVaquilar" its missing space. The new words are drawn in the matched font and the scan's ink colour, and the rest of the line shifts over as original pixels. "Show original" compares the two, and Undo/Redo step back.
 
 ### 4. Document
 
-![The document view of a lease, ready for Word or PDF](docs/images/4-document.jpg)
+![The MIT License as an editable document, ready for Word or PDF](docs/images/4-document.jpg)
 
-OCR lines are joined back into headings and paragraphs, and the result is editable like a Google Doc. It downloads as Word or as a clean text PDF.
+OCR lines are joined back into headings and paragraphs (the all-caps warranty paragraph included), and the result is editable like a Google Doc. It downloads as Word or as a clean text PDF.
 
 ### 5. Turned page
 
-![An invoice photographed upside down and crooked, and the app showing it upright](docs/images/5-turned.jpg)
+![A license scan uploaded upside down and crooked, and the app showing it upright](docs/images/5-turned.jpg)
 
-On the left is an invoice uploaded upside down and 6° crooked; on the right is how the app shows and reads it. The same works for sideways and mirrored pages. Underlines, edits and the exported PDF all follow the upright page.
+On the left is the license scan, uploaded upside down and 6° crooked; on the right is how the app shows and reads it. The same works for sideways and mirrored pages. Underlines, edits and the exported PDF all follow the upright page.
 
 ## Measured accuracy
 

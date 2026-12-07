@@ -6,7 +6,8 @@ import { join } from "node:path";
 import { makeFolder } from "./helpers";
 
 /**
- * The README's screenshots (docs/images/), from the made-up test documents.
+ * The README's screenshots (docs/images/), from this project's MIT License set
+ * as scanned pages (tests/fixtures/showcase/, made by `pnpm fixtures`).
  * Not part of the normal run: `SHOTS=1 pnpm e2e e2e/readme-shots.spec.ts`.
  */
 test.skip(!process.env.SHOTS, "only when making the README screenshots");
@@ -15,15 +16,15 @@ test.use({ viewport: { width: 1200, height: 820 }, deviceScaleFactor: 2 });
 test("README screenshots: upload, check, edit, document", async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto("/");
-  await page.locator("input[webkitdirectory]").setInputFiles(makeFolder("Leases", { "fax.png": "fixture:lease-mono-fax.png", "boxed.png": "fixture:notice-boxed-scan.png", "invoice.png": "fixture:invoice-carlito-scan.png", "lease.png": "fixture:lease-serif-clean.png" }));
+  await page.locator("input[webkitdirectory]").setInputFiles(makeFolder("Licenses", { "license-fax.png": "fixture:showcase/mit-license-fax.png", "license-scan.png": "fixture:showcase/mit-license-scan.png", "license.png": "fixture:showcase/mit-license-clean.png" }));
   // Wait until the bars have moved.
   await expect.poll(async () => Math.max(0, ...(await page.getByRole("progressbar").evaluateAll((bars) => bars.map((b) => Number(b.getAttribute("value")))))), { timeout: 60_000 }).toBeGreaterThanOrEqual(30);
   await page.locator("main").screenshot({ path: "docs/images/1-upload.jpg", quality: 80 });
 
-  const chip = page.locator('li[data-path="Leases/fax.png"] .status');
+  const chip = page.locator('li[data-path="Licenses/license-fax.png"] .status');
   await expect(chip).toHaveText(/^\d+ to check$/, { timeout: 120_000 });
   await chip.click();
-  const viewer = page.getByRole("dialog", { name: "Viewer: fax.png" });
+  const viewer = page.getByRole("dialog", { name: "Viewer: license-fax.png" });
   await viewer.getByRole("button", { name: "Next line to check" }).click();
   await expect(viewer.locator(".fix-box")).toBeVisible();
   await page.mouse.move(5, 5); // no hover highlight in the picture
@@ -32,25 +33,26 @@ test("README screenshots: upload, check, edit, document", async ({ page }) => {
 
   await page.keyboard.press("Escape");
   await viewer.getByRole("button", { name: "Edit text" }).click();
-  const line = viewer.getByRole("button", { name: /^Edit line “.*\btenant\b/ }).first();
+  // The copyright line: "BrandonVaquilar" gets its space.
+  const line = viewer.getByRole("button", { name: /^Edit line “Copyright/ }).first();
   await line.click();
   const input = viewer.locator(".fix-box").getByLabel("Line text");
-  await input.fill((await input.inputValue()).replace(/\btenant\b/, "Lessee"));
+  await input.fill("Copyright (c) 2026 Brandon Vaquilar");
   await input.press("Enter");
-  await expect(viewer.locator('.mark-corrected[title*="Lessee"]').first()).toBeAttached();
+  await expect(viewer.locator('.mark-corrected[title*="Vaquilar"]').first()).toBeAttached();
   await page.waitForTimeout(800); // Enter opens the next line to check: close it
   if (await viewer.locator(".fix-box").count()) await page.keyboard.press("Escape");
   await expect(viewer.locator(".fix-box")).toHaveCount(0);
   await viewer.getByRole("button", { name: "Edit text" }).click();
-  await viewer.locator('.mark-corrected[title*="Lessee"]').first().scrollIntoViewIfNeeded();
+  await viewer.locator('.mark-corrected[title*="Vaquilar"]').first().scrollIntoViewIfNeeded();
   await page.mouse.move(5, 5);
   await page.waitForTimeout(500);
   await viewer.screenshot({ path: "docs/images/3-edit.jpg", quality: 80 });
 
   await viewer.getByRole("button", { name: "Close viewer" }).click();
-  await expect(page.locator('li[data-path="Leases/lease.png"] .status')).toHaveText(/^(\d+ to check|ready)$/, { timeout: 120_000 });
-  await page.getByRole("button", { name: "lease.png", exact: true }).click();
-  const clean = page.getByRole("dialog", { name: "Viewer: lease.png" });
+  await expect(page.locator('li[data-path="Licenses/license.png"] .status')).toHaveText(/^(\d+ to check|ready)$/, { timeout: 120_000 });
+  await page.getByRole("button", { name: "license.png", exact: true }).click();
+  const clean = page.getByRole("dialog", { name: "Viewer: license.png" });
   await clean.getByRole("button", { name: "Document", exact: true }).click();
   await page.mouse.move(5, 5);
   await page.waitForTimeout(500);
@@ -59,8 +61,8 @@ test("README screenshots: upload, check, edit, document", async ({ page }) => {
 
 test("README screenshot: a page photographed upside down and crooked is read upright", async ({ page }) => {
   test.setTimeout(180_000);
-  // The invoice turned 180° and then 6° more, as a phone might take it.
-  const img = await loadImage(readFileSync("tests/fixtures/invoice-carlito-scan.png"));
+  // The license scan turned 180° and then 6° more, as a phone might take it.
+  const img = await loadImage(readFileSync("tests/fixtures/showcase/mit-license-scan.png"));
   const c = createCanvas(img.width, img.height);
   const g = c.getContext("2d");
   g.fillStyle = "#fff";
@@ -71,13 +73,13 @@ test("README screenshot: a page photographed upside down and crooked is read upr
   const root = join(mkdtempSync(join(tmpdir(), "ocr-shots-")), "Photos");
   mkdirSync(root);
   const turned = c.toBuffer("image/png");
-  writeFileSync(join(root, "invoice.png"), turned);
+  writeFileSync(join(root, "license.png"), turned);
 
   await page.goto("/");
   await page.locator("input[webkitdirectory]").setInputFiles(root);
-  await expect(page.locator('li[data-path="Photos/invoice.png"] .status')).toHaveText(/^(\d+ to check|ready)$/, { timeout: 120_000 });
-  await page.getByRole("button", { name: "invoice.png", exact: true }).click();
-  const viewer = page.getByRole("dialog", { name: "Viewer: invoice.png" });
+  await expect(page.locator('li[data-path="Photos/license.png"] .status')).toHaveText(/^(\d+ to check|ready)$/, { timeout: 120_000 });
+  await page.getByRole("button", { name: "license.png", exact: true }).click();
+  const viewer = page.getByRole("dialog", { name: "Viewer: license.png" });
   await viewer.getByRole("button", { name: "Scan", exact: true }).click();
   await viewer.locator(".viewer-canvas").waitFor();
   await page.mouse.move(5, 5);
@@ -91,6 +93,9 @@ test("README screenshot: a page photographed upside down and crooked is read upr
   o.fillStyle = "#f6f5f0";
   o.fillRect(0, 0, out.width, out.height);
   o.drawImage(await loadImage(turned), 0, 0, w, h);
+  o.strokeStyle = "#ddddd3";
+  o.lineWidth = 2;
+  o.strokeRect(1, 1, w - 2, h - 2);
   o.fillStyle = "#4069c8";
   o.beginPath();
   o.moveTo(w + 12, h / 2 - 14);
