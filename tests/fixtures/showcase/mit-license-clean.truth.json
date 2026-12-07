@@ -1,0 +1,3008 @@
+{
+ "name": "mit-license-clean",
+ "synthetic": true,
+ "dpi": 200,
+ "page": {
+  "width": 1700,
+  "height": 2200
+ },
+ "lines": [
+  {
+   "baselineY": 229,
+   "words": [
+    0,
+    1
+   ]
+  },
+  {
+   "baselineY": 329,
+   "words": [
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "baselineY": 390,
+   "words": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+   ]
+  },
+  {
+   "baselineY": 432,
+   "words": [
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36
+   ]
+  },
+  {
+   "baselineY": 474,
+   "words": [
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52
+   ]
+  },
+  {
+   "baselineY": 516,
+   "words": [
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70
+   ]
+  },
+  {
+   "baselineY": 558,
+   "words": [
+    71
+   ]
+  },
+  {
+   "baselineY": 619,
+   "words": [
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88
+   ]
+  },
+  {
+   "baselineY": 661,
+   "words": [
+    89,
+    90,
+    91
+   ]
+  },
+  {
+   "baselineY": 722,
+   "words": [
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104
+   ]
+  },
+  {
+   "baselineY": 764,
+   "words": [
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114
+   ]
+  },
+  {
+   "baselineY": 806,
+   "words": [
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126
+   ]
+  },
+  {
+   "baselineY": 848,
+   "words": [
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138
+   ]
+  },
+  {
+   "baselineY": 890,
+   "words": [
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150
+   ]
+  },
+  {
+   "baselineY": 932,
+   "words": [
+    151,
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    158,
+    159,
+    160,
+    161,
+    162,
+    163,
+    164,
+    165
+   ]
+  },
+  {
+   "baselineY": 974,
+   "words": [
+    166,
+    167
+   ]
+  },
+  {
+   "baselineY": 1271,
+   "words": [
+    168,
+    169
+   ]
+  }
+ ],
+ "words": [
+  {
+   "text": "MIT",
+   "line": 0,
+   "bbox": {
+    "x": 180,
+    "y": 197,
+    "width": 97,
+    "height": 32
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 700,
+    "italic": false,
+    "sizePx": 49
+   }
+  },
+  {
+   "text": "License",
+   "line": 0,
+   "bbox": {
+    "x": 290,
+    "y": 195,
+    "width": 157,
+    "height": 34
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 700,
+    "italic": false,
+    "sizePx": 49
+   }
+  },
+  {
+   "text": "Copyright",
+   "line": 1,
+   "bbox": {
+    "x": 181,
+    "y": 307,
+    "width": 125,
+    "height": 29
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "(c)",
+   "line": 1,
+   "bbox": {
+    "x": 314,
+    "y": 306,
+    "width": 32,
+    "height": 30
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "2026",
+   "line": 1,
+   "bbox": {
+    "x": 357,
+    "y": 308,
+    "width": 61,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "BrandonVaquilar",
+   "line": 1,
+   "bbox": {
+    "x": 425,
+    "y": 306,
+    "width": 212,
+    "height": 30
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "Permission",
+   "line": 2,
+   "bbox": {
+    "x": 180,
+    "y": 369,
+    "width": 138,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "is",
+   "line": 2,
+   "bbox": {
+    "x": 326,
+    "y": 369,
+    "width": 20,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "hereby",
+   "line": 2,
+   "bbox": {
+    "x": 354,
+    "y": 367,
+    "width": 85,
+    "height": 30
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "granted,",
+   "line": 2,
+   "bbox": {
+    "x": 447,
+    "y": 367,
+    "width": 98,
+    "height": 30
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "free",
+   "line": 2,
+   "bbox": {
+    "x": 555,
+    "y": 367,
+    "width": 47,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "of",
+   "line": 2,
+   "bbox": {
+    "x": 611,
+    "y": 367,
+    "width": 26,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "charge,",
+   "line": 2,
+   "bbox": {
+    "x": 645,
+    "y": 368,
+    "width": 87,
+    "height": 29
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "to",
+   "line": 2,
+   "bbox": {
+    "x": 742,
+    "y": 372,
+    "width": 24,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "any",
+   "line": 2,
+   "bbox": {
+    "x": 774,
+    "y": 375,
+    "width": 44,
+    "height": 22
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "person",
+   "line": 2,
+   "bbox": {
+    "x": 826,
+    "y": 375,
+    "width": 83,
+    "height": 22
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "obtaining",
+   "line": 2,
+   "bbox": {
+    "x": 917,
+    "y": 367,
+    "width": 116,
+    "height": 30
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "a",
+   "line": 2,
+   "bbox": {
+    "x": 1042,
+    "y": 375,
+    "width": 13,
+    "height": 15
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "copy",
+   "line": 2,
+   "bbox": {
+    "x": 1064,
+    "y": 375,
+    "width": 60,
+    "height": 22
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "of",
+   "line": 2,
+   "bbox": {
+    "x": 1132,
+    "y": 367,
+    "width": 26,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "this",
+   "line": 2,
+   "bbox": {
+    "x": 1164,
+    "y": 368,
+    "width": 44,
+    "height": 22
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "software",
+   "line": 2,
+   "bbox": {
+    "x": 1218,
+    "y": 367,
+    "width": 105,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "and",
+   "line": 2,
+   "bbox": {
+    "x": 1332,
+    "y": 367,
+    "width": 44,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "associated",
+   "line": 2,
+   "bbox": {
+    "x": 1385,
+    "y": 367,
+    "width": 127,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "documentation",
+   "line": 3,
+   "bbox": {
+    "x": 181,
+    "y": 409,
+    "width": 184,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "files",
+   "line": 3,
+   "bbox": {
+    "x": 372,
+    "y": 409,
+    "width": 52,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "(the",
+   "line": 3,
+   "bbox": {
+    "x": 434,
+    "y": 409,
+    "width": 46,
+    "height": 30
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "\"Software\"),",
+   "line": 3,
+   "bbox": {
+    "x": 490,
+    "y": 409,
+    "width": 153,
+    "height": 30
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "to",
+   "line": 3,
+   "bbox": {
+    "x": 652,
+    "y": 414,
+    "width": 24,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "deal",
+   "line": 3,
+   "bbox": {
+    "x": 685,
+    "y": 409,
+    "width": 50,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "in",
+   "line": 3,
+   "bbox": {
+    "x": 743,
+    "y": 411,
+    "width": 25,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "the",
+   "line": 3,
+   "bbox": {
+    "x": 775,
+    "y": 410,
+    "width": 37,
+    "height": 22
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "Software",
+   "line": 3,
+   "bbox": {
+    "x": 823,
+    "y": 409,
+    "width": 109,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "without",
+   "line": 3,
+   "bbox": {
+    "x": 940,
+    "y": 410,
+    "width": 95,
+    "height": 22
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "restriction,",
+   "line": 3,
+   "bbox": {
+    "x": 1043,
+    "y": 411,
+    "width": 132,
+    "height": 27
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "including",
+   "line": 3,
+   "bbox": {
+    "x": 1184,
+    "y": 409,
+    "width": 117,
+    "height": 30
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "without",
+   "line": 3,
+   "bbox": {
+    "x": 1309,
+    "y": 410,
+    "width": 95,
+    "height": 22
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "limitation",
+   "line": 4,
+   "bbox": {
+    "x": 180,
+    "y": 452,
+    "width": 121,
+    "height": 22
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "the",
+   "line": 4,
+   "bbox": {
+    "x": 308,
+    "y": 452,
+    "width": 37,
+    "height": 22
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "rights",
+   "line": 4,
+   "bbox": {
+    "x": 354,
+    "y": 452,
+    "width": 70,
+    "height": 29
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "to",
+   "line": 4,
+   "bbox": {
+    "x": 432,
+    "y": 456,
+    "width": 24,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "use,",
+   "line": 4,
+   "bbox": {
+    "x": 464,
+    "y": 459,
+    "width": 47,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "copy,",
+   "line": 4,
+   "bbox": {
+    "x": 522,
+    "y": 459,
+    "width": 63,
+    "height": 22
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "modify,",
+   "line": 4,
+   "bbox": {
+    "x": 595,
+    "y": 451,
+    "width": 94,
+    "height": 30
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "merge,",
+   "line": 4,
+   "bbox": {
+    "x": 698,
+    "y": 457,
+    "width": 83,
+    "height": 24
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "publish,",
+   "line": 4,
+   "bbox": {
+    "x": 790,
+    "y": 451,
+    "width": 97,
+    "height": 30
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "distribute,",
+   "line": 4,
+   "bbox": {
+    "x": 898,
+    "y": 451,
+    "width": 122,
+    "height": 29
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "sublicense,",
+   "line": 4,
+   "bbox": {
+    "x": 1031,
+    "y": 451,
+    "width": 134,
+    "height": 29
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "and/or",
+   "line": 4,
+   "bbox": {
+    "x": 1175,
+    "y": 451,
+    "width": 79,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "sell",
+   "line": 4,
+   "bbox": {
+    "x": 1262,
+    "y": 452,
+    "width": 41,
+    "height": 22
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "copies",
+   "line": 4,
+   "bbox": {
+    "x": 1313,
+    "y": 453,
+    "width": 77,
+    "height": 28
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "of",
+   "line": 4,
+   "bbox": {
+    "x": 1400,
+    "y": 451,
+    "width": 26,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "the",
+   "line": 4,
+   "bbox": {
+    "x": 1432,
+    "y": 452,
+    "width": 37,
+    "height": 22
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "Software,",
+   "line": 5,
+   "bbox": {
+    "x": 182,
+    "y": 493,
+    "width": 116,
+    "height": 29
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "and",
+   "line": 5,
+   "bbox": {
+    "x": 308,
+    "y": 493,
+    "width": 44,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "to",
+   "line": 5,
+   "bbox": {
+    "x": 360,
+    "y": 498,
+    "width": 24,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "permit",
+   "line": 5,
+   "bbox": {
+    "x": 392,
+    "y": 495,
+    "width": 81,
+    "height": 28
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "persons",
+   "line": 5,
+   "bbox": {
+    "x": 480,
+    "y": 501,
+    "width": 94,
+    "height": 22
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "to",
+   "line": 5,
+   "bbox": {
+    "x": 583,
+    "y": 498,
+    "width": 24,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "whom",
+   "line": 5,
+   "bbox": {
+    "x": 615,
+    "y": 494,
+    "width": 77,
+    "height": 22
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "the",
+   "line": 5,
+   "bbox": {
+    "x": 700,
+    "y": 494,
+    "width": 37,
+    "height": 22
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "Software",
+   "line": 5,
+   "bbox": {
+    "x": 748,
+    "y": 493,
+    "width": 109,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "is",
+   "line": 5,
+   "bbox": {
+    "x": 865,
+    "y": 495,
+    "width": 20,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "furnished",
+   "line": 5,
+   "bbox": {
+    "x": 894,
+    "y": 493,
+    "width": 118,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "to",
+   "line": 5,
+   "bbox": {
+    "x": 1019,
+    "y": 498,
+    "width": 24,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "do",
+   "line": 5,
+   "bbox": {
+    "x": 1051,
+    "y": 493,
+    "width": 30,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "so,",
+   "line": 5,
+   "bbox": {
+    "x": 1090,
+    "y": 501,
+    "width": 33,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "subject",
+   "line": 5,
+   "bbox": {
+    "x": 1133,
+    "y": 493,
+    "width": 87,
+    "height": 30
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "to",
+   "line": 5,
+   "bbox": {
+    "x": 1228,
+    "y": 498,
+    "width": 24,
+    "height": 18
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "the",
+   "line": 5,
+   "bbox": {
+    "x": 1260,
+    "y": 494,
+    "width": 37,
+    "height": 22
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "following",
+   "line": 5,
+   "bbox": {
+    "x": 1305,
+    "y": 493,
+    "width": 120,
+    "height": 30
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "conditions:",
+   "line": 6,
+   "bbox": {
+    "x": 181,
+    "y": 535,
+    "width": 135,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "The",
+   "line": 7,
+   "bbox": {
+    "x": 180,
+    "y": 597,
+    "width": 47,
+    "height": 22
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "above",
+   "line": 7,
+   "bbox": {
+    "x": 237,
+    "y": 596,
+    "width": 72,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "copyright",
+   "line": 7,
+   "bbox": {
+    "x": 319,
+    "y": 597,
+    "width": 118,
+    "height": 29
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "notice",
+   "line": 7,
+   "bbox": {
+    "x": 444,
+    "y": 598,
+    "width": 75,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "and",
+   "line": 7,
+   "bbox": {
+    "x": 529,
+    "y": 596,
+    "width": 44,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "this",
+   "line": 7,
+   "bbox": {
+    "x": 580,
+    "y": 597,
+    "width": 44,
+    "height": 22
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "permission",
+   "line": 7,
+   "bbox": {
+    "x": 633,
+    "y": 598,
+    "width": 137,
+    "height": 28
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "notice",
+   "line": 7,
+   "bbox": {
+    "x": 777,
+    "y": 598,
+    "width": 75,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "shall",
+   "line": 7,
+   "bbox": {
+    "x": 861,
+    "y": 597,
+    "width": 57,
+    "height": 22
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "be",
+   "line": 7,
+   "bbox": {
+    "x": 926,
+    "y": 596,
+    "width": 29,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "included",
+   "line": 7,
+   "bbox": {
+    "x": 963,
+    "y": 596,
+    "width": 107,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "in",
+   "line": 7,
+   "bbox": {
+    "x": 1078,
+    "y": 598,
+    "width": 25,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "all",
+   "line": 7,
+   "bbox": {
+    "x": 1111,
+    "y": 597,
+    "width": 29,
+    "height": 22
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "copies",
+   "line": 7,
+   "bbox": {
+    "x": 1150,
+    "y": 598,
+    "width": 77,
+    "height": 28
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "or",
+   "line": 7,
+   "bbox": {
+    "x": 1236,
+    "y": 604,
+    "width": 26,
+    "height": 15
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "substantial",
+   "line": 7,
+   "bbox": {
+    "x": 1270,
+    "y": 596,
+    "width": 131,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "portions",
+   "line": 7,
+   "bbox": {
+    "x": 1409,
+    "y": 598,
+    "width": 101,
+    "height": 28
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "of",
+   "line": 8,
+   "bbox": {
+    "x": 181,
+    "y": 638,
+    "width": 26,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "the",
+   "line": 8,
+   "bbox": {
+    "x": 214,
+    "y": 639,
+    "width": 37,
+    "height": 22
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "Software.",
+   "line": 8,
+   "bbox": {
+    "x": 261,
+    "y": 638,
+    "width": 116,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "THE",
+   "line": 9,
+   "bbox": {
+    "x": 180,
+    "y": 701,
+    "width": 59,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "SOFTWARE",
+   "line": 9,
+   "bbox": {
+    "x": 250,
+    "y": 701,
+    "width": 161,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "IS",
+   "line": 9,
+   "bbox": {
+    "x": 420,
+    "y": 701,
+    "width": 25,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "PROVIDED",
+   "line": 9,
+   "bbox": {
+    "x": 455,
+    "y": 701,
+    "width": 156,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "\"AS",
+   "line": 9,
+   "bbox": {
+    "x": 620,
+    "y": 701,
+    "width": 50,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "IS\",",
+   "line": 9,
+   "bbox": {
+    "x": 680,
+    "y": 701,
+    "width": 45,
+    "height": 27
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "WITHOUT",
+   "line": 9,
+   "bbox": {
+    "x": 735,
+    "y": 701,
+    "width": 145,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "WARRANTY",
+   "line": 9,
+   "bbox": {
+    "x": 887,
+    "y": 701,
+    "width": 175,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "OF",
+   "line": 9,
+   "bbox": {
+    "x": 1072,
+    "y": 701,
+    "width": 38,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "ANY",
+   "line": 9,
+   "bbox": {
+    "x": 1118,
+    "y": 701,
+    "width": 67,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "KIND,",
+   "line": 9,
+   "bbox": {
+    "x": 1193,
+    "y": 701,
+    "width": 83,
+    "height": 27
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "EXPRESS",
+   "line": 9,
+   "bbox": {
+    "x": 1286,
+    "y": 701,
+    "width": 131,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "OR",
+   "line": 9,
+   "bbox": {
+    "x": 1427,
+    "y": 701,
+    "width": 42,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "IMPLIED,",
+   "line": 10,
+   "bbox": {
+    "x": 181,
+    "y": 743,
+    "width": 131,
+    "height": 27
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "INCLUDING",
+   "line": 10,
+   "bbox": {
+    "x": 322,
+    "y": 743,
+    "width": 171,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "BUT",
+   "line": 10,
+   "bbox": {
+    "x": 501,
+    "y": 743,
+    "width": 62,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "NOT",
+   "line": 10,
+   "bbox": {
+    "x": 571,
+    "y": 743,
+    "width": 64,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "LIMITED",
+   "line": 10,
+   "bbox": {
+    "x": 642,
+    "y": 743,
+    "width": 127,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "TO",
+   "line": 10,
+   "bbox": {
+    "x": 778,
+    "y": 743,
+    "width": 40,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "THE",
+   "line": 10,
+   "bbox": {
+    "x": 826,
+    "y": 743,
+    "width": 59,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "WARRANTIES",
+   "line": 10,
+   "bbox": {
+    "x": 894,
+    "y": 743,
+    "width": 199,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "OF",
+   "line": 10,
+   "bbox": {
+    "x": 1103,
+    "y": 743,
+    "width": 38,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "MERCHANTABILITY,",
+   "line": 10,
+   "bbox": {
+    "x": 1149,
+    "y": 743,
+    "width": 297,
+    "height": 27
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "FITNESS",
+   "line": 11,
+   "bbox": {
+    "x": 180,
+    "y": 785,
+    "width": 121,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "FOR",
+   "line": 11,
+   "bbox": {
+    "x": 310,
+    "y": 785,
+    "width": 61,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "A",
+   "line": 11,
+   "bbox": {
+    "x": 378,
+    "y": 785,
+    "width": 23,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "PARTICULAR",
+   "line": 11,
+   "bbox": {
+    "x": 408,
+    "y": 785,
+    "width": 190,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "PURPOSE",
+   "line": 11,
+   "bbox": {
+    "x": 606,
+    "y": 785,
+    "width": 135,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "AND",
+   "line": 11,
+   "bbox": {
+    "x": 750,
+    "y": 785,
+    "width": 67,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "NONINFRINGEMENT.",
+   "line": 11,
+   "bbox": {
+    "x": 825,
+    "y": 785,
+    "width": 303,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "IN",
+   "line": 11,
+   "bbox": {
+    "x": 1139,
+    "y": 785,
+    "width": 31,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "NO",
+   "line": 11,
+   "bbox": {
+    "x": 1178,
+    "y": 785,
+    "width": 44,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "EVENT",
+   "line": 11,
+   "bbox": {
+    "x": 1231,
+    "y": 785,
+    "width": 102,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "SHALL",
+   "line": 11,
+   "bbox": {
+    "x": 1342,
+    "y": 785,
+    "width": 97,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "THE",
+   "line": 11,
+   "bbox": {
+    "x": 1447,
+    "y": 785,
+    "width": 59,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "AUTHORS",
+   "line": 12,
+   "bbox": {
+    "x": 180,
+    "y": 827,
+    "width": 145,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "OR",
+   "line": 12,
+   "bbox": {
+    "x": 335,
+    "y": 827,
+    "width": 42,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "COPYRIGHT",
+   "line": 12,
+   "bbox": {
+    "x": 386,
+    "y": 827,
+    "width": 176,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "HOLDERS",
+   "line": 12,
+   "bbox": {
+    "x": 570,
+    "y": 827,
+    "width": 142,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "BE",
+   "line": 12,
+   "bbox": {
+    "x": 721,
+    "y": 827,
+    "width": 39,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "LIABLE",
+   "line": 12,
+   "bbox": {
+    "x": 768,
+    "y": 827,
+    "width": 109,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "FOR",
+   "line": 12,
+   "bbox": {
+    "x": 886,
+    "y": 827,
+    "width": 61,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "ANY",
+   "line": 12,
+   "bbox": {
+    "x": 954,
+    "y": 827,
+    "width": 67,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "CLAIM,",
+   "line": 12,
+   "bbox": {
+    "x": 1030,
+    "y": 827,
+    "width": 105,
+    "height": 27
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "DAMAGES",
+   "line": 12,
+   "bbox": {
+    "x": 1144,
+    "y": 827,
+    "width": 152,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "OR",
+   "line": 12,
+   "bbox": {
+    "x": 1307,
+    "y": 827,
+    "width": 42,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "OTHER",
+   "line": 12,
+   "bbox": {
+    "x": 1357,
+    "y": 827,
+    "width": 103,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "LIABILITY,",
+   "line": 13,
+   "bbox": {
+    "x": 180,
+    "y": 869,
+    "width": 155,
+    "height": 27
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "WHETHER",
+   "line": 13,
+   "bbox": {
+    "x": 345,
+    "y": 869,
+    "width": 152,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "IN",
+   "line": 13,
+   "bbox": {
+    "x": 505,
+    "y": 869,
+    "width": 31,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "AN",
+   "line": 13,
+   "bbox": {
+    "x": 544,
+    "y": 869,
+    "width": 44,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "ACTION",
+   "line": 13,
+   "bbox": {
+    "x": 597,
+    "y": 869,
+    "width": 117,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "OF",
+   "line": 13,
+   "bbox": {
+    "x": 723,
+    "y": 869,
+    "width": 38,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "CONTRACT,",
+   "line": 13,
+   "bbox": {
+    "x": 770,
+    "y": 869,
+    "width": 170,
+    "height": 27
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "TORT",
+   "line": 13,
+   "bbox": {
+    "x": 949,
+    "y": 869,
+    "width": 79,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "OR",
+   "line": 13,
+   "bbox": {
+    "x": 1037,
+    "y": 869,
+    "width": 42,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "OTHERWISE,",
+   "line": 13,
+   "bbox": {
+    "x": 1088,
+    "y": 869,
+    "width": 182,
+    "height": 27
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "ARISING",
+   "line": 13,
+   "bbox": {
+    "x": 1279,
+    "y": 869,
+    "width": 125,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "FROM,",
+   "line": 13,
+   "bbox": {
+    "x": 1413,
+    "y": 869,
+    "width": 94,
+    "height": 27
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "OUT",
+   "line": 14,
+   "bbox": {
+    "x": 181,
+    "y": 911,
+    "width": 63,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "OF",
+   "line": 14,
+   "bbox": {
+    "x": 252,
+    "y": 911,
+    "width": 38,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "OR",
+   "line": 14,
+   "bbox": {
+    "x": 300,
+    "y": 911,
+    "width": 42,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "IN",
+   "line": 14,
+   "bbox": {
+    "x": 351,
+    "y": 911,
+    "width": 31,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "CONNECTION",
+   "line": 14,
+   "bbox": {
+    "x": 391,
+    "y": 911,
+    "width": 200,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "WITH",
+   "line": 14,
+   "bbox": {
+    "x": 599,
+    "y": 911,
+    "width": 81,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "THE",
+   "line": 14,
+   "bbox": {
+    "x": 688,
+    "y": 911,
+    "width": 59,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "SOFTWARE",
+   "line": 14,
+   "bbox": {
+    "x": 758,
+    "y": 911,
+    "width": 161,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "OR",
+   "line": 14,
+   "bbox": {
+    "x": 928,
+    "y": 911,
+    "width": 42,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "THE",
+   "line": 14,
+   "bbox": {
+    "x": 978,
+    "y": 911,
+    "width": 59,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "USE",
+   "line": 14,
+   "bbox": {
+    "x": 1046,
+    "y": 911,
+    "width": 58,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "OR",
+   "line": 14,
+   "bbox": {
+    "x": 1114,
+    "y": 911,
+    "width": 42,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "OTHER",
+   "line": 14,
+   "bbox": {
+    "x": 1164,
+    "y": 911,
+    "width": 103,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "DEALINGS",
+   "line": 14,
+   "bbox": {
+    "x": 1274,
+    "y": 911,
+    "width": 154,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "IN",
+   "line": 14,
+   "bbox": {
+    "x": 1438,
+    "y": 911,
+    "width": 31,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "THE",
+   "line": 15,
+   "bbox": {
+    "x": 180,
+    "y": 953,
+    "width": 59,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "SOFTWARE.",
+   "line": 15,
+   "bbox": {
+    "x": 250,
+    "y": 953,
+    "width": 168,
+    "height": 21
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "Copyright",
+   "line": 16,
+   "bbox": {
+    "x": 181,
+    "y": 1249,
+    "width": 125,
+    "height": 29
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  },
+  {
+   "text": "holder",
+   "line": 16,
+   "bbox": {
+    "x": 313,
+    "y": 1248,
+    "width": 80,
+    "height": 23
+   },
+   "font": {
+    "family": "Liberation Serif",
+    "weight": 400,
+    "italic": false,
+    "sizePx": 31
+   }
+  }
+ ],
+ "preserved": [
+  {
+   "kind": "rule",
+   "bbox": {
+    "x": 180,
+    "y": 273,
+    "width": 1340,
+    "height": 3
+   }
+  },
+  {
+   "kind": "signature",
+   "bbox": {
+    "x": 180,
+    "y": 1118,
+    "width": 444,
+    "height": 111
+   }
+  }
+ ]
+}

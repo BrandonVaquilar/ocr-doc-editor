@@ -250,6 +250,49 @@ makeDoc({ name: "invoice-carlito-scan", seed: 2, family: "Carlito", sizePt: 10, 
 makeDoc({ name: "notice-boxed-scan", seed: 4, family: "Carlito", sizePt: 11, preserved: ["logo", "frame", "signature"], degradeWith: { scale: 0.6, speckle: 0.003 } });
 makeDoc({ name: "lease-mono-fax", seed: 3, family: "Liberation Mono", sizePt: 10, preserved: ["rule", "signature", "seal"], degradeWith: { scale: 0.38, speckle: 0.012 } });
 
+// --- Showcase documents for the README screenshots ----------------------------
+// This project's own MIT License (LICENSE) set as a scanned page, in three scan
+// qualities. The MIT License has no logo, so none is drawn; the signature and
+// seal show what is kept as scanned. Written to tests/fixtures/showcase/, which
+// the OCR eval does not read.
+
+function makeLicenseDoc({ name, seed, family, sizePt, preserved, degradeWith }) {
+  const rand = rng(seed);
+  const canvas = createCanvas(PAGE.width, PAGE.height);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, PAGE.width, PAGE.height);
+  const truth = { name, synthetic: true, dpi: DPI, page: PAGE, lines: [], words: [], preserved: [] };
+  const body = { family, weight: 400, italic: false, sizePx: pt(sizePt) };
+  const heading = { ...body, weight: 700, sizePx: pt(sizePt * 1.6) };
+  const [title, ...paras] = readFileSync("LICENSE", "utf8").trim().split(/\n\s*\n/).map((p) => p.replace(/\s+/g, " ").trim());
+
+  let y = MARGIN + heading.sizePx;
+  drawLine(ctx, truth, title, MARGIN, y, heading);
+  y += Math.round(heading.sizePx * 0.9);
+  if (preserved.includes("rule")) rule(ctx, truth, y);
+  y += Math.round(body.sizePx * 1.8);
+  for (const text of paras) {
+    y = paragraph(ctx, truth, text, y, body);
+    y += Math.round(body.sizePx * 0.6);
+  }
+  y += pt(30);
+  if (preserved.includes("signature")) signature(ctx, truth, rand, MARGIN, y, pt(160), pt(40));
+  if (preserved.includes("seal")) seal(ctx, truth, PAGE.width - MARGIN - pt(50), y + pt(30), pt(45));
+  y += pt(55);
+  drawLine(ctx, truth, "Copyright holder", MARGIN, y, body);
+
+  if (degradeWith) degrade(canvas, rand, degradeWith);
+  mkdirSync(`${OUT}/showcase`, { recursive: true });
+  writeFileSync(`${OUT}/showcase/${name}.png`, canvas.toBuffer("image/png"));
+  writeFileSync(`${OUT}/showcase/${name}.truth.json`, JSON.stringify(truth, null, 1) + "\n");
+  console.log(`showcase/${name}: ${truth.words.length} words`);
+}
+
+makeLicenseDoc({ name: "mit-license-clean", seed: 11, family: "Liberation Serif", sizePt: 11, preserved: ["rule", "signature"] });
+makeLicenseDoc({ name: "mit-license-scan", seed: 12, family: "Carlito", sizePt: 11, preserved: ["rule", "seal"], degradeWith: { scale: 0.55, speckle: 0.004 } });
+makeLicenseDoc({ name: "mit-license-fax", seed: 13, family: "Liberation Mono", sizePt: 10, preserved: ["rule", "signature", "seal"], degradeWith: { scale: 0.38, speckle: 0.012 } });
+
 // --- PDFs for the viewer and (later) PDF OCR ----------------------------------
 // Built with pdf-lib. A scanned PDF (page images) and a text PDF (real text in a
 // standard font, which pdf.js only renders if its self-hosted font data loads).
