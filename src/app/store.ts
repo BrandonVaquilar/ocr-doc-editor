@@ -26,8 +26,8 @@ export interface State {
   library: LibraryFolder;
   /** Original file bytes by document id. Never modified. */
   files: Map<string, Blob>;
-  /** OCR progress of running documents (pages done / total). Not saved. */
-  progress: Map<string, { done: number; total: number }>;
+  /** OCR progress of running documents (pages done, with fractions, / total; what it's doing). Not saved. */
+  progress: Map<string, { done: number; total: number; step?: string }>;
   /** Words the user added to the dictionary; they are never underlined. */
   userWords: ReadonlySet<string>;
   /** What suggestions learned from the user's fixes. */
@@ -105,9 +105,9 @@ export function createStore(persistence: LibraryPersistence) {
         return true;
       }),
     /** Live OCR progress; shown in the tree, not saved. */
-    setProgress(id: string, done: number, total: number) {
+    setProgress(id: string, done: number, total: number, step?: string) {
       const progress = new Map(state.progress);
-      progress.set(id, { done, total });
+      progress.set(id, { done, total, step });
       set({ ...state, progress });
     },
     /** Saves OCR results and marks the document ready, in one transaction. Dropped if the document was deleted. */

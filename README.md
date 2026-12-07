@@ -5,7 +5,7 @@ Logos, seals, signatures and print stay as the original pixels. Text is read wit
 uncertain words are flagged for review, and edited text is redrawn in a matched font
 on the original baseline.
 
-Runs entirely in the browser: no account, no API keys. Your documents never leave your machine. One option (off unless you turn it on) sends small grey images of the handwritten lines it's unsure of, never the page or the file, to a handwriting reader on the site's own server, which keeps nothing; see [docs/SERVER.md](docs/SERVER.md).
+Runs entirely in the browser: no account, no API keys. Your documents never leave your machine. The one exception: small grey images of the handwritten lines it's unsure of (never the page or the file) go to a handwriting reader on the site's own server, which keeps nothing; see [docs/SERVER.md](docs/SERVER.md).
 
 > **Status:** early development. See the [roadmap](docs/ROADMAP.md).
 

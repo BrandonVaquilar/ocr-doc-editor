@@ -1,29 +1,38 @@
 /**
- * The optional server reader (docs/SERVER.md): a stronger handwriting model
- * on the site's own server. Off unless the visitor turns it on. Sends one
- * line at a time, as small grey pixels (never the page, the file or its
- * name). The answer is checked strictly; anything unexpected, a timeout or an
- * error gives null, and the browser reads the line itself instead.
+ * The server reader (docs/SERVER.md): a stronger handwriting model on the
+ * site's own server, used for every handwritten line the browser is unsure
+ * of. Sends one line at a time, as small grey pixels (never the page, the
+ * file or its name). The answer is checked strictly; anything unexpected, a
+ * timeout or an error gives null, and the browser reads the line itself.
+ * Where there is no server (a copy of the site, the tests, a server that is
+ * down) it is asked once whether it's there, and not again for a while.
  */
-const KEY = "ocr.serverRead";
 const TIMEOUT_MS = 60_000;
+/** After the server is found missing or failing, how long to read here before asking again. */
+const RETRY_MS = 5 * 60_000;
 /** The service's limits (server/src/validate.ts). */
 export const SERVER_LIMITS = { maxWidth: 1600, maxHeight: 160, minSide: 8, maxChars: 160 } as const;
 
-export function serverReadOn(): boolean {
-  try {
-    return localStorage.getItem(KEY) === "on";
-  } catch {
-    return false;
-  }
+let checked: { at: number; up: Promise<boolean> } | null = null;
+
+/** Whether the site has the reader (`api/health` answers `{"ok":true}`), asked at most once per RETRY_MS. */
+export function serverAvailable(baseUrl: string = document.baseURI, now = Date.now()): Promise<boolean> {
+  if (checked && now - checked.at < RETRY_MS) return checked.up;
+  const up = fetch(new URL("api/health", baseUrl), { credentials: "omit", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10_000) })
+    .then(async (r) => r.ok && /^application\/json/.test(r.headers.get("content-type") ?? "") && (await r.json())?.ok === true)
+    .catch(() => false);
+  checked = { at: now, up };
+  return up;
 }
-export function setServerRead(on: boolean): void {
-  try {
-    if (on) localStorage.setItem(KEY, "on");
-    else localStorage.removeItem(KEY);
-  } catch {
-    // storage blocked: stays off
-  }
+
+/** Not there or failing: read here until the next check. */
+function markDown(): void {
+  checked = { at: Date.now(), up: Promise.resolve(false) };
+}
+
+/** For tests: forget what was found. */
+export function resetServerCheck(): void {
+  checked = null;
 }
 
 /**
@@ -57,10 +66,10 @@ function base64(bytes: Uint8Array): string {
   return btoa(s);
 }
 
-/** The server's reading of one line, or null (off, busy, down, or an answer of the wrong shape). */
+/** The server's reading of one line, or null (no server, busy, down, or an answer of the wrong shape). */
 export async function readOnServer(img: { width: number; height: number; data: Uint8ClampedArray }, signal?: AbortSignal, baseUrl: string = document.baseURI): Promise<string | null> {
   const line = lineImage(img);
-  if (!line) return null;
+  if (!line || !(await serverAvailable(baseUrl))) return null;
   try {
     const res = await fetch(new URL("api/read", baseUrl), {
       method: "POST",
@@ -72,9 +81,12 @@ export async function readOnServer(img: { width: number; height: number; data: U
       referrerPolicy: "no-referrer",
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]) : AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (!res.ok || !/^application\/json/.test(res.headers.get("content-type") ?? "")) return null;
+    // Busy (503) or this visitor's limit (429): this line is read here, the next one asks again.
+    if (res.status === 503 || res.status === 429) return null;
+    if (!res.ok || !/^application\/json/.test(res.headers.get("content-type") ?? "")) return (markDown(), null);
     return checkAnswer(await res.json());
   } catch {
+    if (!signal?.aborted) markDown();
     return null;
   }
 }

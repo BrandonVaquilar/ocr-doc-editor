@@ -1,9 +1,10 @@
-# Server handwriting reader (optional)
+# Server handwriting reader
 
-The app reads everything in the browser. One optional step runs on the
+The app reads everything in the browser except one step, which runs on the
 site's own server: a stronger handwriting reader for the lines the browser
 is unsure of. Added at the owner's request, for the handwriting results on
-real notes (iPhone and desktop).
+real notes (iPhone and desktop), and made always on at the owner's request
+(it was first an opt-in).
 
 ## What it does
 
@@ -15,10 +16,13 @@ real notes (iPhone and desktop).
   gets back the text. The answer then goes through the same checks as the
   browser's own model: babble, word-likeness, the word-pair table, the junk
   filters. It stays underlined (to check) unless print OCR read the same.
-- **Opt-in.** Off by default. The visitor turns it on with "Read handwriting
-  on this site's server" (a checkbox), which says what is sent. When it's off,
-  nothing is sent and the browser's own model reads, as before. If the server
-  is off, busy or down, the browser's own model reads that line.
+- **Always used, with a fallback.** A note under the upload area says what
+  is sent. The browser first asks `api/health` whether the site has the
+  reader; where it doesn't (a copy of the site, the tests), nothing is sent
+  and the browser's own model reads, as before. If the server is busy (or the
+  visitor is over their limit), the browser reads that line itself; if it
+  fails or answers oddly, the browser reads everything itself for 5 minutes,
+  then asks again.
 - **What is sent:** a small grey image of each unsure handwritten line (one
   byte a pixel, at most 160 pixels high and 1600 wide), as raw pixels, not an
   image file. Never the whole page, the file, its name, or printed text the
@@ -34,8 +38,8 @@ the note's (precision).
 
 | | Scan: recall | precision | Photo: recall | precision |
 | --- | --- | --- | --- | --- |
-| Off (browser only) | 30% | 56% | 24% | 30% |
-| On | 66% | 78% | 55% | 73% |
+| Browser only | 30% | 56% | 24% | 30% |
+| With the server reader | 66% | 78% | 55% | 73% |
 
 It took 33 requests and about 2 minutes for the scan (the browser keeps
 working meanwhile), 32 and about 80 s for the photo. On 65 line crops of the
@@ -70,5 +74,6 @@ Cloudflare's dashboard can add one more layer (a rate-limiting rule on
   and loops dropped), `main.ts` (HTTP). Tested with a stand-in model.
 - `server/deploy/` — `install.sh` (run once with `sudo`), the systemd unit,
   the Caddy route, the snapshot timer, `restore.sh`, `verify-site.sh`.
-- `src/app/serverCheck.ts` — the browser side: the opt-in, the grey line
-  image, the request, the checks on the answer, the fallback.
+- `src/app/serverCheck.ts` — the browser side: whether the site has the
+  reader, the grey line image, the request, the checks on the answer, the
+  fallback.

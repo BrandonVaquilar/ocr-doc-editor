@@ -13,7 +13,7 @@ export interface TreeActions {
   retry(doc: Extract<LibraryNode, { kind: "document" }>): void;
 }
 
-export type Progress = ReadonlyMap<string, { done: number; total: number }>;
+export type Progress = ReadonlyMap<string, { done: number; total: number; step?: string }>;
 
 const DRAG_TYPE = "application/x-ocr-library-path";
 
@@ -63,6 +63,7 @@ export function libraryTree(root: LibraryFolder, openPaths: Set<string>, actions
       openButton(d),
       h("span", { class: "meta" }, formatBytes(d.size)),
       statusChip(d),
+      progressBar(d),
       rowActions(d),
     ];
   }
@@ -81,7 +82,10 @@ export function libraryTree(root: LibraryFolder, openPaths: Set<string>, actions
     const p = progress.get(d.id);
     let text: string = d.status;
     let title = "";
-    if (d.status === "processing") text = p && p.total > 1 ? `reading ${p.done}/${p.total}` : "reading…";
+    if (d.status === "processing") {
+      text = p ? `reading ${percent(p)}%` : "reading…";
+      title = p?.step ?? "";
+    }
     if (d.status === "imported") text = "queued";
     if (d.status === "ready" && d.ocr) {
       text = d.ocr.toReview ? `${d.ocr.toReview} to check` : "ready";
@@ -97,6 +101,20 @@ export function libraryTree(root: LibraryFolder, openPaths: Set<string>, actions
       return b;
     }
     return h("span", { class: `status status-${d.status}`, title, "data-status": d.status }, text);
+  }
+
+  /** A bar for each file waiting or being read; none once it's read. */
+  function progressBar(d: Extract<LibraryNode, { kind: "document" }>): HTMLElement | string {
+    if (d.status !== "processing" && d.status !== "queued" && d.status !== "imported") return "";
+    const p = d.status === "processing" ? progress.get(d.id) : undefined;
+    const value = p ? percent(p) : 0;
+    const label = p?.step ?? (d.status === "processing" ? "starting" : "waiting");
+    return h(
+      "span",
+      { class: "file-progress", title: label },
+      h("progress", { max: "100", value: String(value), "aria-label": `Reading ${d.name}: ${value}%, ${label}` }),
+      h("span", { class: "file-step" }, label),
+    );
   }
 
   function rowActions(n: LibraryNode): HTMLElement {
@@ -219,4 +237,9 @@ const parentOf = (path: string) => (path.includes("/") ? path.slice(0, path.last
 
 function allFolderPaths(folder: LibraryFolder): string[] {
   return folder.children.flatMap((c) => (c.kind === "folder" ? [c.path, ...allFolderPaths(c)] : []));
+}
+
+/** Whole percent done, kept under 100 until the document is saved. */
+function percent(p: { done: number; total: number }): number {
+  return Math.min(99, Math.max(0, Math.floor((100 * p.done) / Math.max(1, p.total))));
 }

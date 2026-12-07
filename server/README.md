@@ -4,9 +4,9 @@ Design, threat model and defences: [docs/SERVER.md](../docs/SERVER.md).
 
 A small Node service (no framework) on 127.0.0.1:4181 that reads images of
 handwritten lines with Qwen3-VL-2B-Instruct (4-bit, on the CPU; about 2 GB of
-memory, 2–3 s a line). The site works without it: the browser only calls it
-when the visitor turns it on, and uses its own handwriting model if it's off,
-busy or down.
+memory, 2–3 s a line). The site works without it: the browser uses it for
+every unsure handwritten line, and its own handwriting model when the
+service is missing, busy or down.
 
 ## Install or update (once, with sudo)
 

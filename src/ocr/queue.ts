@@ -5,13 +5,14 @@
  */
 export interface JobContext {
   signal: AbortSignal;
-  progress(done: number, total: number): void;
+  /** `done` may be a fraction (part of a page); `step` says what is being done. */
+  progress(done: number, total: number, step?: string): void;
 }
 
 export interface QueueOptions {
   concurrency: number;
   run(id: string, ctx: JobContext): Promise<void>;
-  onProgress?(id: string, done: number, total: number): void;
+  onProgress?(id: string, done: number, total: number, step?: string): void;
   /** Called when the last running job finishes and nothing is waiting. */
   onIdle?(): void;
 }
@@ -34,7 +35,7 @@ export function createJobQueue(opts: QueueOptions): JobQueue {
       const ctrl = new AbortController();
       running.set(id, ctrl);
       opts
-        .run(id, { signal: ctrl.signal, progress: (d, t) => !ctrl.signal.aborted && opts.onProgress?.(id, d, t) })
+        .run(id, { signal: ctrl.signal, progress: (d, t, step) => !ctrl.signal.aborted && opts.onProgress?.(id, d, t, step) })
         .catch((err: unknown) => console.error(`OCR job ${id} failed`, err))
         .finally(() => {
           running.delete(id);
