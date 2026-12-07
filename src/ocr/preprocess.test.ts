@@ -53,3 +53,24 @@ describe("prepareForOcr", () => {
     expect(toGray(new Uint8ClampedArray([255, 0, 0, 255]), 1, 1)[0]).toBe(76);
   });
 });
+
+describe("blurry pages", () => {
+  /** A page of dark bars on white, with edges spread over `soft` pixels. */
+  function bars(soft: number): Uint8ClampedArray {
+    const W = 120, H = 60, g = new Uint8ClampedArray(W * H).fill(255);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const d = Math.min(...[20, 50, 80].map((c) => Math.abs(x - c) - 6)); // distance outside the nearest bar
+        g[y * W + x] = d <= 0 ? 0 : d >= soft ? 255 : Math.round((255 * d) / soft);
+      }
+    return g;
+  }
+  it("tells a sharp page from a blurred one, and sharpens the blurred edges", async () => {
+    const { BLURRY, edgeSteepness, sharpen } = await import("./preprocess");
+    expect(edgeSteepness(bars(1), 120, 60)).toBeGreaterThan(BLURRY);
+    expect(edgeSteepness(bars(8), 120, 60)).toBeLessThan(BLURRY);
+    const soft = bars(8);
+    expect(edgeSteepness(sharpen(soft, 120, 60), 120, 60)).toBeGreaterThan(edgeSteepness(soft, 120, 60));
+    expect(edgeSteepness(new Uint8ClampedArray(100).fill(255), 10, 10)).toBe(Infinity); // a blank page isn't blurry
+  });
+});
