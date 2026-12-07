@@ -165,14 +165,15 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
           }
         }
         // Crooked (a phone photo, a page fed in at an angle): level it and read again. Kept if it reads
-        // better, or if the lines are clearly straighter and it reads about as well (OCR scores handwriting poorly).
+        // better, or, on a page OCR reads poorly (handwriting), if the lines are clearly straighter and it reads about as well.
         const tilt = dict ? textTilt(first.ink) : null;
         if (dict && tilt !== null && Math.abs(tilt.degrees) >= MIN_TILT && !ctx.signal.aborted) {
           report(i, 0.1, "levelling the page");
           const was = rotations.get(i) ?? 0;
           rotations.set(i, was - tilt.degrees);
           const levelled = await readTurned();
-          if (keepLevelled(readingScore(first.raw.words, isWordIn(dict)), readingScore(levelled.raw.words, isWordIn(dict)), tilt.clearer)) {
+          const asIs = first.raw.words, isWord = isWordIn(dict);
+          if (keepLevelled(readingScore(asIs, isWord), readingScore(levelled.raw.words, isWord), tilt.clearer, readsUpright(asIs, isWord))) {
             if (shapes) d.release(first.page);
             first = levelled;
           } else {

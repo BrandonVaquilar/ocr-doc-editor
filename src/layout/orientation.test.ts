@@ -56,11 +56,12 @@ describe("orientation", () => {
     expect(betterTurn(10, 14)).toBe(false); // about as good: leave the page as it is
   });
 
-  it("levels a page that reads better, or whose lines are clearly straighter and it reads nearly as well", () => {
-    expect(keepLevelled(10, 12, 1.1)).toBe(true);
-    expect(keepLevelled(10, 9, 2)).toBe(true); // handwriting: OCR's score barely moves, the lines do
-    expect(keepLevelled(10, 9, 1.2)).toBe(false); // not clearly straighter: leave it
-    expect(keepLevelled(7, 4, 2)).toBe(true); // a handwritten page: a few sure words either way is noise
-    expect(keepLevelled(30, 18, 3)).toBe(false); // reads clearly worse
+  it("levels a page that reads better, or one that reads poorly whose lines are clearly straighter", () => {
+    expect(keepLevelled(10, 12, 1.1, true)).toBe(true);
+    expect(keepLevelled(10, 9, 2, false)).toBe(true); // handwriting: OCR's score barely moves, the lines do
+    expect(keepLevelled(7, 4, 2, false)).toBe(true); // a few sure words either way is noise
+    expect(keepLevelled(10, 9, 1.2, false)).toBe(false); // not clearly straighter: leave it
+    expect(keepLevelled(16, 13, 1.7, true)).toBe(false); // already reads well: level only if it reads better
+    expect(keepLevelled(30, 18, 3, false)).toBe(false); // reads clearly worse
   });
 });
