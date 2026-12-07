@@ -62,13 +62,19 @@ export function openViewer({ name, kind, source, tools, decorate, paint }: Viewe
   let page = 0;
   let zoom: number | "fit" = "fit";
   let renderId = 0;
+  /** Width the page was last fitted to. */
+  let lastWidth = -1;
   /** The current page as rendered, before anything was painted over it. */
   let original: HTMLCanvasElement | null = null;
   /** Zoom of the page on screen, in percent. */
   let shownPct = 100;
 
+  /** The current page drawn at full resolution with its paint, for close-ups (kept until the next repaint). */
+  let closeUp: { page: number; canvas: Promise<HTMLCanvasElement> } | null = null;
+
   /** Puts the original page back on screen, then the caller's paint on top. */
   async function repaint() {
+    closeUp = null;
     if (!original) return;
     canvas.getContext("2d")!.drawImage(original, 0, 0);
     try {
@@ -91,6 +97,7 @@ export function openViewer({ name, kind, source, tools, decorate, paint }: Viewe
     if (!doc) return;
     const id = ++renderId;
     const size = await doc.pageSize(page);
+    lastWidth = scroller.clientWidth;
     const fitPct = (pageRoom(scroller) / (size.width * unitToCss)) * 100;
     const pct = zoom === "fit" ? Math.max(10, fitPct) : zoom;
     const cssScale = (pct / 100) * unitToCss;
@@ -196,7 +203,12 @@ export function openViewer({ name, kind, source, tools, decorate, paint }: Viewe
     else if (e.key === "0") (e.preventDefault(), (zoom = "fit"), void draw());
   };
   document.addEventListener("keydown", onKey);
-  const onResize = () => zoom === "fit" && void draw();
+  // Only a new width changes "fit"; a height change (e.g. a phone keyboard opening) must not redraw and close the fix box.
+  const onResize = () => {
+    if (scroller.clientWidth === lastWidth) return;
+    lastWidth = scroller.clientWidth;
+    if (zoom === "fit") void draw();
+  };
   window.addEventListener("resize", onResize);
   dialog.addEventListener("close", () => {
     window.removeEventListener("resize", onResize);
@@ -242,6 +254,25 @@ export function openViewer({ name, kind, source, tools, decorate, paint }: Viewe
       layer.replaceChildren();
       decorate?.(page, layer, { width: parseFloat(sheet.style.width), height: parseFloat(sheet.style.height) });
     });
+  });
+  // Lets the caller get a sharp close-up of the page (e.g. one line in the fix box):
+  // the page drawn with `unitsToPx` pixels per page unit (capped), with its paint.
+  dialog.addEventListener("viewer:closeup", (e) => {
+    const { page: p, unitsToPx, done } = (e as CustomEvent<{ page: number; unitsToPx: number; done: (c: HTMLCanvasElement) => void }>).detail;
+    const d = doc;
+    if (!d) return;
+    if (!closeUp || closeUp.page !== p)
+      closeUp = {
+        page: p,
+        canvas: (async () => {
+          const c = document.createElement("canvas");
+          const size = await d.pageSize(p);
+          await d.render(p, c, Math.min(unitsToPx, Math.sqrt(VIEW_MAX_AREA / (size.width * size.height))));
+          await paint?.(p, c);
+          return c;
+        })(),
+      };
+    closeUp.canvas.then(done, (err: unknown) => console.warn("Close-up couldn't be drawn", err));
   });
   // Lets the caller redraw its layer (e.g. after a word was fixed) without re-rendering the page.
   dialog.addEventListener("viewer:redecorate", () => {

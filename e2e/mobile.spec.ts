@@ -43,6 +43,11 @@ test("on a phone: nothing runs off the screen, the viewer fits, words can be fix
   expect(b.x).toBe(0);
   expect(b.width).toBe(viewport.width);
   expect(b.y + b.height).toBeLessThanOrEqual(viewport.height + 1);
+  // The scanned line is in the sheet, above where you type, so it stays in view with the keyboard up.
+  const scan = (await box.locator(".fix-scan").boundingBox())!;
+  const field = (await box.getByLabel("Line text").boundingBox())!;
+  expect(scan.y + scan.height).toBeLessThanOrEqual(field.y);
+  expect(scan.y).toBeGreaterThanOrEqual(b.y);
   const before = await viewer.locator(".mark:not(.mark-corrected)").count();
   await page.keyboard.type("fixed"); // replaces the word to check, selected in the line
   await box.getByRole("button", { name: "OK" }).tap();

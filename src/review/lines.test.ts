@@ -73,3 +73,15 @@ describe("saving a line", () => {
     expect(() => applyLine(doc(), { page: 0, lineId: "l1" }, "  ")).toThrow(/empty/);
   });
 });
+
+describe("not text", () => {
+  it("takes words out of the result, and an emptied line with them", async () => {
+    const { removeWords } = await import("./lines");
+    const one = removeWords(doc(), 0, ["b"]);
+    expect(one.pages[0]!.words.map((w) => w.id)).toEqual(["a", "c", "d", "e", "f"]);
+    expect(one.pages[0]!.lines[0]!.wordIds).toEqual(["a", "c"]);
+    expect(linesToCheck(one)).toEqual([]);
+    const line = removeWords(doc(), 0, ["a", "b", "c"]);
+    expect(line.pages[0]!.lines.map((l) => l.id)).toEqual(["l2"]);
+  });
+});
