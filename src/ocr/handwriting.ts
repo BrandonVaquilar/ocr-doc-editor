@@ -69,11 +69,28 @@ export function wordLikeness(tokens: readonly string[], dict: Dictionary): numbe
   return score / real.length;
 }
 
-/** The model's "no idea" output on a line it can't read: runs of single letters ("a b c d e f"), or nothing but single characters ("0 0"). */
+/**
+ * The model's reading without the marks it writes for things that aren't
+ * words: "#" for a circled number or an arrow, lone quotes for a tick or a
+ * stroke. Other punctuation (&, @, -, /) stays.
+ */
+export function tidyHandwriting(text: string): string {
+  return text
+    .split(/\s+/)
+    .filter((t) => t && !/^[#"'“”‘’`.,;:]+$/.test(t))
+    .join(" ");
+}
+
+/**
+ * The model's "no idea" output on a line it can't read: runs of single
+ * letters ("a b c d e f"), nothing but single characters ("0 0"), or one
+ * token over and over ("2 000 000 000 000").
+ */
 const LETTER_RUN = /(?:^|\s)(?:\p{L}\s+){3}\p{L}(?:\s|$)/u;
+const REPEATED = /(?:^|\s)(\S+)(?:\s+\1){2,}(?:\s|$)/u;
 export function isBabble(text: string): boolean {
   const tokens = text.trim().split(/\s+/).filter(Boolean);
-  return !tokens.length || LETTER_RUN.test(text) || tokens.every((t) => t.replace(/[^\p{L}\p{N}]/gu, "").length <= 1);
+  return !tokens.length || LETTER_RUN.test(text) || REPEATED.test(text) || tokens.every((t) => t.replace(/[^\p{L}\p{N}]/gu, "").length <= 1);
 }
 
 /**
@@ -117,17 +134,21 @@ export function fixWordsFrom(page: PageOcr, line: Line, handwriting: string, dic
 /**
  * Background read as text (grain, shadows, the edge of a table): a short
  * "line" OCR was very unsure of, which the handwriting model sees no words
- * in (it babbles), or reads as something else that is no better. Such lines are dropped, as "Not text" would;
+ * in (it babbles), or reads as something else that is no better; or, for a
+ * row of a handwritten list (`row`), any row OCR was unsure of throughout
+ * that the model babbles on. Such lines are dropped, as "Not text" would;
  * the page's pixels don't change.
  */
-export function isNoise(ocrWords: readonly Word[], handwriting: string, dict: Dictionary): boolean {
+export function isNoise(ocrWords: readonly Word[], handwriting: string, dict: Dictionary, row = false): boolean {
+  // A row of a handwritten list both readers make nothing of (a hand, a shadow, a doodle): at any length.
+  if (row && ocrWords.length && isBabble(handwriting) && ocrWords.every((w) => w.scores.ocr < ROW_NOISE_CONFIDENCE)) return true;
   if (!ocrWords.length || ocrWords.length > NOISE_WORDS || ocrWords.some((w) => w.scores.ocr >= NOISE_CONFIDENCE)) return false;
   if (isBabble(handwriting)) return true;
   // Junk can spell short words ("in the"): what tells it apart is that the two readers disagree.
   const hw = handwriting.trim().split(/\s+/).filter(Boolean);
   return !preferHandwriting(ocrWords, handwriting, dict) && agreement(ocrWords.map((w) => w.ocrText), hw) < 0.5;
 }
-const NOISE_CONFIDENCE = 0.3, NOISE_WORDS = 3;
+const NOISE_CONFIDENCE = 0.3, NOISE_WORDS = 3, ROW_NOISE_CONFIDENCE = 0.5;
 
 /** Removes a line and its words. */
 export function withoutLine(page: PageOcr, line: Line): PageOcr {
@@ -252,14 +273,33 @@ export function splitIntoWords(img: Gray, tokens: readonly string[]): BBox[] {
   });
 }
 
-/** Engine confidence given to handwriting words: the model gives no per-word score, so the checks decide what to underline. */
+/** Engine confidence given to handwriting words when OCR read the line much the same way: the checks decide what to underline. */
 const HANDWRITING_CONFIDENCE = 0.8;
+/** …and when it didn't: the model alone can make up fluent words that aren't there, so they stay underlined to be checked. */
+const UNCONFIRMED_CONFIDENCE = 0.5;
+
+/** The confidence to give a handwriting reading of a line OCR read as `ocr`. */
+export function handwritingConfidence(ocr: readonly string[], handwriting: string): number {
+  return agreement(ocr, handwriting.trim().split(/\s+/).filter(Boolean)) >= 0.5 ? HANDWRITING_CONFIDENCE : UNCONFIRMED_CONFIDENCE;
+}
+
+/**
+ * A row OCR found no words in (crossed out, or faint): the handwriting
+ * reading is kept when it reads as words, not babble, and isn't far longer
+ * than the row has room for. Kept as unconfirmed (underlined).
+ */
+export function readsAsWords(handwriting: string, dict: Dictionary, row: { width: number; height: number }): boolean {
+  const tokens = handwriting.trim().split(/\s+/).filter(Boolean);
+  if (!tokens.length || isBabble(handwriting) || wordLikeness(tokens, dict) < 0.5) return false;
+  const letters = tokens.reduce((n, t) => n + t.length, 0);
+  return letters <= (row.width / Math.max(1, row.height)) * 3 + 2;
+}
 
 /**
  * Replaces a line's words with the handwriting reading. Word boxes come from
  * `splitIntoWords` (crop pixels) moved to the page; the old words are dropped.
  */
-export function withHandwriting(page: PageOcr, line: Line, text: string, boxes: readonly BBox[], crop: BBox): PageOcr {
+export function withHandwriting(page: PageOcr, line: Line, text: string, boxes: readonly BBox[], crop: BBox, confidence = HANDWRITING_CONFIDENCE): PageOcr {
   const tokens = text.trim().split(/\s+/).filter(Boolean);
   const words: Word[] = tokens.map((t, i) => ({
     id: `${line.id}-hw${i}`,
@@ -267,7 +307,7 @@ export function withHandwriting(page: PageOcr, line: Line, text: string, boxes: 
     ocrText: t,
     alternatives: [],
     review: "pending",
-    scores: { ocr: HANDWRITING_CONFIDENCE, final: HANDWRITING_CONFIDENCE },
+    scores: { ocr: confidence, final: confidence },
     bbox: { x: crop.x + boxes[i]!.x, y: crop.y + boxes[i]!.y, width: boxes[i]!.width, height: boxes[i]!.height },
     handwritten: true,
   }));
