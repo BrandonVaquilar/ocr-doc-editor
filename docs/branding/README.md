@@ -3,6 +3,7 @@
 - `overview.svg` is the editable banner displayed at the top of the repository README.
 - `social-preview.svg` is the editable source for the repository's share image.
 - `social-preview.png` is a 1280 by 640 PNG export for GitHub's Social preview setting.
+- `card.webp` is the project card on the GitHub profile page and matches the portfolio's project cover: a real screenshot of the fix box in a browser frame, on the portfolio's dark green.
 
 The SVG files use local text and vector shapes, with no scripts, external fonts, or tracking services. They follow the portfolio's blue, paper, and ink colors; the red wave is the app's underline for words to check. The screenshots in `docs/images/` are the real app, made by `SHOTS=1 pnpm e2e e2e/readme-shots.spec.ts` from the made-up test documents.
 
