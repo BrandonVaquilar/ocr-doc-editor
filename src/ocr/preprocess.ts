@@ -66,8 +66,9 @@ export function grayToRgba(gray: Uint8ClampedArray): Uint8ClampedArray {
 
 /**
  * How sharp the page's edges are: the average strength of the light-to-dark
- * steps where there is an edge (every other pixel, for speed). Sharp scans and
- * photos measure about 90–180; out-of-focus pages 40–70.
+ * steps where there is an edge (every other pixel, for speed). On cleaned pages
+ * (despeckled, light evened), sharp scans and photos measure about 80–170,
+ * including dim and grainy photos; out-of-focus pages 40–70.
  */
 export function edgeSteepness(gray: ArrayLike<number>, width: number, height: number): number {
   let sum = 0, n = 0;
@@ -120,9 +121,11 @@ export function sharpen(gray: Uint8ClampedArray, width: number, height: number, 
 
 /** Grayscale (sharpened if out of focus) + despeckle + even light, one byte per pixel. Layout reads this too. */
 export function cleanGray(rgba: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
-  let gray = toGray(rgba, width, height);
-  if (edgeSteepness(gray, width, height) < BLURRY) gray = sharpen(gray, width, height);
-  return flattenLight(median3(gray, width, height), width, height);
+  const gray = toGray(rgba, width, height);
+  const clean = (g: Uint8ClampedArray) => flattenLight(median3(g, width, height), width, height);
+  const plain = clean(gray);
+  // Judged after the light is evened out: a dim or grainy photo has soft edges only because it is dark.
+  return edgeSteepness(plain, width, height) < BLURRY ? clean(sharpen(gray, width, height)) : plain;
 }
 
 /** Full OCR preprocessing: RGBA in, RGBA (gray, despeckled) out. */
