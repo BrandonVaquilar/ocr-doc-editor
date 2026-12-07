@@ -1,7 +1,7 @@
 import { ENGINE_ID, createOcrEngine, type OcrEngine } from "../ocr/engine";
 import { PREPROCESS_ID } from "../ocr/preprocess";
 import type { WordPairs } from "../verify/pairs";
-import { readOnServer, serverReadOn } from "./serverCheck";
+import { readOnServer } from "./serverCheck";
 import { fixWordsFrom, handwritingConfidence, inkOf, isNoise, lineCrop, messyLines, preferHandwriting, readsAsWords, splitIntoWords, tidyHandwriting, withHandwriting, withoutLine } from "../ocr/handwriting";
 import { readHandwriting, stopHandwritingWorker } from "../ocr/handwritingClient";
 import { compareShapes, preprocessForOcr, releasePage, stopPreprocessWorker, type Preprocessed } from "../ocr/preprocessClient";
@@ -34,7 +34,7 @@ export interface OcrRunnerDeps {
   release: (page: number) => void;
   /** Reads one line image as handwriting (the buffer is transferred); null skips the handwriting pass. */
   handwriting: ((line: ImageData) => Promise<string>) | null;
-  /** Reads one line on the server (when the visitor turned it on); null to read it here instead. */
+  /** Reads one line on the site's server (docs/SERVER.md); null to read it here instead. */
   readOnServer: (line: ImageData, signal: AbortSignal) => Promise<string | null>;
   /** Told when a step couldn't run on this device (the handwriting model), with why; once per kind of problem. */
   onProblem: (message: string) => void;
@@ -56,7 +56,7 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
     handwriting: readHandwriting,
     checks: async () => null,
     onProblem: () => {},
-    readOnServer: (line, signal) => (serverReadOn() ? readOnServer(line, signal) : Promise.resolve(null)),
+    readOnServer: (line, signal) => readOnServer(line, signal),
     concurrency: defaultConcurrency(),
     idleMs: 30_000,
     ...deps,
@@ -82,7 +82,7 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
   const queue = createJobQueue({
     concurrency: d.concurrency,
     run: (id, ctx) => ocrDocument(id, ctx).finally(() => tracked.delete(id)),
-    onProgress: (id, done, total) => store.setProgress(id, done, total),
+    onProgress: (id, done, total, step) => store.setProgress(id, done, total, step),
     onIdle: () => {
       clearTimeout(idleTimer);
       idleTimer = setTimeout(shutDown, d.idleMs);
@@ -108,9 +108,12 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
       const checks = await d.checks();
       const dict = checks?.dict;
       const pages: PageOcr[] = [];
-      ctx.progress(0, source.pageCount);
-      for (let i = 0; i < source.pageCount; i++) {
+      const n = source.pageCount;
+      /** Progress within page i: reading print is the first 30%, handwriting the next 60%, the checks the rest. */
+      const report = (i: number, part: number, step: string) => ctx.progress(i + part, n, n > 1 ? `page ${i + 1} of ${n}: ${step}` : step);
+      for (let i = 0; i < n; i++) {
         if (ctx.signal.aborted) return;
+        report(i, 0, "reading print");
         const canvas = document.createElement("canvas");
         await source.render(i, canvas, scaleForDpi(doc.docKind, OCR_DPI));
         const image = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
@@ -122,6 +125,7 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
           let raw = await engine.recognize(png, `p${i}-`);
           const cols = d.handwriting ? await byColumns(engine, png, i, raw, ink, { width, height }, dict) : null;
           if (cols) raw = cols;
+          report(i, 0.3, "finding handwriting");
           const preserved = findPreservedRegions(ink, raw.words, { width, height }, { letters: cols?.letters });
           let kept = dropWordsInPreserved(raw.lines, raw.words, preserved);
           if (cols) {
@@ -130,9 +134,11 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
             kept = { ...kept, lines: raw.lines.filter((l) => left.has(l.id) || (!l.wordIds.length && cols.rows.has(l.id))).map((l) => kept.lines.find((k) => k.id === l.id) ?? l) };
           }
           if (d.handwriting && dict) {
-            const read = await handwritingPass(source, i, scaleForDpi(doc.docKind, OCR_DPI), { width, height, ...kept }, dict, d.handwriting, ctx.signal, cols?.rows, checks?.pairs);
+            const onLine = (k: number, total: number) => report(i, 0.3 + (0.6 * k) / total, `handwriting, line ${Math.min(k + 1, total)} of ${total}`);
+            const read = await handwritingPass(source, i, scaleForDpi(doc.docKind, OCR_DPI), { width, height, ...kept }, dict, d.handwriting, ctx.signal, cols?.rows, checks?.pairs, onLine);
             kept = { ...kept, lines: read.lines, words: read.words };
           }
+          report(i, 0.9, "checking words");
           let lines: Line[] = alignLines(kept.lines, kept.words); // from the word boxes; refined with the font below
           let words: Word[] = dict ? scorePage(kept.lines, kept.words, dict) : kept.words;
           if (shapes) {
@@ -154,9 +160,9 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
         } finally {
           if (shapes) d.release(page);
         }
-        ctx.progress(i + 1, source.pageCount);
       }
       if (ctx.signal.aborted) return;
+      ctx.progress(n - 0.02, n, "checking the whole document");
       let result: DocumentOcr = { docId: id, engine: ENGINE_ID, preprocess: PREPROCESS_ID, layout: LAYOUT_ID, createdAt: new Date().toISOString(), pages };
       // Second pass with context (needs the whole document's confident words first).
       if (checks) result = await rescoreDocument(result, checks);
@@ -232,6 +238,7 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
     signal: AbortSignal,
     rows: ReadonlySet<string> = new Set(),
     pairs?: WordPairs,
+    onLine: (done: number, total: number) => void = () => {},
   ): Promise<{ lines: Line[]; words: Word[] }> {
     let out: PageOcr = { index: i, widthPx: page.width, heightPx: page.height, dpi: null, lines: page.lines, words: page.words, preserved: [] };
     const bad = new Set(messyLines(out, dict).map((l) => l.id));
@@ -242,13 +249,14 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
     try {
       const g = canvas.getContext("2d", { willReadFrequently: true })!; // before drawing, which would make a default context
       await source.render(i, canvas, scale);
-      for (const line of messy) {
+      for (const [k, line] of messy.entries()) {
         if (signal.aborted) break;
+        onLine(k, messy.length);
         const crop = lineCrop(line, out);
         if (crop.width < 8 || crop.height < 8) continue;
         const img = g.getImageData(crop.x, crop.y, crop.width, crop.height);
         const ink = inkOf(img); // before the pixels go to the worker
-        // The server's stronger reader if the visitor turned it on (it gets this line only); else, or if it fails, the model here.
+        // The server's stronger reader (it gets this line only); if it's missing, busy or fails, the model here.
         const server = await d.readOnServer(img, signal);
         const text = tidyHandwriting(server ?? (await read(img)));
         const before = new Set(line.wordIds);
