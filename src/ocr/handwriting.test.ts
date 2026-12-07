@@ -61,6 +61,11 @@ describe("preferHandwriting", () => {
     const good = "Pay the phone bill".split(" ").map((t, i) => word(`w${i}`, t, 0.6, i * 50));
     expect(preferHandwriting(good, "Pane up bit bills", d, pairs)).toBe(false);
   });
+  it("allows the server's reader a shorter reading of a long junk line", () => {
+    const junk = [word("a", "Mxe", 0.3, 0), word("b", "eeqtrw", 0.3, 40), word("c", "atp", 0.3, 90), word("d", "theqrrk", 0.3, 130), word("e", "onfz", 0.3, 180)];
+    expect(preferHandwriting(junk, "Meet me at the", dict)).toBe(false); // the model here may have stopped early
+    expect(preferHandwriting(junk, "Meet me at the", dict, null, "server")).toBe(true);
+  });
   it("keeps OCR's reading with nothing to judge by, or an empty reading", () => {
     expect(preferHandwriting([word("a", "Mcet", 0.3, 0)], "Meet", null)).toBe(false);
     expect(preferHandwriting([word("a", "Mcet", 0.3, 0)], "  ", dict)).toBe(false);

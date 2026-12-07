@@ -357,3 +357,7 @@ body.dragging .drop-overlay { display: grid; }
 /* Both views sit in the viewer's second row (only one shows). */
 .viewer > .viewer-scroll, .viewer > .doc-pane { grid-row: 2; min-height: 0; }
 .doc-tools .btn[aria-pressed="true"] { background: #e8f0fe; border-color: #a8c7fa; }
+
+/* Opt-in for the server's language-model check */
+.server-check { font-size: 0.9em; margin: 0.25rem 0 0.75rem; }
+.server-check input { vertical-align: middle; margin: 0 0.25rem 0 0; }

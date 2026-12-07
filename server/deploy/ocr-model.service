@@ -1,0 +1,73 @@
+# Optional handwriting reader for ocr.brandonvaquilar.com (docs/SERVER.md).
+# Installed by server/deploy/install.sh. Runs as its own user, sees only its
+# code and model (read-only), can't reach the internet, and is capped in
+# memory, CPU and processes.
+[Unit]
+Description=OCR doc editor handwriting reader (127.0.0.1:4181)
+After=network.target
+
+[Service]
+Type=simple
+User=ocrmodel
+Group=ocrmodel
+WorkingDirectory=/opt/ocr-model/app
+Environment=PORT=4181
+Environment=MODEL_DIR=/opt/ocr-model/models
+Environment=MODEL=Qwen3-VL-2B-Instruct-ONNX
+Environment=ALLOWED_ORIGINS=https://ocr.brandonvaquilar.com
+Environment=NODE_ENV=production
+Environment=HOME=/nonexistent
+# Node's own sandbox on top: reads only the code and model, no writes, no child processes, no workers.
+ExecStart=/opt/ocr-model/bin/node --permission --allow-addons --allow-fs-read=/opt/ocr-model/app/ --allow-fs-read=/opt/ocr-model/models/ --max-old-space-size=512 src/main.ts
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+
+# Resources
+MemoryMax=3G
+MemorySwapMax=0
+CPUQuota=300%
+TasksMax=64
+LimitNOFILE=1024
+Nice=10
+
+# Files: the whole system read-only, no home directories, private /tmp and /dev
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProcSubset=pid
+ReadOnlyPaths=/opt/ocr-model
+InaccessiblePaths=-/var/backups -/etc/caddy -/root
+UMask=0077
+
+# Privileges
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+PrivateUsers=yes
+RemoveIPC=yes
+KeyringMode=private
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount @debug @cpu-emulation @obsolete @raw-io @reboot @swap
+SystemCallErrorNumber=EPERM
+
+# Network: listen on localhost only; nothing in or out beyond it
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

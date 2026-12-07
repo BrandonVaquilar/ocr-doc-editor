@@ -1,6 +1,7 @@
 import { ENGINE_ID, createOcrEngine, type OcrEngine } from "../ocr/engine";
 import { PREPROCESS_ID } from "../ocr/preprocess";
 import type { WordPairs } from "../verify/pairs";
+import { readOnServer, serverReadOn } from "./serverCheck";
 import { fixWordsFrom, handwritingConfidence, inkOf, isNoise, lineCrop, messyLines, preferHandwriting, readsAsWords, splitIntoWords, tidyHandwriting, withHandwriting, withoutLine } from "../ocr/handwriting";
 import { readHandwriting, stopHandwritingWorker } from "../ocr/handwritingClient";
 import { compareShapes, preprocessForOcr, releasePage, stopPreprocessWorker, type Preprocessed } from "../ocr/preprocessClient";
@@ -33,6 +34,8 @@ export interface OcrRunnerDeps {
   release: (page: number) => void;
   /** Reads one line image as handwriting (the buffer is transferred); null skips the handwriting pass. */
   handwriting: ((line: ImageData) => Promise<string>) | null;
+  /** Reads one line on the server (when the visitor turned it on); null to read it here instead. */
+  readOnServer: (line: ImageData, signal: AbortSignal) => Promise<string | null>;
   /** Told when a step couldn't run on this device (the handwriting model), with why; once per kind of problem. */
   onProblem: (message: string) => void;
   /** Word checks (spelling, patterns, context); null runs OCR without them. */
@@ -53,6 +56,7 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
     handwriting: readHandwriting,
     checks: async () => null,
     onProblem: () => {},
+    readOnServer: (line, signal) => (serverReadOn() ? readOnServer(line, signal) : Promise.resolve(null)),
     concurrency: defaultConcurrency(),
     idleMs: 30_000,
     ...deps,
@@ -244,12 +248,14 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
         if (crop.width < 8 || crop.height < 8) continue;
         const img = g.getImageData(crop.x, crop.y, crop.width, crop.height);
         const ink = inkOf(img); // before the pixels go to the worker
-        const text = tidyHandwriting(await read(img));
+        // The server's stronger reader if the visitor turned it on (it gets this line only); else, or if it fails, the model here.
+        const server = await d.readOnServer(img, signal);
+        const text = tidyHandwriting(server ?? (await read(img)));
         const before = new Set(line.wordIds);
         const seen = out.words.filter((w) => before.has(w.id));
         const boxes = () => splitIntoWords(ink, text.trim().split(/\s+/));
         if (!seen.length) out = readsAsWords(text, dict, line.bbox) ? withHandwriting(out, line, text, boxes(), crop, handwritingConfidence([], text)) : withoutLine(out, line);
-        else if (preferHandwriting(seen, text, dict, pairs)) out = withHandwriting(out, line, text, boxes(), crop, handwritingConfidence(seen.map((w) => w.ocrText), text));
+        else if (preferHandwriting(seen, text, dict, pairs, server === null ? "local" : "server")) out = withHandwriting(out, line, text, boxes(), crop, handwritingConfidence(seen.map((w) => w.ocrText), text));
         else if (isNoise(seen, text, dict, rows.has(line.id))) out = withoutLine(out, line);
         else out = fixWordsFrom(out, line, text, dict) ?? out;
       }

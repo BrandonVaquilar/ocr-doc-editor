@@ -1,0 +1,16 @@
+# Daily snapshot of the live site, its Caddy config and the service files,
+# kept where the site's own user can't change them (root only).
+[Unit]
+Description=Snapshot of ocr.brandonvaquilar.com (site, Caddy config, service)
+
+[Service]
+Type=oneshot
+ExecStart=/opt/ocr-model/deploy/snapshot.sh
+Nice=19
+IOSchedulingClass=idle
+ProtectHome=read-only
+ProtectSystem=strict
+ReadWritePaths=/var/backups/ocr-doc-editor
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes

@@ -44,5 +44,5 @@ export default defineConfig({
   resolve: { alias: [{ find: /^onnxruntime-web\/webgpu$/, replacement: ortWasm }] },
   server: { host: "127.0.0.1" },
   plugins: [cspPlugin()],
-  test: { environment: "node", include: ["src/**/*.test.ts", "tests/**/*.test.ts"] },
+  test: { environment: "node", include: ["src/**/*.test.ts", "tests/**/*.test.ts", "server/src/**/*.test.ts"] },
 });
