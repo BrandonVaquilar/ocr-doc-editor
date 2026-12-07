@@ -171,6 +171,7 @@ Everything runs in the browser; no document text leaves it. Code: `src/verify/{c
 ### Phase 9: Polish and release ⏳
 - Multi-page performance (lazy OCR, OffscreenCanvas).
 - Accessibility: keyboard-only review, screen-reader labels, contrast.
+- ✅ Phones: the library wraps to the screen; the viewer is full screen with Close always in reach and a toolbar strip that scrolls sideways; pinch to zoom redraws the page sharp; the fix box is a sheet above the keyboard; bigger tap targets (`e2e/mobile.spec.ts`).
 - Deploy to GitHub Pages; README with demo GIFs (upload → review → edit → export).
 
 ---
