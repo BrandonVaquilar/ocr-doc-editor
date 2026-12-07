@@ -122,7 +122,11 @@ export function betterTurn(upright: number, turned: number): boolean {
 /** Rows this much sharper when levelled mean the tilt is real, not noise. */
 const CLEARLY_STRAIGHTER = 1.5;
 
-/** Keep the levelled page: it reads better, or its lines are clearly straighter and it reads nearly as well. */
+/**
+ * Keep the levelled page: it reads better, or its lines are clearly straighter
+ * and it reads nearly as well. "Nearly" allows a few words either way, since on
+ * handwriting OCR is sure of only a handful.
+ */
 export function keepLevelled(asIs: number, levelled: number, clearer: number): boolean {
-  return levelled > asIs || (clearer >= CLEARLY_STRAIGHTER && levelled >= asIs * 0.8);
+  return levelled > asIs || (clearer >= CLEARLY_STRAIGHTER && levelled >= asIs * 0.8 - 3);
 }

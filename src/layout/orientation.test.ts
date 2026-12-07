@@ -60,6 +60,7 @@ describe("orientation", () => {
     expect(keepLevelled(10, 12, 1.1)).toBe(true);
     expect(keepLevelled(10, 9, 2)).toBe(true); // handwriting: OCR's score barely moves, the lines do
     expect(keepLevelled(10, 9, 1.2)).toBe(false); // not clearly straighter: leave it
-    expect(keepLevelled(10, 6, 3)).toBe(false); // reads clearly worse
+    expect(keepLevelled(7, 4, 2)).toBe(true); // a handwritten page: a few sure words either way is noise
+    expect(keepLevelled(30, 18, 3)).toBe(false); // reads clearly worse
   });
 });
