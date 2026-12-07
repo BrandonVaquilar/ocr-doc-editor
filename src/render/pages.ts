@@ -107,3 +107,43 @@ async function openImage(blob: Blob): Promise<PageSource> {
     close: () => bitmap.close(),
   };
 }
+
+/**
+ * The same pages, each turned clockwise by `rotation(index)` degrees: how
+ * pages scanned sideways, upside down or crooked are shown, read and
+ * exported (the turn OCR found, stored with the page). A turn that isn't a
+ * quarter turn grows the page to hold the turned one, with white corners.
+ */
+function turnedSize(w: number, h: number, deg: number): { width: number; height: number } {
+  const a = (deg * Math.PI) / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+  return { width: Math.round(w * c + h * s), height: Math.round(w * s + h * c) };
+}
+export function withRotations(source: PageSource, rotation: (index: number) => number, mirrored: (index: number) => boolean = () => false): PageSource {
+  return {
+    ...source,
+    pageCount: source.pageCount,
+    async pageSize(index) {
+      const s = await source.pageSize(index);
+      return rotation(index) ? turnedSize(s.width, s.height, rotation(index)) : s;
+    },
+    async render(index, canvas, scale) {
+      const turn = ((rotation(index) % 360) + 360) % 360, flip = mirrored(index);
+      if (!turn && !flip) return source.render(index, canvas, scale);
+      const flat = new OffscreenCanvas(1, 1);
+      await source.render(index, flat, scale);
+      const size = turnedSize(flat.width, flat.height, turn);
+      canvas.width = size.width;
+      canvas.height = size.height;
+      const ctx = canvas.getContext("2d") as CanvasRenderingContext2D | null;
+      if (!ctx) throw new Error("Canvas 2D context unavailable");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate((turn * Math.PI) / 180);
+      if (flip) ctx.scale(-1, 1);
+      ctx.drawImage(flat, -flat.width / 2, -flat.height / 2);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      flat.width = flat.height = 0;
+    },
+  };
+}

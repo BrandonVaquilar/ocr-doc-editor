@@ -132,6 +132,10 @@ export interface PageOcr {
   heightPx: number;
   /** 300 for PDFs (rendered at OCR_DPI); null for images, whose DPI is unknown. */
   dpi: number | null;
+  /** How far the page was turned (clockwise degrees) to read it upright: scanned sideways, upside down or crooked. Boxes are on the turned page. */
+  rotation?: number;
+  /** The page was a mirror image (e.g. a front-camera photo) and was read flipped back, before turning. */
+  mirrored?: boolean;
   lines: Line[];
   words: Word[];
   /** Logos, seals, signatures, rules and frames: kept as original pixels. Words OCR read inside them are removed. */
