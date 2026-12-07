@@ -1,5 +1,6 @@
 import { ENGINE_ID, createOcrEngine, type OcrEngine } from "../ocr/engine";
 import { PREPROCESS_ID } from "../ocr/preprocess";
+import type { WordPairs } from "../verify/pairs";
 import { fixWordsFrom, handwritingConfidence, inkOf, isNoise, lineCrop, messyLines, preferHandwriting, readsAsWords, splitIntoWords, tidyHandwriting, withHandwriting, withoutLine } from "../ocr/handwriting";
 import { readHandwriting, stopHandwritingWorker } from "../ocr/handwritingClient";
 import { compareShapes, preprocessForOcr, releasePage, stopPreprocessWorker, type Preprocessed } from "../ocr/preprocessClient";
@@ -32,6 +33,8 @@ export interface OcrRunnerDeps {
   release: (page: number) => void;
   /** Reads one line image as handwriting (the buffer is transferred); null skips the handwriting pass. */
   handwriting: ((line: ImageData) => Promise<string>) | null;
+  /** Told when a step couldn't run on this device (the handwriting model), with why; once per kind of problem. */
+  onProblem: (message: string) => void;
   /** Word checks (spelling, patterns, context); null runs OCR without them. */
   checks: () => Promise<Checker | null>;
   concurrency: number;
@@ -49,11 +52,13 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
     release: releasePage,
     handwriting: readHandwriting,
     checks: async () => null,
+    onProblem: () => {},
     concurrency: defaultConcurrency(),
     idleMs: 30_000,
     ...deps,
   };
 
+  let handwritingWarned = false;
   /** Documents queued or running in this session, to cancel them if deleted. */
   const tracked = new Set<string>();
 
@@ -121,7 +126,7 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
             kept = { ...kept, lines: raw.lines.filter((l) => left.has(l.id) || (!l.wordIds.length && cols.rows.has(l.id))).map((l) => kept.lines.find((k) => k.id === l.id) ?? l) };
           }
           if (d.handwriting && dict) {
-            const read = await handwritingPass(source, i, scaleForDpi(doc.docKind, OCR_DPI), { width, height, ...kept }, dict, d.handwriting, ctx.signal, cols?.rows);
+            const read = await handwritingPass(source, i, scaleForDpi(doc.docKind, OCR_DPI), { width, height, ...kept }, dict, d.handwriting, ctx.signal, cols?.rows, checks?.pairs);
             kept = { ...kept, lines: read.lines, words: read.words };
           }
           let lines: Line[] = alignLines(kept.lines, kept.words); // from the word boxes; refined with the font below
@@ -222,6 +227,7 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
     read: (line: ImageData) => Promise<string>,
     signal: AbortSignal,
     rows: ReadonlySet<string> = new Set(),
+    pairs?: WordPairs,
   ): Promise<{ lines: Line[]; words: Word[] }> {
     let out: PageOcr = { index: i, widthPx: page.width, heightPx: page.height, dpi: null, lines: page.lines, words: page.words, preserved: [] };
     const bad = new Set(messyLines(out, dict).map((l) => l.id));
@@ -243,12 +249,16 @@ export function startOcrRunner(store: Store, deps: Partial<OcrRunnerDeps> = {}) 
         const seen = out.words.filter((w) => before.has(w.id));
         const boxes = () => splitIntoWords(ink, text.trim().split(/\s+/));
         if (!seen.length) out = readsAsWords(text, dict, line.bbox) ? withHandwriting(out, line, text, boxes(), crop, handwritingConfidence([], text)) : withoutLine(out, line);
-        else if (preferHandwriting(seen, text, dict)) out = withHandwriting(out, line, text, boxes(), crop, handwritingConfidence(seen.map((w) => w.ocrText), text));
+        else if (preferHandwriting(seen, text, dict, pairs)) out = withHandwriting(out, line, text, boxes(), crop, handwritingConfidence(seen.map((w) => w.ocrText), text));
         else if (isNoise(seen, text, dict, rows.has(line.id))) out = withoutLine(out, line);
         else out = fixWordsFrom(out, line, text, dict) ?? out;
       }
     } catch (err) {
       console.warn("Handwriting pass skipped for a page", err);
+      if (!handwritingWarned) {
+        handwritingWarned = true;
+        d.onProblem(`The handwriting reader couldn't run in this browser, so handwritten lines show what the print reader saw. Reason: ${err instanceof Error ? err.message : String(err)}`);
+      }
     } finally {
       canvas.width = canvas.height = 0;
     }

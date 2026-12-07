@@ -2,6 +2,7 @@ import { channelCost, type LearnedConfusions } from "./channel";
 import type { ContextModel } from "./context";
 import { norm } from "./context";
 import type { Lexicon } from "./dictionary";
+import type { WordPairs } from "./pairs";
 import { core } from "./text";
 
 /**
@@ -17,6 +18,8 @@ export interface SmartContext {
   /** Terms of the document's detected subjects; favoured. */
   subjectTerms: ReadonlySet<string>;
   userWords: ReadonlySet<string>;
+  /** How often words follow each other in everyday English (the word-pair table); optional. */
+  background?: WordPairs;
 }
 
 export interface Suggestion {
@@ -27,6 +30,8 @@ export interface Suggestion {
 const RANK_PRIOR = [0, 1, 0.5, 0.2, 0.12, 0.06, 0.1];
 const CHANNEL_WEIGHT = 2.5;
 const MAX_COST = 2;
+/** Weight of everyday English pairs, next to this document's own (6 per pair seen here). */
+const BACKGROUND_WEIGHT = 4;
 
 function prior(w: string, ctx: SmartContext): number {
   const rank = ctx.lexicon.rank(w);
@@ -40,7 +45,20 @@ export function fit(w: string, prev: string | undefined, next: string | undefine
   const m = ctx.model;
   // `self` removes this very occurrence from the counts, so a word can't vouch for itself.
   const pairs = Math.max(0, (prev ? m.pair(prev, w) : 0) - (prev ? self : 0)) + Math.max(0, (next ? m.pair(w, next) : 0) - (next ? self : 0));
-  return Math.log(prior(w, ctx) + 2 * Math.max(0, m.count(w) - self) + 6 * pairs + 10 * m.fixed(seen, w));
+  return Math.log(prior(w, ctx) + 2 * Math.max(0, m.count(w) - self) + 6 * pairs + BACKGROUND_WEIGHT * background(w, prev, next, ctx.background) + 10 * m.fixed(seen, w));
+}
+
+/**
+ * How often `w` follows `prev` and `next` follows `w` in everyday English, as
+ * shares (0…1 each): "phone bill" makes "bill" the likelier fix after "phone".
+ */
+function background(w: string, prev: string | undefined, next: string | undefined, bg: WordPairs | undefined): number {
+  if (!bg) return 0;
+  const share = (a: string, b: string) => {
+    const n = bg.count(a);
+    return n ? bg.pair(a, b) / n : 0;
+  };
+  return (prev ? share(prev, w) : 0) + (next ? share(w, next) : 0);
 }
 
 /** Which letters a word uses, as bits (a–z, plus one bit for anything else). */

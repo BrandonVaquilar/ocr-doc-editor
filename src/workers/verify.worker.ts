@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import type { DocumentOcr } from "../core/types";
 import type { Learned } from "../verify/context";
-import { loadDictionary, loadSubjectTerms } from "../verify/dictionary";
+import { loadDictionary, loadSubjectTerms, loadWordPairs } from "../verify/dictionary";
 import { checkerKey, rescore, withUserWords } from "../verify/lexical";
 import { smartFor } from "../verify/smart";
 
@@ -22,10 +22,9 @@ export type VerifyResponse = { id: number; result: DocumentOcr } | { id: number;
 self.onmessage = async (e: MessageEvent<VerifyRequest>) => {
   const { id, baseUrl, result, userWords, learned } = e.data;
   try {
-    const lexicon = await loadDictionary(baseUrl);
-    const terms = await loadSubjectTerms(baseUrl).catch(() => null);
+    const [lexicon, terms, pairs] = await Promise.all([loadDictionary(baseUrl), loadSubjectTerms(baseUrl).catch(() => null), loadWordPairs(baseUrl).catch(() => null)]);
     const words = new Set(userWords);
-    const out = rescore(result, withUserWords(lexicon, words), checkerKey(words), smartFor({ lexicon, learned, userWords: words, terms }));
+    const out = rescore(result, withUserWords(lexicon, words), checkerKey(words), smartFor({ lexicon, learned, userWords: words, terms, pairs }));
     (self as unknown as Worker).postMessage({ id, result: out } satisfies VerifyResponse);
   } catch (err) {
     (self as unknown as Worker).postMessage({ id, error: String(err) } satisfies VerifyResponse);

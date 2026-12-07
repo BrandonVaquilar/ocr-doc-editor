@@ -22,7 +22,7 @@ import { rescoreInWorker } from "./verifyClient";
 import { createPainter } from "../editor/painter";
 import { createUnderlines } from "../review/underlines";
 import { exportEditedPdf } from "./exportPdf";
-import { loadDictionary, loadSubjectTerms } from "../verify/dictionary";
+import { loadDictionary, loadSubjectTerms, loadWordPairs } from "../verify/dictionary";
 import { openPageSource } from "../render/pages";
 import { startOcrRunner, type OcrRunnerDeps } from "./ocrRunner";
 import { startRecheck } from "./recheck";
@@ -53,22 +53,24 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
   }
 
   const store = createStore(persistence);
-  const recheck = startRecheck(store, async () => ({
-    lexicon: await loadDictionary(),
-    terms: await loadSubjectTerms().catch(() => null),
-  }), typeof Worker === "undefined" ? undefined : rescoreInWorker);
+  const recheck = startRecheck(store, async () => {
+    const [lexicon, terms, pairs] = await Promise.all([loadDictionary(), loadSubjectTerms().catch(() => null), loadWordPairs().catch(() => null)]);
+    return { lexicon, terms, pairs };
+  }, typeof Worker === "undefined" ? undefined : rescoreInWorker);
   const checks = () =>
     recheck.ready().catch((err: unknown) => {
       console.warn("Word list unavailable; scores use OCR confidence only", err);
       return null;
     });
-  const ocr = opts.ocr === false ? null : startOcrRunner(store, { checks, ...opts.ocr });
+  let problem = (msg: string) => console.warn(msg);
+  const ocr = opts.ocr === false ? null : startOcrRunner(store, { checks, onProblem: (m) => problem(m), ...opts.ocr });
   const openPaths = new Set<string>();
 
   const status = h("div", { class: "status-area", "aria-live": "polite" });
   const counts = h("p", { class: "muted" });
   const tree = h("div", { class: "tree-wrap" }, h("p", { class: "muted empty" }, "Loading your library…"));
   const showError = (msg: string) => status.replaceChildren(h("div", { class: "notice notice-warn", role: "alert" }, msg));
+  problem = showError;
 
   let importing = Promise.resolve();
   const onCollected = (collected: Promise<Collected>) => {

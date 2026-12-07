@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Line, PageOcr, Word } from "../core/types";
+import { parsePairs } from "../verify/pairs";
 import { fixWordsFrom, handwritingConfidence, inkOf, isNoise, lineCrop, messyLines, preferHandwriting, readsAsWords, splitIntoWords, tidyHandwriting, withHandwriting, wordLikeness } from "./handwriting";
 
 const dict = { has: (w: string) => ["meet", "me", "at", "the", "park", "on", "friday"].includes(w.toLowerCase()) };
@@ -46,8 +47,19 @@ describe("preferHandwriting", () => {
   it("never keeps the model's guesses: letter babble, or a reading far longer than the line", () => {
     const faint = [word("a", "Tlie", 0.3, 0), word("b", "tenaut", 0.3, 50)];
     expect(preferHandwriting(faint, "a b c d e f g htst.", dict)).toBe(false);
+    expect(preferHandwriting(faint, "a b c d. It is a few months", dict)).toBe(false); // seen on an iPhone
     expect(preferHandwriting(faint, "meet me at the park on friday", dict)).toBe(false);
     expect(preferHandwriting([word("a", "“el", 0.14, 0)], "0 0", dict)).toBe(false);
+  });
+  it("with the word-pair table, takes the reading that reads like English when both are real words", () => {
+    const d = { has: (w: string) => ["pay", "the", "phone", "bill", "bit", "bills", "up", "pane"].includes(w.toLowerCase()) };
+    const pairs = parsePairs("pay\t50\nthe\t400\nphone\t30\nbill\t20\nbit\t25\nup\t60\npane\t2", "<s> pay\t20\npay the\t15\nthe phone\t10\nphone bill\t8\nthe bit\t3", "");
+    const ws = "Pay the phone bit".split(" ").map((t, i) => word(`w${i}`, t, 0.6, i * 50));
+    expect(preferHandwriting(ws, "Pay the phone bill", d)).toBe(false); // equally word-like: OCR stays
+    expect(preferHandwriting(ws, "Pay the phone bill", d, pairs)).toBe(true);
+    // Real words in an order nobody writes don't replace a reading that makes sense.
+    const good = "Pay the phone bill".split(" ").map((t, i) => word(`w${i}`, t, 0.6, i * 50));
+    expect(preferHandwriting(good, "Pane up bit bills", d, pairs)).toBe(false);
   });
   it("keeps OCR's reading with nothing to judge by, or an empty reading", () => {
     expect(preferHandwriting([word("a", "Mcet", 0.3, 0)], "Meet", null)).toBe(false);
@@ -153,6 +165,7 @@ describe("handwriting readings of list rows", () => {
   it("keeps words read in a row OCR saw nothing in, unless they babble or can't fit", () => {
     const row = { width: 400, height: 40 };
     expect(readsAsWords("Meet me at the park", dict, row)).toBe(true);
+    expect(readsAsWords("a b c d. It is a few months", dict, row)).toBe(false); // seen on an iPhone
     expect(readsAsWords("a b c d e", dict, row)).toBe(false);
     expect(readsAsWords("xqz vbn", dict, row)).toBe(false);
     expect(readsAsWords("meet me at the park on friday meet me at the park on friday", dict, { width: 120, height: 40 })).toBe(false);

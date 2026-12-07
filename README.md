@@ -84,4 +84,4 @@ Don't use it to misrepresent an edited document as an unaltered original.
 
 [MIT](LICENSE)
 
-Bundled at build time: the English word list from [SCOWL](http://wordlist.aspell.net/) (via `wordlist-english`), with its copyright notice in `public/dict/COPYRIGHT-SCOWL.txt`.
+Bundled at build time: the English word list from [SCOWL](http://wordlist.aspell.net/) (via `wordlist-english`), with its copyright notice in `public/dict/COPYRIGHT-SCOWL.txt`; word-pair counts derived from [Tatoeba](https://tatoeba.org)'s English sentences (CC BY 2.0 FR, credit: Tatoeba contributors) and US Census Bureau name lists (public domain), see `data/pairs/SOURCES.md`.

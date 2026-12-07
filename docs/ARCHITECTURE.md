@@ -27,7 +27,7 @@ the project state.
 | `ocr/` | Preprocessing (grayscale + median despeckle), Tesseract wrapper → words, lines, confidences; re-reading messy lines with the handwriting model (TrOCR, in a worker); a cancellable job queue | `core`, `workers`, `verify` (word checks, to pick the better reading) |
 | `layout/` | Ink components; preserved regions (logos, seals, signatures, rules, frames) and dropping OCR words inside graphics; columns of handwriting (`columns.ts`: the gap between two lists, as a path that may bend, and each list's rows found from the ink); line baselines and alignment | `core` |
 | `fonts/` | Font catalogue; render-and-compare (`shape.ts`): page and line font matching, and comparing drawn readings with the scan. Canvas-agnostic (a renderer is passed in) | `core` |
-| `verify/` | Word checks (dictionary, dates, amounts, sentence case) that adjust scores; suggestions from a local context model: OCR-confusion edit costs (`channel`), word and word-pair counts from the document plus what the user's fixes taught (`context`), subject detection (`subjects`), ranking (`suggest`); readings to draw and compare with the scan (`readings`) | `core`, `fonts` |
+| `verify/` | Word checks (dictionary, dates, amounts, sentence case) that adjust scores; suggestions from a local context model: OCR-confusion edit costs (`channel`), word and word-pair counts from the document plus what the user's fixes taught (`context`), subject detection (`subjects`), everyday English word pairs for choosing between readings of a line (`pairs`), ranking (`suggest`); readings to draw and compare with the scan (`readings`) | `core`, `fonts` |
 | `review/` | Inline checking like a spell checker: uncertain words underlined in the viewer and fixed in place; `session.ts` (no DOM) decides which words and stores fixes | `core`, `ui` |
 | `editor/` | Draws edits over the page: `patch.ts` plans each edited line (covers, moved words, new text; no pixels), `painter.ts` paints it on the viewer's canvas. Editing and undo/redo live in `review/underlines.ts` | `core`, `fonts`, `layout` |
 | `document/` | The scan as a document of text (`build.ts`): lines joined into paragraphs and headings, line-end hyphens and page breaks removed, rules and page numbers left out; words OCR wasn't sure of marked. No DOM | `core` |
@@ -48,6 +48,7 @@ the project state.
 | --- | --- |
 | `docs/` | Roadmap, architecture, decision notes |
 | `data/terms/` | Subject term lists (legal, finance, medical, ...) merged into the word list by `pnpm assets`, which also writes `public/dict/terms.json` for subject detection |
+| `data/pairs/` | Word-pair counts (Tatoeba sentences, CC BY 2.0 FR) and names (US Census, public domain), built by `scripts/build-pairs.mjs`; copied to `public/dict/` by `pnpm assets` |
 | `public/fonts/` | Bundled OFL/Apache fonts **with their license files** |
 | `tests/fixtures/` | Synthetic documents + ground truth. Never real people's documents. |
 | `scripts/` | Repo tooling (secret check) |

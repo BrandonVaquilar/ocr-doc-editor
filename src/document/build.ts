@@ -124,18 +124,28 @@ function isFurniture(it: Item, page: PageOcr): boolean {
 
 /** Words OCR read badly (low confidence, not a word) that nobody has checked. */
 const isBadlyRead = (w: Word) => w.review === "pending" && w.correctedText === undefined && w.scores.final < SALAD_SCORE;
-const SALAD_SCORE = 0.5, SALAD_SHARE = 0.6;
+/** Words that can be trusted: checked by the user, or read fairly surely, and more than a stray letter. */
+const isTrusted = (w: Word) =>
+  (w.review !== "pending" || w.correctedText !== undefined || w.scores.final >= TRUSTED_SCORE) && alnum(w.correctedText ?? w.ocrText).length >= 2;
+const alnum = (t: string) => t.replace(/[^\p{L}\p{N}]/gu, "");
+const SALAD_SCORE = 0.5, SALAD_SHARE = 0.6, TRUSTED_SCORE = 0.75, MIN_TRUSTED_SHARE = 0.3;
 
 /**
  * Letter salad, not words: a line made mostly of badly read words (a torn
  * paper edge, a smudge, a scribble), or a lone badly read scrap of a few
- * letters. Left out of the document; it stays on the scan, underlined, to
- * fix or mark "Not text" there.
+ * letters. Marks with no letters or digits ("|", "§", "—") don't count either
+ * way: OCR reads a scribble's strokes as bars quite surely. A line of three or
+ * more words that is under 30% trusted words is salad too ("| y. ve ERT Nake
+ * i. dvd soc"). Left out of the document; it stays on the scan, underlined,
+ * to fix or mark "Not text" there.
  */
 function isLetterSalad(it: Item): boolean {
-  const bad = it.words.filter(isBadlyRead).length;
-  if (it.words.length === 1) return bad === 1 && it.text.replace(/[^\p{L}\p{N}]/gu, "").length <= 3;
-  return bad / it.words.length >= SALAD_SHARE;
+  const words = it.words.filter((w) => alnum(w.correctedText ?? w.ocrText));
+  if (!words.length) return false; // marks only: left to isFurniture
+  const bad = words.filter(isBadlyRead).length;
+  if (words.length === 1) return bad === 1 && alnum(words[0]!.correctedText ?? words[0]!.ocrText).length <= 3;
+  if (bad / words.length >= SALAD_SHARE) return true;
+  return words.length >= 3 && words.filter(isTrusted).length / words.length < MIN_TRUSTED_SHARE;
 }
 
 /** Does `b` start a new paragraph after `a`, on the same page? */
