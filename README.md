@@ -1,73 +1,74 @@
 ![OCR Doc Editor. Scans in, editable documents out. Logos, seals and signatures stay as scanned.](docs/branding/overview.svg)
 
-**A browser OCR editor by Brandon Vaquilar: turn a scan into an editable document without losing what makes it the original.**
+**A browser-based OCR editor by Brandon Vaquilar. Fix a scanned document without retyping it or losing how it looks.**
 
-[Live app](https://ocr.brandonvaquilar.com) · [Screenshots](#screenshots) · [Measured accuracy](#measured-accuracy) · [Run locally](#build-and-run) · [Portfolio](https://brandonvaquilar.com)
+[Live app](https://ocr.brandonvaquilar.com) · [Walkthrough](#walkthrough) · [Build instructions](#build-and-run) · [Portfolio](https://brandonvaquilar.com)
 
-Upload scans, photos or whole folders. Each page is read with OCR in the background, and words it isn't sure of are underlined like spelling mistakes. You fix a whole line at a time, and the new words are drawn in the page's own font. Logos, seals, signatures and the rest of the print stay as the original pixels. You can download the result as an edited PDF with a change log, or as an editable Word document.
+Fixing one typo in a scanned contract usually means retyping the whole thing. Most OCR tools give you plain text and throw away the page. I wanted an editor that treats the scan as the source of truth. It reads the page, underlines the words it isn't sure of the way a spell checker would, and redraws only the words you change, in the page's own font. Everything else (letterheads, seals, signatures and the untouched print) stays as the original pixels.
 
-It runs in your browser with no account and no API keys, and your files stay there. The only exception: small grey images of handwritten lines it's unsure of (never the page or the file) go to a handwriting reader on the site's own server, which keeps nothing. See [docs/SERVER.md](docs/SERVER.md).
+It runs in the browser as a static site, with no account and no API keys. OCR runs in Web Workers with Tesseract.js, so a folder of scans reads in the background while you work. Handwriting is the one thing a small browser model handles badly. Lines it can't read are sent to a vision model on my home server as small grey crops, never the whole page, and nothing is kept.
 
-## Features
+![A 17-second walkthrough: three scans read in the background, a misread name fixed in the scan's font, then the clean page opened as a document](docs/images/walkthrough.gif)
 
-| Feature | Implementation | Where to see it |
+## How it works
+
+| Stage | Implementation | Code |
 | --- | --- | --- |
-| Background OCR | Tesseract.js in Web Workers, after despeckling and evening out the light; a progress bar per file | [Upload](#1-upload) |
-| Handwriting | Unsure lines are read again by Qwen3-VL-2B on the site's server, or by TrOCR in the browser when the server is busy | `e2e/handwriting-conditions.spec.ts` |
-| Checking like a spell checker | Confidence underlines, "Did you mean" suggestions from the document's own words, its subject and earlier fixes, all computed in the browser | [Check](#2-check) |
-| Editing in the page's font | Font matching by render-and-compare; only changed words are redrawn, on the original baseline | [Edit](#3-edit) |
-| Kept as scanned | Logos, seals and signatures are found from the ink and never edited | `src/layout/preserved.ts` |
-| Turned, tilted, mirrored and blurry pages | Text direction and tilt found from the ink; the version that reads best is kept; blurry pages sharpened | [Turned page](#5-turned-page) |
-| Export | Edited PDF with a searchable text layer, change log and SHA-256 provenance; Word `.docx`; clean text PDF | [Document](#4-document) |
-| Phones | Full-screen viewer, pinch zoom, fix box above the keyboard | `e2e/mobile.spec.ts` |
+| Reading | Pages rendered at 300 DPI (pdf.js for PDFs), despeckled and evened out, then read by Tesseract.js in Web Workers | `src/ocr/`, `src/workers/` |
+| Handwriting | Low-confidence handwritten lines re-read by Qwen3-VL-2B on the server, or by TrOCR in the browser if the server is busy | `src/ocr/`, `server/` |
+| Layout | Logos, seals, signatures and rules found from connected ink and marked as never editable; columns, baselines, page turn and tilt | `src/layout/` |
+| Checking | Each word scored against a dictionary, dates, amounts and the document's own vocabulary; suggestions ranked by OCR confusion costs and word-pair counts | `src/verify/` |
+| Fonts | Candidate fonts rendered and compared with the scan, per page and per line, so edits match the print | `src/fonts/` |
+| Editing | Edits stored as data and painted over the read-only page: cover the old word, shift the rest of the line as pixels, draw the new text on the original baseline | `src/editor/` |
+| Export | Edited PDF with a searchable text layer and change log, a Word `.docx` built by hand from OOXML, or a clean text PDF | `src/export/` |
 
-## Screenshots
+Every pipeline stage is plain TypeScript on image buffers with no DOM access. That lets the same code run in workers, in Node and in unit tests, and a dependency check in CI keeps it that way.
 
-These are the real app, captured by `SHOTS=1 pnpm e2e e2e/readme-shots.spec.ts`. The sample is this project's own [MIT License](LICENSE), set as a scanned page in three qualities (clean, office scan and fax) by `pnpm fixtures`. The MIT License has no logo, so the samples carry only a made-up signature and seal, which are kept as scanned.
+## Walkthrough
 
-### 1. Upload
+The sample document is this repository's own [MIT License](LICENSE), set as a scanned page at three qualities (clean, office scan and fax) by `pnpm fixtures`. The screenshots are taken from the real app by `SHOTS=1 pnpm e2e e2e/readme-shots.spec.ts`.
 
-![The library reading three scans of the MIT License, each with a progress bar](docs/images/1-upload.jpg)
+### Reading a folder of scans
 
-Files, folders, nested folders or a `.zip` can be dropped anywhere on the page. The folder structure becomes the library, which is saved in the browser and can be backed up as a `.zip`.
+![Three scans of the MIT License being read in the background, each with its own progress bar](docs/images/1-upload.jpg)
 
-### 2. Check
+You can drop files, folders, nested folders or a `.zip`, and the folder structure becomes the library. Each document gets a job in a cancellable queue, so you can open the first file while the rest are still reading. The library, the original files and the OCR results are saved in IndexedDB, and the whole thing can be downloaded as a backup `.zip`.
 
-![A faxed MIT License with underlined words and the box for fixing a line](docs/images/2-check.jpg)
+### Checking like a spell checker
 
-Unsure words are underlined in red, orange or blue by confidence. Clicking one opens its whole line, with the scanned line shown above the text box and suggestions for each unsure word. Enter saves the line and moves to the next one to check.
+![The faxed license with uncertain words underlined, and the fix box open on the copyright line](docs/images/2-check.jpg)
 
-### 3. Edit
+The fax copy read the name as "BrandanVaquilar", with no space and the wrong vowel, so it's underlined. Underline colour reflects confidence. Clicking one opens the whole line rather than a single word, because OCR mistakes often span word boundaries. A sharp close-up of the scanned line sits above the text box so you never have to hunt for it on the page. Suggestions come from the document's own words, the kind of document it looks like, and the fixes you've already made. All of that runs locally.
 
-![The faxed license with "BrandonVaquilar" corrected to "Brandon Vaquilar", drawn in the scan's font](docs/images/3-edit.jpg)
+### Fixing it in the page's font
 
-The copyright line was retyped to give "BrandonVaquilar" its missing space. The new words are drawn in the matched font and the scan's ink colour, and the rest of the line shifts over as original pixels. "Show original" compares the two, and Undo/Redo step back.
+![The copyright line after the fix, with "Brandon Vaquilar" drawn in the fax's monospace font](docs/images/3-edit.jpg)
 
-### 4. Document
+Pressing Enter saves the line and jumps to the next one to check. The corrected name is drawn in the font matched for that line and the scan's ink colour, and the rest of the line moves over as original pixels. "Show original" flips back to the untouched scan, and undo/redo work across every edit. The original file is never modified: its SHA-256 hash and a log of every change travel with the exported PDF.
 
-![The MIT License as an editable document, ready for Word or PDF](docs/images/4-document.jpg)
+### Back to a document
 
-OCR lines are joined back into headings and paragraphs (the all-caps warranty paragraph included), and the result is editable like a Google Doc. It downloads as Word or as a clean text PDF.
+![The clean license rebuilt as an editable document with a heading and paragraphs](docs/images/4-document.jpg)
 
-### 5. Turned page
+The Document view joins OCR lines back into headings and paragraphs. It removes line-end hyphens and page breaks and leaves out rules and page numbers. Telling an all-caps warranty paragraph from a run of headings took some care. The result can be edited directly and downloaded as Word or a text PDF.
 
-![A license scan uploaded upside down and crooked, and the app showing it upright](docs/images/5-turned.jpg)
+### Pages that come in crooked
 
-On the left is the license scan, uploaded upside down and 6° crooked; on the right is how the app shows and reads it. The same works for sideways and mirrored pages. Underlines, edits and the exported PDF all follow the upright page.
+![The license scan uploaded upside down and 6° off, next to the app showing it upright](docs/images/5-turned.jpg)
+
+Phone photos arrive sideways, upside down, tilted or mirrored. The runner reads the page as it is first, and if enough confident dictionary words come back, it stops there. That keeps the common case free. Otherwise it works out which way the lines run from the ink, tries only the turns that fit, measures the tilt, and keeps a version only if it reads clearly better. The turn is saved with the page, so underlines, edits and exports all line up with the upright view.
 
 ## Measured accuracy
 
-Words read correctly, as recall/precision (%), through the whole app on made-up test documents, each in eight versions:
+Recall/precision of words read correctly (%), measured through the whole app on synthetic documents, each in eight versions:
 
-| Document | original | tilted 8° | 90° | upside down | 270° | mirrored | light blur | heavy blur |
+| Document | Original | Tilted 8° | 90° | Upside down | 270° | Mirrored | Light blur | Heavy blur |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Lease (clean print) | 100/100 | 100/100 | 100/100 | 100/100 | 100/100 | 100/100 | 100/100 | 52/72 |
 | Invoice (scan with stamp and logo) | 100/100 | 100/100 | 100/100 | 100/100 | 100/100 | 100/100 | 100/100 | 5/15 |
 | Lease (fax, mono font, static) | 96/99 | 95/96 | 96/99 | 96/99 | 96/99 | 96/99 | 95/97 | 6/7 |
 
-Synthetic handwritten notes, read through the whole app: neat 100%, messy 83%, dim room 87%, widely spaced 90%, arm's-length phone photo 100%, two lists side by side 87% of words. Print OCR alone reads 78 / 9 / 48 / 76 / 89% of these notes. These figures are minimums enforced by the test suite, so a change that lowers them fails.
-
-Heavily blurred small print is still mostly unreadable.
+On synthetic handwritten notes, the app reads 100% of words on neat writing, 83% on messy writing, 87% in a dim room, 90% when widely spaced, 100% on an arm's-length phone photo and 87% on two lists side by side. Print OCR alone gets 78, 9, 48, 76 and 89% on the first five. These numbers are floors in the test suite, so a change that lowers any of them fails CI. Heavily blurred small print is still a weak spot.
 
 ## Build and run
 
@@ -76,59 +77,54 @@ Requires Node 24 (see `.nvmrc`) and pnpm 9.
 ```bash
 git clone https://github.com/BrandonVaquilar/ocr-doc-editor.git
 cd ocr-doc-editor
-pnpm install                          # also enables the pre-commit secret check
+pnpm install                          # also installs the pre-commit secret check
 pnpm exec playwright install chromium # first time only, for the browser tests
 pnpm dev                              # http://127.0.0.1:5173
 ```
 
 | Command | What it does |
 | --- | --- |
-| `pnpm test` | Unit tests |
-| `pnpm eval` | OCR accuracy on the synthetic fixtures |
-| `pnpm e2e` | Browser tests through the whole app |
-| `pnpm lint:deps` | Checks module boundaries (pipeline code never imports UI) |
+| `pnpm test` | Unit tests (Vitest) |
+| `pnpm eval` | OCR accuracy against the synthetic fixtures and their ground truth |
+| `pnpm e2e` | Playwright tests through the whole app, against the production build and its strict CSP |
+| `pnpm lint:deps` | Module boundary check: pipeline code never imports the UI |
 | `pnpm build` | Static site in `dist/` |
 
-The app works on its own as a static site. The optional server handwriting reader (a hardened Node service with a pinned model, request checks and rate limits) is in `server/`, with install steps in [docs/SERVER.md](docs/SERVER.md).
+The app works without the server. The optional handwriting service in `server/` is a small Node service with a pinned model, request validation and rate limits. Setup is in [docs/SERVER.md](docs/SERVER.md).
 
 ## Source organization
 
 | Path | Purpose |
 | --- | --- |
-| `src/core/` | Domain types, confidence buckets, hashing, audit trail (no DOM) |
-| `src/library/`, `src/storage/` | Folder tree mirroring the upload; IndexedDB storage |
-| `src/render/`, `src/ingest/` | PDF and image pages (pdf.js), drawn at any scale, turned upright |
-| `src/ocr/` | Preprocessing, Tesseract wrapper, handwriting re-read, job queue |
-| `src/layout/` | Text vs preserved regions, columns of handwriting, orientation and tilt, line alignment |
+| `src/core/` | Domain types (`Project`, `Page`, `Word`, `Region`), confidence buckets, hashing and the audit trail |
+| `src/library/`, `src/storage/` | Folder tree mirroring the upload; IndexedDB persistence |
+| `src/render/`, `src/ingest/` | Opening PDFs and images as pages and drawing them at any scale |
+| `src/ocr/` | Preprocessing, the Tesseract wrapper, handwriting re-reads and the job queue |
+| `src/layout/` | Preserved regions, handwriting columns, orientation and tilt, line alignment |
 | `src/fonts/`, `src/verify/` | Font matching, render-and-compare, word checks and suggestions |
-| `src/review/`, `src/editor/` | Underlines and line fixing; edits drawn over the page |
+| `src/review/`, `src/editor/` | Underlines and the line fix box; edits painted over the page |
 | `src/document/`, `src/export/` | Paragraphs and headings; PDF, Word and backup export |
-| `src/workers/`, `src/ui/`, `src/app/` | Web Workers, UI components, bootstrap and the OCR runner |
-| `server/` | Optional handwriting reader service and its hardened deploy |
+| `src/workers/`, `src/ui/`, `src/app/` | Worker entry points, DOM components, bootstrap and the OCR runner |
+| `server/` | Optional handwriting service and its deploy config |
 | `tests/fixtures/`, `e2e/` | Synthetic documents with ground truth; browser tests |
-| `docs/` | [Architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md), [server](docs/SERVER.md) |
 
-Pipeline modules are plain TypeScript on image buffers, with no DOM, so they run in workers, in Node and in tests. CI enforces those boundaries.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) covers the data flow and module rules in more detail, and [docs/ROADMAP.md](docs/ROADMAP.md) has the build history.
 
 ## Next steps
 
-- Render pages in a worker and cache them, so large PDFs never block the page.
-- Search the OCR text across the whole library.
-- Password-protected backups and PDFs.
+- Render pages in a worker and cache them, so very large PDFs never stall the viewer.
+- Search the recognized text across the whole library.
+- Password-protected backups and support for password-protected PDFs.
 
-## Privacy and responsible use
+## Privacy
 
-This repo is public and holds no keys. A pre-commit hook and CI (a repo script and gitleaks) block `.env` files and secrets. Test documents are made up; no real person's documents are in the repo.
-
-The tool is for correcting and reusing **your own** documents. Each project keeps the original file's SHA-256 hash and a log of changes, and both travel with the export. Don't use it to pass off an edited document as an unaltered original.
+There are no keys in this repository. A pre-commit hook and CI (a repo script plus gitleaks) block `.env` files and secrets. Every test document is synthetic. The tool is meant for correcting and reusing your own documents, which is why the original's hash and the change log are always part of the export.
 
 ## License and references
 
 [MIT](LICENSE).
 
-Bundled at build time:
-- The English word list from [SCOWL](http://wordlist.aspell.net/) (via `wordlist-english`), with its copyright notice in `public/dict/COPYRIGHT-SCOWL.txt`.
-- Word-pair counts derived from [Tatoeba](https://tatoeba.org)'s English sentences (CC BY 2.0 FR, credit: Tatoeba contributors) and US Census Bureau name lists (public domain). See `data/pairs/SOURCES.md`.
+- English word list from [SCOWL](http://wordlist.aspell.net/), via `wordlist-english`, with its notice in `public/dict/COPYRIGHT-SCOWL.txt`.
+- Word-pair counts derived from [Tatoeba](https://tatoeba.org) English sentences (CC BY 2.0 FR) and US Census Bureau name lists (public domain). See `data/pairs/SOURCES.md`.
 - Open-license fonts in `public/fonts/`, each with its license.
-
-Libraries: [Tesseract.js](https://github.com/naptha/tesseract.js) · [pdf.js](https://mozilla.github.io/pdf.js/) · [pdf-lib](https://pdf-lib.js.org/) · [transformers.js](https://huggingface.co/docs/transformers.js) · [Qwen3-VL](https://huggingface.co/Qwen)
+- Libraries: [Tesseract.js](https://github.com/naptha/tesseract.js), [pdf.js](https://mozilla.github.io/pdf.js/), [pdf-lib](https://pdf-lib.js.org/), [transformers.js](https://huggingface.co/docs/transformers.js), [Qwen3-VL](https://huggingface.co/Qwen).
