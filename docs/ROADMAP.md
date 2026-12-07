@@ -230,7 +230,7 @@ Everything runs in the browser; no document text leaves it. Code: `src/verify/{c
 | 26 | **Password-protected PDFs:** ask for the password instead of only saying the file can't be shown. | ⏳ Phase 1 |
 | 27 | **Update tree rows in place** instead of re-rendering the whole tree on every OCR progress tick, so big libraries stay smooth and an open rename box is never replaced. | ⏳ Phase 2 |
 | 28 | **Pause OCR** while the tab is hidden or on battery saver, and a "Pause reading" switch. | ⏳ Phase 2 |
-| 29 | **Detect page orientation and skew** (Tesseract OSD) before OCR; rotated scans currently read badly. | ⏳ Phase 2 |
+| 29 | **Detect page orientation and skew** before OCR; rotated scans currently read badly. | ✅ `src/layout/orientation.ts`, `src/app/ocrRunner.ts`: turns, tilt and mirroring found from the ink and how well each version reads; blurry pages sharpened (`src/ocr/preprocess.ts`) |
 | 30 | **Search the OCR text** across the library, now that every document has stored words. | ⏳ Phase 8 |
 | 31 | **Show preserved regions** as outlines in the viewer (toggle), so users can see what will never be edited. | ⏳ Phase 4 |
 | 32 | **More layout fixtures:** a table grid, a stamp across text, a light-coloured logo, a rotated page. The four current ones are all clean layouts. | ⏳ Phase 3 |
