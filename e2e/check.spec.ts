@@ -1,6 +1,16 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { makeFolder, watchProblems } from "./helpers";
+
+/** Enter saves the line and opens the next line to check (if any); this waits for that, then closes it. */
+async function saveAndClose(box: Locator, enter: () => Promise<void>) {
+  const before = await box.getAttribute("aria-label");
+  await enter();
+  await expect.poll(async () => ((await box.count()) ? await box.getAttribute("aria-label") : null)).not.toBe(before);
+  if (await box.count()) await box.press("Escape");
+  await expect(box).toHaveCount(0);
+}
+
 
 const chip = (page: Page) => page.locator('li[data-path="Scans/fax.png"] .status');
 const uncertain = (page: Page) => page.locator(".viewer .mark:not(.mark-corrected)");
@@ -54,6 +64,11 @@ test.describe("checking uncertain words", () => {
     await uncertain(page).first().click();
     await page.keyboard.type("corrected");
     await page.keyboard.press("Enter");
+    // Saved, and straight on to the next line to check, ready to type.
+    await expect(box).toHaveCount(1);
+    await expect(input).toBeFocused();
+    await expect(box).not.toHaveAttribute("aria-label", new RegExp(`“[^”]*corrected`));
+    await page.keyboard.press("Escape");
     const left = n - lines.get(lineA)!;
     await expect(uncertain(page)).toHaveCount(left);
     await expect(viewer.getByText(`${lines.size - 1} lines to check`)).toBeVisible();
@@ -66,6 +81,8 @@ test.describe("checking uncertain words", () => {
     await input.press("Enter");
     const left2 = left - lines.get(lineB)!;
     await expect(uncertain(page)).toHaveCount(left2);
+    await expect(input).toBeFocused(); // the next line's box
+    await page.keyboard.press("Escape");
 
     // Optional keys to move between lines: → / Tab / F7 next, ← / Shift+Tab previous.
     const line = () => box.getAttribute("aria-label");
@@ -92,9 +109,13 @@ test.describe("checking uncertain words", () => {
     await page.keyboard.press("Escape");
 
     // Underlines can be hidden.
-    await viewer.getByRole("button", { name: "Underlines on" }).click();
+    const underlines = viewer.getByRole("button", { name: "Underlines", exact: true });
+    await expect(underlines).toHaveAttribute("aria-pressed", "true");
+    await underlines.click();
+    await expect(underlines).toHaveAttribute("aria-pressed", "false"); // shown as off (plain, not filled)
     await expect(viewer.locator(".mark")).toHaveCount(0);
-    await viewer.getByRole("button", { name: "Underlines off" }).click();
+    await underlines.click();
+    await expect(underlines).toHaveAttribute("aria-pressed", "true");
     await expect(uncertain(page)).toHaveCount(left2);
 
     await viewer.getByRole("button", { name: "Close viewer" }).click();
@@ -125,8 +146,7 @@ test.describe("checking uncertain words", () => {
     const name = (await add.textContent())!.match(/“(.+)”/)![1]!;
     await add.click();
     await expect(box.getByText(`“${name}” added`)).toBeVisible();
-    await box.getByLabel("Line text").press("Enter");
-    await expect(box).toHaveCount(0);
+    await saveAndClose(box, () => box.getByLabel("Line text").press("Enter"));
     await viewer.getByRole("button", { name: "Close viewer" }).click();
 
     // Remembered after a reload.
@@ -225,8 +245,7 @@ test.describe("suggestions", () => {
     const suggestion = (await firstRow.locator(".fix-suggestion").first().textContent())!;
     await input.press("Alt+1");
     await expect(input).toHaveValue(new RegExp(`(^|\\s)${suggestion.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\s|$)`));
-    await input.press("Enter");
-    await expect(box).toHaveCount(0);
+    await saveAndClose(box, () => input.press("Enter"));
 
     // A name typed into a line that the word list doesn't know can be added to the dictionary.
     await uncertain(page).first().click();
@@ -234,8 +253,7 @@ test.describe("suggestions", () => {
     await page.keyboard.type(" Zentrovia");
     await box.getByRole("button", { name: "Add “Zentrovia” to dictionary" }).click();
     await expect(box.getByText("“Zentrovia” added")).toBeVisible();
-    await input.press("Enter");
-    await expect(box).toHaveCount(0);
+    await saveAndClose(box, () => input.press("Enter"));
     await viewer.getByRole("button", { name: "Close viewer" }).click();
 
     // What was learned survives a reload; added words can be removed.
