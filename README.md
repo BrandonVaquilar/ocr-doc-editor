@@ -12,7 +12,7 @@ Runs entirely in the browser: no server, no account, no API keys. Your documents
 ## How it works
 
 1. **Upload** files, a folder, nested folders or a `.zip` (drag anywhere on the page). Your folder structure becomes the library. It is saved in your browser, and "Download backup" exports it as a `.zip` you can drop back in to restore.
-2. **OCR** (Tesseract.js, in Web Workers) reads every imported document in the background, after a despeckle pass, and saves each word with its position and confidence.
+2. **OCR** (Tesseract.js, in Web Workers) reads every imported document in the background, after a despeckle pass, and saves each word with its position and confidence. Lines it reads badly (often handwriting) are read again with a handwriting model (TrOCR small, run on your device; downloaded once from this site, about 65 MB), and that reading is kept when it makes more sense (or just the words it fixes, or the line is dropped when both readers agree it's background, not text). Such lines are marked "Handwritten line" when you fix them. Photos taken in a dim room or with a shadow over the page have their light evened out first.
 3. **Layout** separates text from preserved ink (logos, seals, signatures) and fits each line's baseline.
 4. **Font detection** compares each line against bundled open-license fonts and picks the closest match.
 5. **Verification** re-renders the OCR text in that font and compares it with the scan to score each word.
@@ -25,7 +25,7 @@ It works on phones too: the viewer goes full screen, pinch zooms the page, and f
 
 ## Stack
 
-TypeScript · Vite · Tesseract.js · pdf.js · pdf-lib · Vitest. Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+TypeScript · Vite · Tesseract.js · transformers.js (TrOCR) · pdf.js · pdf-lib · Vitest. Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Development
 
@@ -46,13 +46,14 @@ pnpm build
 ```
 docs/            roadmap and architecture
 public/fonts/    bundled OFL/Apache fonts with their licenses
+data/models/     handwriting model manifest (pinned revision + SHA-256; files fetched at build time)
 src/
   core/          domain types, confidence buckets, hashing, audit trail (no DOM)
   library/       folder tree mirroring uploaded folders; rename, move, delete
   storage/       saves the library in IndexedDB
   render/        PDF and image pages (pdf.js), drawn at any scale
   ingest/        collect files and nested folders; file → page bitmaps
-  ocr/           Preprocessing, Tesseract wrapper, job queue
+  ocr/           Preprocessing, Tesseract wrapper, handwriting re-read, job queue
   layout/        text vs preserved regions, line alignment
   fonts/         font catalogue and matcher
   verify/        render-and-compare word scoring

@@ -231,6 +231,7 @@ body.dragging .drop-overlay { display: grid; }
 .fix-error { margin: 0; color: #b71c1c; font-size: 0.8rem; }
 .fix-error:empty { display: none; }
 .fix-hint { margin: 0; font-size: 0.75rem; color: var(--muted); }
+.fix-handwritten { margin: 0; font-size: 0.8rem; color: var(--muted); font-style: italic; }
 .check-tools { display: flex; align-items: center; gap: 0.4rem; margin-right: 0.75rem; }
 .check-count { font-size: 0.85rem; color: var(--warn); white-space: nowrap; }
 .check-count-done { color: #1e6b34; }

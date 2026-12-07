@@ -64,6 +64,8 @@ export interface Word {
   shapes?: Record<string, number>;
   scores: WordScores;
   review: ReviewStatus;
+  /** Read by the handwriting model (the line read badly as print). */
+  handwritten?: boolean;
 }
 
 export interface Line {
@@ -72,6 +74,8 @@ export interface Line {
   wordIds: string[];
   alignment?: LineAlignment;
   font?: FontMatch;
+  /** Read again as handwriting, and that reading kept. */
+  handwritten?: boolean;
 }
 
 /** Ink that is not text and must stay as original pixels. */

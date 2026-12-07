@@ -359,6 +359,7 @@ export function createUnderlines({ result: initial, save, checker, addWord, lear
       "form",
       { class: "fix-box fix-line", "aria-label": `Fix line: “${lineText(page, line)}”` },
       h("p", { class: "fix-read" }, doubtful.length ? `Line with ${plural(doubtful.length, "word")} to check` : "Edit the line"),
+      line.handwritten ? h("p", { class: "fix-handwritten" }, "Handwritten line: read by the handwriting model. Compare it with the scan.") : null,
       scanOf(layer, item, doubtful[0]?.id),
       input,
       rows.length ? h("div", { class: "fix-words", "aria-label": "Words to check" }, ...rows) : null,

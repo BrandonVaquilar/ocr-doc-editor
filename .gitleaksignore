@@ -1,0 +1,7 @@
+# Known false positives, approved by the owner (2026-12-07). Only these exact
+# findings are skipped; everything else, in this file too, is still scanned.
+# SHA-256 checksums of public model files (Xenova/trocr-small-handwritten),
+# flagged as API keys because the file names contain "token".
+e592df9e8dddbeb1ddd8ca36682f009937c75e2c:data/models/trocr-small-handwritten.json:generic-api-key:10
+e592df9e8dddbeb1ddd8ca36682f009937c75e2c:data/models/trocr-small-handwritten.json:generic-api-key:11
+e592df9e8dddbeb1ddd8ca36682f009937c75e2c:data/models/trocr-small-handwritten.json:generic-api-key:12

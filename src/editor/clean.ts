@@ -1,4 +1,5 @@
 import type { BBox } from "../core/types";
+import { paperOf } from "../ocr/light";
 
 /**
  * "Clean up": removes static and background shading from a drawn page,
@@ -67,53 +68,6 @@ export function cleanImage(img: Pixels, opts: CleanOptions): void {
   }
 }
 
-/** Paper brightness at every pixel: the light end of each block, smoothed and interpolated. */
-function paperOf(lum: Float32Array, W: number, H: number, B: number): Float32Array {
-  const gw = Math.ceil(W / B), gh = Math.ceil(H / B);
-  const grid = new Float32Array(gw * gh);
-  const hist = new Uint32Array(64);
-  for (let gy = 0; gy < gh; gy++)
-    for (let gx = 0; gx < gw; gx++) {
-      hist.fill(0);
-      let n = 0;
-      for (let y = gy * B; y < Math.min(H, (gy + 1) * B); y++)
-        for (let x = gx * B; x < Math.min(W, (gx + 1) * B); x++, n++) hist[lum[y * W + x]! >> 2]!++;
-      // 90th percentile: paper even when a block is mostly text.
-      let seen = 0, bin = 63;
-      for (; bin > 0; bin--) if ((seen += hist[bin]!) >= n * 0.1) break;
-      grid[gy * gw + gx] = bin * 4 + 2;
-    }
-  // Blocks covered by solid ink (a heading, a black box): take the lightest neighbour, then soften.
-  const lifted = new Float32Array(grid.length);
-  for (let gy = 0; gy < gh; gy++)
-    for (let gx = 0; gx < gw; gx++) {
-      let m = 0;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) m = Math.max(m, grid[clamp(gy + dy, gh) * gw + clamp(gx + dx, gw)]!);
-      lifted[gy * gw + gx] = m;
-    }
-  const smooth = new Float32Array(grid.length);
-  for (let gy = 0; gy < gh; gy++)
-    for (let gx = 0; gx < gw; gx++) {
-      let s = 0;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) s += lifted[clamp(gy + dy, gh) * gw + clamp(gx + dx, gw)]!;
-      smooth[gy * gw + gx] = Math.max(64, s / 9);
-    }
-  // Bilinear between block centres.
-  const out = new Float32Array(W * H);
-  for (let y = 0; y < H; y++) {
-    const fy = Math.max(0, Math.min(gh - 1, (y + 0.5) / B - 0.5));
-    const y0 = Math.floor(fy), y1 = Math.min(gh - 1, y0 + 1), ty = fy - y0;
-    for (let x = 0; x < W; x++) {
-      const fx = Math.max(0, Math.min(gw - 1, (x + 0.5) / B - 0.5));
-      const x0 = Math.floor(fx), x1 = Math.min(gw - 1, x0 + 1), tx = fx - x0;
-      const top = smooth[y0 * gw + x0]! * (1 - tx) + smooth[y0 * gw + x1]! * tx;
-      const bottom = smooth[y1 * gw + x0]! * (1 - tx) + smooth[y1 * gw + x1]! * tx;
-      out[y * W + x] = top * (1 - ty) + bottom * ty;
-    }
-  }
-  return out;
-}
-
 /** Erases small dark components (8-connected): static outside words, single pixels inside them. */
 function removeSpecks(img: Pixels, opts: CleanOptions): void {
   const { data, width: W, height: H } = img;
@@ -164,7 +118,6 @@ function removeSpecks(img: Pixels, opts: CleanOptions): void {
   }
 }
 
-const clamp = (v: number, n: number) => Math.max(0, Math.min(n - 1, v));
 
 function toCanvas(b: BBox, scale: number, W: number, H: number, pad: number): [number, number, number, number] {
   return [
