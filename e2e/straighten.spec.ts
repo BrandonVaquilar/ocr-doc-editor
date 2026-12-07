@@ -5,7 +5,10 @@ import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { expect, test, type Page } from "@playwright/test";
 import { watchProblems } from "./helpers";
 
-/** A folder with the clean lease scanned 2.5° crooked (a synthetic fixture, turned here). */
+/**
+ * A folder with the clean lease scanned 1.5° crooked (a synthetic fixture, turned here):
+ * under the 2° that reading levels by itself, so the page opens as scanned.
+ */
 async function crookedScan(): Promise<string> {
   const img = await loadImage("tests/fixtures/lease-serif-clean.png");
   const c = createCanvas(img.width, img.height);
@@ -13,7 +16,7 @@ async function crookedScan(): Promise<string> {
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, c.width, c.height);
   ctx.translate(c.width / 2, c.height / 2);
-  ctx.rotate((2.5 * Math.PI) / 180);
+  ctx.rotate((1.5 * Math.PI) / 180);
   ctx.translate(-c.width / 2, -c.height / 2);
   ctx.drawImage(img, 0, 0);
   const root = join(mkdtempSync(join(tmpdir(), "ocr-e2e-")), "Scans");
