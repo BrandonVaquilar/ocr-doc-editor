@@ -61,6 +61,14 @@ describe("preferHandwriting", () => {
     const good = "Pay the phone bill".split(" ").map((t, i) => word(`w${i}`, t, 0.6, i * 50));
     expect(preferHandwriting(good, "Pane up bit bills", d, pairs)).toBe(false);
   });
+  it("never swaps a line for another sentence that drops the words OCR was sure of", () => {
+    const line = (score: number) => ["Meet", "me", "at", "the", "park", "Fridy"].map((t, i) => word(String(i), t, t === "Fridy" ? 0.4 : score, i * 60));
+    const madeUp = "friday on at friday on me"; // real words, but not this line
+    expect(preferHandwriting(line(0.95), madeUp, dict)).toBe(false);
+    expect(preferHandwriting(line(0.95), madeUp, dict, null, "server")).toBe(false);
+    expect(preferHandwriting(line(0.5), madeUp, dict)).toBe(true); // OCR unsure of its words: the more word-like reading wins
+    expect(preferHandwriting(line(0.95), "Meet me at the park Friday", dict)).toBe(true); // keeps them, fixes the rest
+  });
   it("allows the server's reader a shorter reading of a long junk line", () => {
     const junk = [word("a", "Mxe", 0.3, 0), word("b", "eeqtrw", 0.3, 40), word("c", "atp", 0.3, 90), word("d", "theqrrk", 0.3, 130), word("e", "onfz", 0.3, 180)];
     expect(preferHandwriting(junk, "Meet me at the", dict)).toBe(false); // the model here may have stopped early
