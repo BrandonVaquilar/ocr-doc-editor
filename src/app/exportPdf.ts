@@ -3,7 +3,7 @@ import { adjustmentsOf } from "../core/provenance";
 import { isEdited } from "../editor/patch";
 import { straightenPage } from "../layout/straighten";
 import type { LibraryDocument } from "../library/tree";
-import { OCR_DPI, openPageSource, scaleForDpi } from "../render/pages";
+import { OCR_DPI, openPageSource, scaleForDpi, withRotations } from "../render/pages";
 
 /** Draws a page's edits and look on a canvas holding that page (the viewer's painter). */
 export type Paint = (page: DocumentOcr["pages"][number], canvas: HTMLCanvasElement, look: PageLook) => Promise<void>;
@@ -17,7 +17,12 @@ export type Paint = (page: DocumentOcr["pages"][number], canvas: HTMLCanvasEleme
  * pdf-lib is loaded only when a PDF is exported.
  */
 export async function exportEditedPdf(doc: LibraryDocument, file: Blob, result: DocumentOcr, paint: Paint): Promise<{ bytes: Uint8Array; name: string }> {
-  const source = await openPageSource(file, doc.docKind);
+  // Pages read turned (scanned sideways or upside down) are drawn upright.
+  const source = withRotations(
+    await openPageSource(file, doc.docKind),
+    (i) => result.pages.find((p) => p.index === i)?.rotation ?? 0,
+    (i) => !!result.pages.find((p) => p.index === i)?.mirrored,
+  );
   try {
     const rasters = new Map<number, Uint8Array>();
     const hasText = new Set<number>();
@@ -26,8 +31,8 @@ export async function exportEditedPdf(doc: LibraryDocument, file: Blob, result: 
     for (const page of result.pages) {
       const edited = page.words.some(isEdited);
       if (doc.docKind === "pdf" && (await source.hasText(page.index))) hasText.add(page.index);
-      // Unchanged PDF pages are copied as they are; anything changed is drawn.
-      if (doc.docKind === "pdf" && !edited && !adjustments.length) continue;
+      // Unchanged PDF pages are copied as they are; anything changed (or turned upright) is drawn.
+      if (doc.docKind === "pdf" && !edited && !adjustments.length && !page.rotation && !page.mirrored) continue;
       const canvas = document.createElement("canvas");
       try {
         await source.render(page.index, canvas, scaleForDpi(doc.docKind, OCR_DPI));

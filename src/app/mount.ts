@@ -23,7 +23,7 @@ import { createPainter } from "../editor/painter";
 import { createUnderlines } from "../review/underlines";
 import { exportEditedPdf } from "./exportPdf";
 import { loadDictionary, loadSubjectTerms, loadWordPairs } from "../verify/dictionary";
-import { openPageSource } from "../render/pages";
+import { openPageSource, withRotations } from "../render/pages";
 import { startOcrRunner, type OcrRunnerDeps } from "./ocrRunner";
 import { startRecheck } from "./recheck";
 import { createStore, type EditOutcome } from "./store";
@@ -240,7 +240,8 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
     const dialog = openViewer({
       name: doc.name,
       kind: doc.docKind,
-      source: openPageSource(blob, doc.docKind),
+      // Pages read turned (scanned sideways or upside down) are shown the same way.
+      source: openPageSource(blob, doc.docKind).then((s) => withRotations(s, (i) => result?.pages.find((p) => p.index === i)?.rotation ?? 0, (i) => !!result?.pages.find((p) => p.index === i)?.mirrored)),
       text: text ? { pane: text.pane, tools: text.tools, first: view !== "scan" } : undefined,
       tools: underlines ? h("div", { class: "viewer-tools" }, underlines.tools, exportButton(doc, blob, underlines.current)) : undefined,
       decorate: underlines?.decorate,
