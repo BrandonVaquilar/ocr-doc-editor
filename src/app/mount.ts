@@ -211,7 +211,7 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
     const c = result ? await checks() : null;
     if (result && c) {
       const next = await rescoreDocument(result, c);
-      await store.updateOcr(doc.id, (r) => (reviewStamp(r) === reviewStamp(result!) ? next : null)).catch((err: unknown) => console.warn(err));
+      await store.updateOcr(doc.id, (r) => (reviewStamp(r) === reviewStamp(result!) ? { ...next, look: r.look } : null)).catch((err: unknown) => console.warn(err));
       result = (await store.loadOcr(doc.id)) ?? result;
     }
     const underlines =
@@ -234,8 +234,10 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
       tools: underlines ? h("div", { class: "viewer-tools" }, underlines.tools, exportButton(doc, blob, underlines.current)) : undefined,
       decorate: underlines?.decorate,
       paint: async (index, canvas) => {
-        const page = underlines?.showingEdits() ? underlines.current().pages.find((p) => p.index === index) : undefined;
-        if (page) await (painter ??= createPainter()).paint(page, canvas);
+        if (!underlines?.showingEdits()) return; // "Show original": the page as scanned
+        const r = underlines.current();
+        const page = r.pages.find((p) => p.index === index);
+        if (page) await (painter ??= createPainter()).paint(page, canvas, { ...r.look });
       },
     });
     underlines?.attach(dialog);
@@ -249,7 +251,7 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
       btn.disabled = true;
       btn.textContent = "Preparing PDF…";
       try {
-        const { bytes, name } = await exportEditedPdf(doc, blob, current(), (page, canvas) => (painter ??= createPainter()).paint(page, canvas));
+        const { bytes, name } = await exportEditedPdf(doc, blob, current(), (page, canvas, look) => (painter ??= createPainter()).paint(page, canvas, look));
         download(new Blob([bytes as BlobPart], { type: "application/pdf" }), name);
       } catch (err) {
         console.error(err);
