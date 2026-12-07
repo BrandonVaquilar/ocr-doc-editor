@@ -66,7 +66,7 @@ export function createPainter(baseUrl: string = document.baseURI) {
     const ctx = canvas.getContext("2d")!;
     const scale = canvas.width / page.widthPx;
     const byId = new Map(page.words.map((w) => [w.id, w]));
-    for (const plan of plans) paintLine(ctx, original, plan, scale, byId.get(plan.texts[0]!.wordId)!.bbox);
+    for (const plan of plans) paintLine(ctx, original, plan, scale, byId.get(plan.sampleWordId)!.bbox);
   }
 
   return { paint, ensureFont };
