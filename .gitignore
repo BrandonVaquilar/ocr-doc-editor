@@ -45,3 +45,6 @@ public/models/
 test-results/
 playwright-report/
 public/dict/
+
+# Frames recorded for the README walkthrough GIF (scripts/walkthrough-gif.sh)
+docs/images/walkthrough-frames/

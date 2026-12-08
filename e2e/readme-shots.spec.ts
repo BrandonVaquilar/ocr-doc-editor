@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeFolder } from "./helpers";
@@ -105,4 +105,80 @@ test("README screenshot: a page photographed upside down and crooked is read upr
   o.fill();
   o.drawImage(shot, w + gap, 0);
   writeFileSync("docs/images/5-turned.jpg", out.toBuffer("image/jpeg", 80));
+});
+
+/**
+ * The README's walkthrough GIF. Records the real app as lossless frames (Chrome
+ * sends one only when the screen changes), then scripts/walkthrough-gif.sh
+ * speeds up the reading wait and makes the GIF.
+ */
+test("README walkthrough: read three scans, fix a line, open the document", async ({ browser, baseURL }) => {
+  test.setTimeout(240_000);
+  const dir = "docs/images/walkthrough-frames";
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const context = await browser.newContext({ viewport: { width: 1200, height: 675 } });
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  const frames: { file: string; at: number }[] = [];
+  cdp.on("Page.screencastFrame", ({ data, metadata, sessionId }) => {
+    const file = `${String(frames.length).padStart(5, "0")}.png`;
+    writeFileSync(join(dir, file), Buffer.from(data, "base64"));
+    frames.push({ file, at: metadata.timestamp ?? Date.now() / 1000 });
+    void cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
+  });
+  const marks = { start: 0, readStart: 0, readDone: 0, end: 0 };
+  const mark = (name: keyof typeof marks) => (marks[name] = Date.now() / 1000);
+
+  await page.goto(baseURL ?? "/");
+  await cdp.send("Page.startScreencast", { format: "png", maxWidth: 1200, maxHeight: 675 });
+  mark("start");
+  await page.waitForTimeout(1200);
+  await page.locator("input[webkitdirectory]").setInputFiles(makeFolder("Licenses", { "license-fax.png": "fixture:showcase/mit-license-fax.png", "license-scan.png": "fixture:showcase/mit-license-scan.png", "license.png": "fixture:showcase/mit-license-clean.png" }));
+  await page.locator(".library").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(600);
+  mark("readStart");
+  const chip = page.locator('li[data-path="Licenses/license-fax.png"] .status');
+  await expect(chip).toHaveText(/^\d+ to check$/, { timeout: 120_000 });
+  await expect(page.locator('li[data-path="Licenses/license.png"] .status')).toHaveText(/^(\d+ to check|ready)$/, { timeout: 120_000 });
+  mark("readDone");
+  await page.waitForTimeout(800);
+  await chip.click();
+  const viewer = page.getByRole("dialog", { name: "Viewer: license-fax.png" });
+  await page.waitForTimeout(1200);
+  await viewer.getByRole("button", { name: /^Check “Brand.nVaquilar/ }).first().click();
+  await page.waitForTimeout(1600);
+  const input = viewer.locator(".fix-box").getByLabel("Line text");
+  await input.evaluate((el: HTMLTextAreaElement | HTMLInputElement) => el.setSelectionRange(el.value.length, el.value.length));
+  for (let i = 0; i < "BrandanVaquilar".length; i++) await input.press("Backspace", { delay: 25 });
+  await input.pressSequentially("Brandon Vaquilar", { delay: 70 });
+  await page.waitForTimeout(700);
+  await input.press("Enter");
+  await page.waitForTimeout(600);
+  if (await viewer.locator(".fix-box").count()) await page.keyboard.press("Escape");
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(1800);
+  await viewer.getByRole("button", { name: "Close viewer" }).click();
+  await page.waitForTimeout(500);
+  await page.getByRole("button", { name: "license.png", exact: true }).click();
+  const clean = page.getByRole("dialog", { name: "Viewer: license.png" });
+  await clean.getByRole("button", { name: "Document", exact: true }).click();
+  await page.waitForTimeout(2500);
+  mark("end");
+  await cdp.send("Page.stopScreencast");
+  await context.close();
+
+  // An ffmpeg concat list: each frame shows until the next; the reading wait plays 5x faster.
+  const shown = frames.filter((f) => f.at <= marks.end);
+  const lines = ["ffconcat version 1.0"];
+  shown.forEach((f, i) => {
+    const next = shown[i + 1]?.at ?? marks.end;
+    const start = Math.max(f.at, marks.start);
+    if (next <= start) return;
+    const fast = start >= marks.readStart && start < marks.readDone;
+    lines.push(`file '${f.file}'`, `duration ${((next - start) / (fast ? 5 : 1)).toFixed(3)}`);
+  });
+  const last = shown.at(-1);
+  if (last) lines.push(`file '${last.file}'`);
+  writeFileSync(join(dir, "frames.txt"), lines.join("\n") + "\n");
 });
