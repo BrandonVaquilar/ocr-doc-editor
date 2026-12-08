@@ -79,6 +79,17 @@ describe("buildTextDocument", () => {
     expect(blocks).toHaveLength(3);
   });
 
+  it("keeps a paragraph set in capitals together, though every line starts with a capital", () => {
+    const blocks = buildTextDocument(docOf(pageOf(0, [
+      ["THE SOFTWARE IS PROVIDED AS IS, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR", 250, 300, BODY, 1600],
+      ["IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,", 250, 360, BODY, FULL],
+      ["FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.", 250, 420, BODY, 1500],
+      ["Next steps are listed below.", 250, 480, BODY, 900],
+    ])));
+    expect(blocks.map((b) => b.kind)).toEqual(["paragraph", "paragraph"]);
+    expect(plainText(blocks).split("\n\n")[0]).toMatch(/^THE SOFTWARE .* EXPRESS OR IMPLIED, .* NONINFRINGEMENT\.$/);
+  });
+
   it("marks words OCR wasn't sure of, and uses the user's corrections", () => {
     const p = pageOf(0, [["Meet me at the pork", 250, 400, BODY, 800]], { confidence: { pork: 0.4, me: 0.5 } });
     p.words[1] = { ...p.words[1]!, correctedText: "us", review: "corrected" };
