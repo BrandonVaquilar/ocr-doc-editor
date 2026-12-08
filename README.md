@@ -8,7 +8,7 @@ Fixing one typo in a scanned contract usually means retyping the whole thing. Mo
 
 It runs in the browser as a static site, with no account and no API keys. OCR runs in Web Workers with Tesseract.js, so a folder of scans reads in the background while you work. Handwriting is the one thing a small browser model handles badly. Lines it can't read are sent to a vision model on my home server as small grey crops, never the whole page, and nothing is kept.
 
-![A 17-second walkthrough: three scans read in the background, a misread name fixed in the scan's font, then the clean page opened as a document](docs/images/walkthrough.gif)
+![A 19-second walkthrough: three scans read in the background, a misread name fixed in the scan's font, then the clean page opened as a document](docs/images/walkthrough.gif)
 
 ## How it works
 
@@ -26,7 +26,7 @@ Every pipeline stage is plain TypeScript on image buffers with no DOM access. Th
 
 ## Walkthrough
 
-The sample document is this repository's own [MIT License](LICENSE), set as a scanned page at three qualities (clean, office scan and fax) by `pnpm fixtures`. The screenshots are taken from the real app by `SHOTS=1 pnpm e2e e2e/readme-shots.spec.ts`.
+The sample document is this repository's own [MIT License](LICENSE), set as a scanned page at three qualities (clean, office scan and fax) by `pnpm fixtures`. The screenshots and the walkthrough are taken from the real app by `SHOTS=1 pnpm e2e e2e/readme-shots.spec.ts`; `scripts/walkthrough-gif.sh` then turns the recorded frames into the GIF.
 
 ### Reading a folder of scans
 
