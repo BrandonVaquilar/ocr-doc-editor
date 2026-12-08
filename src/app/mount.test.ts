@@ -54,7 +54,7 @@ describe("folder upload", () => {
   it("renders file names as text, never as HTML", async () => {
     const root = await mount();
     await pickFolder(root, [folderFile('Evil/<img src=x onerror="alert(1)">.pdf')]);
-    expect(root.querySelector("img")).toBeNull();
+    expect(root.querySelector("img[onerror], img[src=x], .library img")).toBeNull(); // the brand logo in the header is the only image
     expect(root.textContent).toContain('<img src=x onerror="alert(1)">.pdf');
   });
 });
