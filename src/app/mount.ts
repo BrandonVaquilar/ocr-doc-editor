@@ -1,4 +1,6 @@
+import "../ui/theme.css";
 import "../ui/styles.css";
+import { siteFooter, siteHeader } from "../ui/siteChrome";
 import type { Collected } from "../ingest/collect";
 import type { DocumentOcr } from "../core/types";
 import { prepareImport, verifyAgainstBackup } from "../ingest/importFiles";
@@ -379,10 +381,17 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
   newRootFolder.addEventListener("click", () => void actions.newFolder(""));
 
   root.replaceChildren(
+    siteHeader(),
     h(
       "main",
       { class: "app" },
-      h("header", {}, h("h1", {}, "OCR Doc Editor"), h("p", { class: "muted" }, "Make scanned documents editable. Logos, seals and signatures stay original.")),
+      h(
+        "header",
+        { class: "app-intro" },
+        h("p", { class: "eyebrow" }, h("span", { class: "accent-text" }, "PROJECT /"), " OCR DOC EDITOR"),
+        h("h1", {}, "OCR Doc ", h("span", { class: "serif-word" }, "Editor")),
+        h("p", { class: "muted" }, "Make scanned documents editable. Logos, seals and signatures stay original."),
+      ),
       storageNote,
       uploadPanel(onCollected),
       serverNote(),
@@ -396,6 +405,7 @@ export async function mountApp(root: HTMLElement, opts: MountOptions = {}): Prom
         storageLine,
       ),
     ),
+    siteFooter(),
     h("div", { class: "drop-overlay", "aria-hidden": "true" }, h("p", {}, "Drop to add to your library")),
   );
 

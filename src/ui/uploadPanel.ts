@@ -1,6 +1,7 @@
 import { collectFromDrop, collectFromInput, type Collected } from "../ingest/collect";
 import { ACCEPT_ATTRIBUTE } from "../library/classify";
 import { h } from "./dom";
+import { icon } from "./icons";
 
 /**
  * Upload controls: "Add files", "Add folder", and drag-and-drop of any mix of
@@ -26,6 +27,7 @@ export function uploadPanel(onCollected: (c: Promise<Collected>) => void): HTMLE
   const zone = h(
     "section",
     { class: "dropzone", "aria-label": "Upload documents" },
+    h("span", { class: "dropzone-icon" }, icon("upload", 22)),
     h("p", { class: "dropzone-title" }, "Drop files or folders here"),
     h("p", { class: "muted" }, "Nested folders keep their structure. PDF, PNG, JPEG, WebP, or a .zip of them (including a backup). Your files stay in your browser."),
     h("div", { class: "row" }, addFolder, addFiles),

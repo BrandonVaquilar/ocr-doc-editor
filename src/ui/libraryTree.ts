@@ -1,6 +1,7 @@
 import { SUBJECT_LABELS } from "../verify/subjects";
 import { countDocuments, type LibraryFolder, type LibraryNode } from "../library/tree";
 import { formatBytes, h, plural } from "./dom";
+import { icon } from "./icons";
 
 /** What the tree asks the app to do. Each returns an error message, or null on success. */
 export interface TreeActions {
@@ -42,7 +43,7 @@ export function libraryTree(root: LibraryFolder, openPaths: Set<string>, actions
     const summary = h(
       "summary",
       { draggable: "true" },
-      h("span", { class: "icon icon-folder", "aria-hidden": "true" }),
+      icon("folder", 18, "icon icon-folder"),
       nameSpan(folder),
       h("span", { class: "meta" }, plural(countDocuments(folder), "document")),
       rowActions(folder),
@@ -59,7 +60,7 @@ export function libraryTree(root: LibraryFolder, openPaths: Set<string>, actions
 
   function docRow(d: Extract<LibraryNode, { kind: "document" }>) {
     return [
-      h("span", { class: `icon icon-${d.docKind}`, "aria-hidden": "true" }),
+      icon(d.docKind === "pdf" ? "pdf" : "image", 18, `icon icon-${d.docKind}`),
       openButton(d),
       h("span", { class: "meta" }, formatBytes(d.size)),
       statusChip(d),
