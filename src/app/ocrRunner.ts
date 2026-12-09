@@ -36,7 +36,7 @@ export interface OcrRunnerDeps {
   release: (page: number) => void;
   /** Reads one line image as handwriting (the buffer is transferred); null skips the handwriting pass. */
   handwriting: ((line: ImageData) => Promise<string>) | null;
-  /** Reads one line on the site's server (docs/SERVER.md); null to read it here instead. */
+  /** Reads one line on the site's server; null to read it here instead. */
   readOnServer: (line: ImageData, signal: AbortSignal) => Promise<string | null>;
   /** Told when a step couldn't run on this device (the handwriting model), with why; once per kind of problem. */
   onProblem: (message: string) => void;

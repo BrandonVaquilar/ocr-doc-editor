@@ -6,9 +6,6 @@ already on the page stay exactly as they were. Uncertain words are flagged for
 review. The app detects each line's font so edited text is redrawn in a matching
 font, and it re-renders OCR guesses in that font to check them against the scan.
 
-Everything runs in the browser. There is no backend, so there are no API keys
-to manage and documents never leave the user's machine.
-
 See [ARCHITECTURE.md](ARCHITECTURE.md) for module boundaries and data flow.
 
 ## v1 finish line (scope frozen 2026-12-06)
@@ -52,7 +49,6 @@ v1 is done when someone can do all of this in the deployed app with a scanned PD
 | PDF out | `pdf-lib` | Builds the exported PDF: original page + edited patches + text layer |
 | Storage | IndexedDB | Autosaves projects locally; nothing is uploaded |
 | Tests | Vitest | Pipeline modules are pure functions and run in Node |
-| Hosting | GitHub Pages | Free, static, fits a no-backend app |
 
 ---
 
@@ -78,7 +74,7 @@ Status: ✅ done · 🚧 in progress · ⏳ planned
 15. **Next: v1 step 12, ship** (Phase 9): README demo linking ocr.brandonvaquilar.com.
 
 ### Phase 0: Foundation ✅
-- Public repo, MIT license, `.gitignore` that blocks env files and keys.
+- Public repo, MIT license.
 - Pre-commit secret check, plus CI secret scan (repo script + gitleaks over full history).
 - CI: dependency audit, typecheck, tests, build.
 - Folder layout by module (see Architecture) and shared domain types in `src/core`.
@@ -197,7 +193,7 @@ Everything runs in the browser; no document text leaves it. Code: `src/verify/{c
 
 | # | Recommendation | Status |
 | --- | --- | --- |
-| 1 | **Keep it 100% client-side.** No server means no keys, no storage of sensitive legal papers, and free hosting. | ✅ by design |
+| 1 | **Keep documents in the browser.** Projects are saved locally, with no accounts. | ✅ by design |
 | 2 | **Never destroy the original.** Edits are layers over the original bitmap; the project keeps the original file and its SHA-256 hash. | ✅ `core/types.ts` (`ocrText` never overwritten, read-only `originalImageKey`), `core/hash.ts` |
 | 3 | **Responsible use and audit trail.** Change log, "edited" marker on exports (on by default), provenance metadata, README statement. | ✅ `core/provenance.ts`; drawn into the PDF (`export/pdf.ts`) |
 | 4 | **Font licensing.** Only OFL/Apache fonts, with license files; metric-compatible stand-ins instead of commercial fonts. | ✅ `public/fonts/`, `src/fonts/catalog.ts`, test checks every font has a license |
