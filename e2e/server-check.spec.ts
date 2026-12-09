@@ -4,7 +4,7 @@ import { watchProblems } from "./helpers";
 
 type Sent = { width: number; height: number; gray: string };
 
-/** A stand-in for the site's reader (its own tests are in server/): what the page sent to /api/read. */
+/** A stand-in for the site's reader (tested in its own repo): what the page sent to /api/read. */
 async function standIn(page: Page, answer: (i: number) => string, delayMs = 0) {
   const sent: Sent[] = [];
   await page.route("**/api/health", (route) => route.fulfill({ json: { ok: true } }));

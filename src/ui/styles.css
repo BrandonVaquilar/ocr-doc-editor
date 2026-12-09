@@ -380,7 +380,7 @@ body.dragging .drop-overlay { display: grid; }
 .viewer > .viewer-scroll, .viewer > .doc-pane { grid-row: 2; min-height: 0; }
 
 
-/* What the server's handwriting reader gets (docs/SERVER.md) */
+/* What the handwriting reader gets */
 .server-note { font-size: 0.9em; margin: 0.25rem 0 0.75rem; }
 
 /* Site chrome shared with brandonvaquilar.com: header, intro, footer. */

@@ -110,7 +110,7 @@ export const PAIRS_MARGIN = 3;
 /**
  * How much shorter or longer than OCR's a reading may be and still be
  * considered. The model here often stops early or repeats itself; the
- * server's reader (docs/SERVER.md) doesn't, and OCR's junk is often longer
+ * server's reader doesn't, and OCR's junk is often longer
  * than the words it stands for, so its readings get a wider range.
  */
 const LENGTH_RANGE = { local: [0.6, 1.6], server: [0.35, 2.5] } as const;

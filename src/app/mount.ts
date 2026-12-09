@@ -457,7 +457,7 @@ function download(blob: Blob, name: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-/** What the server's handwriting reader (docs/SERVER.md) gets, said where files are added. */
+/** What the handwriting reader gets, said where files are added. */
 function serverNote(): HTMLElement {
   return h(
     "p",

@@ -1,5 +1,5 @@
 /**
- * The server reader (docs/SERVER.md): a stronger handwriting model on the
+ * The server reader: a stronger handwriting model on the
  * site's own server, used for every handwritten line the browser is unsure
  * of. Sends one line at a time, as small grey pixels (never the page, the
  * file or its name). The answer is checked strictly; anything unexpected, a
@@ -10,7 +10,7 @@
 const TIMEOUT_MS = 60_000;
 /** After the server is found missing or failing, how long to read here before asking again. */
 const RETRY_MS = 5 * 60_000;
-/** The service's limits (server/src/validate.ts). */
+/** The service's limits. */
 export const SERVER_LIMITS = { maxWidth: 1600, maxHeight: 160, minSide: 8, maxChars: 160 } as const;
 
 let checked: { at: number; up: Promise<boolean> } | null = null;
