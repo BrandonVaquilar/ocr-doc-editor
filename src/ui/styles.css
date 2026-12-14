@@ -447,7 +447,8 @@ a:focus-visible, .icon-button:focus-visible { outline: 2px solid var(--mint-stro
 .site-footer p a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
 .footer-links { display: flex; gap: 1.5rem; flex-wrap: wrap; }
 .footer-links a { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); }
-.site-footer a:hover { color: var(--accent); }
+.footer-links .consent-settings-link { color: var(--ink); }
+.site-footer a:hover, .footer-links .consent-settings-link:hover { color: var(--accent); }
 
 @media (max-width: 640px) {
   .site-header-inner { min-height: 68px; gap: 0.75rem; }

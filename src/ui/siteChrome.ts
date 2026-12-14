@@ -1,10 +1,12 @@
 import { h } from "./dom";
 import { icon } from "./icons";
+import { openConsentSettings } from "./consent";
 
 /** Header and footer that tie the app back to the portfolio it belongs to. */
 export const PORTFOLIO_URL = "https://brandonvaquilar.com";
 export const PROJECT_URL = `${PORTFOLIO_URL}/work/ocr-doc-editor/`;
 export const SOURCE_URL = "https://github.com/BrandonVaquilar/ocr-doc-editor";
+export const PRIVACY_URL = `${PORTFOLIO_URL}/privacy/#ocr`;
 
 type Theme = "light" | "dark";
 const THEME_KEY = "ocr-doc-editor-theme";
@@ -57,6 +59,8 @@ export function siteHeader(): HTMLElement {
 }
 
 export function siteFooter(): HTMLElement {
+  const cookieSettings = h("button", { type: "button", class: "consent-settings-link" }, "Cookie settings");
+  cookieSettings.addEventListener("click", () => openConsentSettings());
   return h(
     "footer",
     { class: "site-footer" },
@@ -67,6 +71,8 @@ export function siteFooter(): HTMLElement {
       h("a", { href: PROJECT_URL }, "About this project ", icon("arrow-up-right", 14)),
       h("a", { href: PORTFOLIO_URL }, "Portfolio ", icon("arrow-up-right", 14)),
       h("a", { href: SOURCE_URL, target: "_blank", rel: "noopener noreferrer" }, "GitHub ", icon("arrow-up-right", 14)),
+      h("a", { href: PRIVACY_URL }, "Privacy"),
+      cookieSettings,
     ),
   );
 }
