@@ -10,9 +10,10 @@ import { defineConfig } from "vitest/config";
  */
 export const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'wasm-unsafe-eval'",
+  // Exact path: allows the consent-gated analytics snippet, not Cloudflare's auto-injected copy.
+  "script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com/beacon.min.js",
   "worker-src 'self'",
-  "connect-src 'self'",
+  "connect-src 'self' https://cloudflareinsights.com",
   "img-src 'self' blob: data:",
   "font-src 'self'",
   "style-src 'self'",

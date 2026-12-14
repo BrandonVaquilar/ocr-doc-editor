@@ -1,0 +1,166 @@
+/* Cookie banner and settings. "Reject" and "Accept" share one style on purpose:
+   refusing must be as easy and as visible as accepting. */
+.consent-banner {
+  position: fixed;
+  inset: auto 16px 16px auto;
+  z-index: 1000;
+  width: min(440px, calc(100vw - 32px));
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white, #fff);
+  color: var(--ink);
+  box-shadow: 0 12px 36px rgb(0 0 0 / 0.18);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.consent-title {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+.consent-banner p,
+.consent-dialog p {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+.consent-banner a,
+.consent-dialog a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.consent-button {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--white, #fff);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.consent-button:hover {
+  opacity: 0.88;
+}
+.consent-link {
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.consent-button:focus-visible,
+.consent-link:focus-visible,
+.consent-close:focus-visible,
+.consent-switch input:focus-visible {
+  outline: 2px solid var(--accent-ink, var(--mint-ink, #006b43));
+  outline-offset: 2px;
+}
+.consent-dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--white, #fff);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.consent-dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+.consent-close {
+  float: right;
+  width: 32px;
+  height: 32px;
+  margin: -8px -8px 0 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.consent-category {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.consent-category legend {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 0 6px;
+  font-weight: 600;
+}
+.consent-locked {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-wash, var(--mint-wash, #dcf9e9));
+  color: var(--accent-strong, var(--mint-strong, #005e3b));
+  font-size: 11px;
+  font-weight: 600;
+}
+.consent-switch {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+.consent-switch input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ink);
+}
+.consent-category ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+}
+.consent-category li + li {
+  margin-top: 4px;
+}
+.consent-category b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.consent-none {
+  font-style: italic;
+}
+.consent-settings-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.consent-settings-link:hover {
+  text-decoration: underline;
+}
+@media (max-width: 520px) {
+  .consent-banner {
+    inset: auto 8px 8px 8px;
+    width: auto;
+  }
+  .consent-dialog {
+    padding: 18px;
+  }
+}
