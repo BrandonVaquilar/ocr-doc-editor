@@ -50,7 +50,8 @@ export const siteConsent: ConsentConfig = {
 /** The manual Web Analytics snippet; Cloudflare's automatic injection must stay off. */
 export const ANALYTICS_BEACON = "https://static.cloudflareinsights.com/beacon.min.js";
 /** Set at build time from the git-ignored .env (see .env.example). */
-const ANALYTICS_TOKEN = import.meta.env.VITE_CF_ANALYTICS_TOKEN?.trim();
+// import.meta.env is undefined outside Vite (e.g. when playwright.config.ts imports this file).
+const ANALYTICS_TOKEN = import.meta.env?.VITE_CF_ANALYTICS_TOKEN?.trim();
 
 /** Optional services, each loaded only through the consent gate. */
 export function loadOptionalServices(): void {
